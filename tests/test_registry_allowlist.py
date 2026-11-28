@@ -191,8 +191,7 @@ class RemovalTests(unittest.TestCase):
              patch('lifecycle._manager',side_effect=AssertionError('worker spawned')):
             with self.assertRaisesRegex(app.RegistryError,'removed'):
                 app.COORD.start('a'*24)
-        self.assertEqual(len(db.commands),1)
-        self.assertIn("status='failed'",db.commands[0][0])
+        self.assertIn("status='failed'",db.commands[-1][0])
 
     def test_no_legacy_dispatch_fallback(self):
         with patch.dict(app.os.environ,{'FACTORY_GITHUB_AUTORUN_ENABLED':'true'}):

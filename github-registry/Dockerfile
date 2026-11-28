@@ -1,6 +1,6 @@
-FROM python:3.12-slim
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
-RUN pip install --no-cache-dir 'PyYAML>=6.0,<7' 'psycopg[binary]>=3.2,<4'
+RUN pip install --no-cache-dir 'PyYAML==6.0.4' 'psycopg==3.3.9' 'psycopg-binary==3.3.9' 'typing-extensions==4.16.0'
 RUN useradd --uid 10001 --create-home registry
 WORKDIR /app
 COPY app.py bootstrap.py registry_files.py lifecycle.py pipeline.py planner.py board_setup.py intake.py /app/

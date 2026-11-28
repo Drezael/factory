@@ -27,19 +27,25 @@ def fingerprint(issue):
                                      ensure_ascii=False).encode()).hexdigest()
 
 
+class ManagerHTTPError(RuntimeError):
+    def __init__(self, status):
+        super().__init__(f'Agent manager HTTP {status}')
+        self.status=status
+
+
 def _manager(method, path, data=None):
     token = os.environ.get('FACTORY_AGENT_API_TOKEN', '')
     if len(token) < 32:
         raise RuntimeError('FACTORY_AGENT_API_TOKEN missing')
     port = os.environ.get('FACTORY_AGENT_MANAGER_PORT', '8080')
-    body = json.dumps(data).encode() if data is not None else None
+    body = json.dumps(data,ensure_ascii=False).encode() if data is not None else None
     request = Request(f'http://agent-manager:{port}{path}', method=method, data=body,
                       headers={'Authorization': f'Bearer {token}', 'Content-Type': 'application/json'})
     try:
         with urlopen(request, timeout=30) as response:
-            return json.loads(response.read(200000))
+            return json.loads(response.read(512 * 1024))
     except HTTPError as exc:
-        raise RuntimeError(f'Agent manager HTTP {exc.code}') from exc
+        raise ManagerHTTPError(exc.code) from exc
     except URLError as exc:
         raise RuntimeError('Agent manager unreachable') from exc
 
@@ -203,7 +209,7 @@ class ProjectBoard:
         return option_name
 
 
-def build_task(event, live_issue, comments):
+def build_task(event, live_issue, comments, *, role_context=''):
     """Assemble a bounded, NEW one-shot task using the latest GitHub context.
 
     Docker's API enforces a 12,000-character task maximum. Prioritize the
@@ -231,9 +237,10 @@ def build_task(event, live_issue, comments):
         f'GitHub-Issue: #{event["issue_number"]}',
         f'URL: {live_issue.get("html_url", "")}',
         f'Titel: {(live_issue.get("title") or "")[:500]}',
-        f'Aktuelle Issue-Beschreibung:\n{(live_issue.get("body") or "")[:4600]}',
     ]
-    introduction = '\n\n'.join(header)
+    introduction = '\n\n'.join(filter(None,[role_context,*header]))
+    body_limit=max(0,min(4600,11800-len(introduction)-100))
+    introduction += '\n\nAktuelle Issue-Beschreibung:\n'+str(live_issue.get('body') or '')[:body_limit]
     # Manager validates payload <= 12k. Reserve room for comment boundaries.
     remaining = max(0, 11800 - len(introduction) - 2)
     selected = []

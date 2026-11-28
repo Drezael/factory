@@ -6,6 +6,8 @@ Docker socket is root-equivalent: operate only on a trusted local host.
 """
 
 import base64
+import codecs
+import hashlib
 import hmac
 import http.client
 import json
@@ -13,7 +15,9 @@ import logging
 from pathlib import Path
 import os
 import re
+import shutil
 import socket
+import stat
 import threading
 import time
 import uuid
@@ -37,6 +41,10 @@ MAX_CONCURRENT = int(os.getenv('FACTORY_AGENT_MAX_CONCURRENT', '3'))
 DEFAULT_TIMEOUT = int(os.getenv('FACTORY_AGENT_DEFAULT_TIMEOUT_SEC', '900'))
 MAX_TIMEOUT = int(os.getenv('FACTORY_AGENT_MAX_TIMEOUT_SEC', '1800'))
 RETENTION = int(os.getenv('FACTORY_AGENT_RETENTION_SEC', '7200'))
+MAX_WORKSPACES = int(os.getenv('FACTORY_AGENT_MAX_WORKSPACES', '200'))
+MIN_FREE_MB = int(os.getenv('FACTORY_AGENT_MIN_WORKSPACE_FREE_MB', '512'))
+ACTIVE_STATES = ('created', 'running', 'restarting', 'paused')
+MAX_RESULT_BYTES = 240 * 1024
 MEMORY_MB = int(os.getenv('FACTORY_AGENT_MEMORY_MB', '1536'))
 CPUS = float(os.getenv('FACTORY_AGENT_CPUS', '2.0'))
 PIDS_LIMIT = int(os.getenv('FACTORY_AGENT_PIDS_LIMIT', '256'))
@@ -81,6 +89,7 @@ class EngineError(Exception):
     def __init__(self, code, message):
         super().__init__(message)
         self.code = code
+        self.message = message
 
 
 class EngineUnavailable(Exception):
@@ -106,8 +115,9 @@ def engine(method, path, payload=None, *, binary=False):
     try:
         connection.request(method, path, body=body, headers=headers)
         response = connection.getresponse()
-        data = response.read(256 * 1024 + 1)
-        if len(data) > 256 * 1024:
+        limit = 8 * 1024 * 1024 if path.startswith('/containers/json?') else 256 * 1024
+        data = response.read(limit + 1)
+        if len(data) > limit:
             raise EngineError(502, 'Docker response exceeded size limit')
         if response.status >= 400:
             try:
@@ -150,10 +160,81 @@ def daemon_mount_paths():
     return Path(auth), Path(workspace)
 
 
-def docker_list():
-    filters = {'label': ['factory.managed=true', f'factory.owner={OWNER}']}
-    query = urlencode({'all': '1', 'filters': json.dumps(filters)})
-    return engine('GET', '/containers/json?' + query)
+def _container_query(*, active=False, probes=False, limit=None):
+    labels = ['factory.managed=true', f'factory.owner={OWNER}']
+    if probes:
+        labels.append('factory.role=limit-check')
+    filters = {'label': labels}
+    if active:
+        filters['status'] = list(ACTIVE_STATES)
+    params = {'all': '1', 'filters': json.dumps(filters)}
+    if limit is not None:
+        params['limit'] = limit
+    return '/containers/json?' + urlencode(params)
+
+
+def docker_list(*, active=False, probes=False):
+    return engine('GET', _container_query(active=active, probes=probes, limit=None if active else 200))
+
+
+def streamed_containers():
+    """Decode one Docker list entry at a time so stale containers can be removed."""
+    connection = UnixConnection()
+    try:
+        connection.request('GET', _container_query())
+        response = connection.getresponse()
+        if response.status != 200:
+            raise EngineError(response.status, 'Failed to list Docker containers')
+        yield from decode_container_array(response)
+    except (OSError, TimeoutError) as exc:
+        raise EngineUnavailable(f'Docker container listing failed: {exc}') from exc
+    finally:
+        connection.close()
+
+
+def decode_container_array(response):
+    decoder = json.JSONDecoder()
+    utf8 = codecs.getincrementaldecoder('utf-8')()
+    buffer = ''
+    eof = False
+
+    def refill():
+        nonlocal buffer, eof
+        data = response.read(16 * 1024)
+        eof = not data
+        buffer += utf8.decode(data, final=eof)
+
+    def token():
+        nonlocal buffer
+        buffer = buffer.lstrip()
+        while not buffer and not eof:
+            refill()
+            buffer = buffer.lstrip()
+        return buffer[:1]
+
+    if token() != '[':
+        raise ValueError('Expected an array from Docker')
+    buffer = buffer[1:]
+    if token() == ']':
+        return
+    while token() == '{':
+        while True:
+            try:
+                item, end = decoder.raw_decode(buffer)
+                break
+            except ValueError:
+                if eof or len(buffer) > 1024 * 1024:
+                    raise ValueError('Invalid or oversized Docker container record') from None
+                refill()
+        buffer = buffer[end:]
+        yield item
+        delimiter = token()
+        if delimiter == ']':
+            return
+        if delimiter != ',':
+            break
+        buffer = buffer[1:]
+    raise ValueError('Invalid Docker container list')
 
 
 def job_name(job_id):
@@ -177,11 +258,38 @@ def inspected(job_id):
     return info
 
 
-def container_logs(container_id, lines=80):
+def container_logs(container_id, lines=80, *, truncate=True):
     query = urlencode({'stdout': 'true', 'stderr': 'true', 'tail': str(lines)})
     data = engine('GET', f'/containers/{container_id}/logs?' + query, binary=True)
     # Worker containers use Tty=true, so the Docker log stream has no multiplex header.
-    return data.decode('utf-8', errors='replace')[-50000:]
+    logs = data.decode('utf-8', errors='replace')
+    return logs[-50000:] if truncate else logs
+
+
+def read_worker_result(job_id):
+    if not JOB_ID.fullmatch(job_id or ''):
+        return None
+    try:
+        directory = os.open(WORKSPACE_ROOT / job_id, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    except FileNotFoundError:
+        return None
+    try:
+        descriptor = os.open('.factory-result.json', os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK,
+                             dir_fd=directory)
+        with os.fdopen(descriptor, 'rb') as output:
+            if not stat.S_ISREG(os.fstat(output.fileno()).st_mode):
+                raise ValueError('Worker result must be a regular file')
+            data = output.read(MAX_RESULT_BYTES + 1)
+        if len(data) > MAX_RESULT_BYTES:
+            raise ValueError('Worker result exceeds 240 KiB')
+        result = json.loads(data)
+        if not isinstance(result, dict):
+            raise ValueError('Worker result must be a JSON object')
+        return result
+    except FileNotFoundError:
+        return None
+    finally:
+        os.close(directory)
 
 
 def job_info(info, *, include_logs=True):
@@ -189,8 +297,11 @@ def job_info(info, *, include_logs=True):
     labels = info.get('Config', {}).get('Labels', {})
     code = state.get('ExitCode', 0)
     raw_status = state.get('Status', 'unknown')
-    status = ('running' if raw_status in ('running', 'restarting') else
-              'pending' if raw_status == 'created' else
+    created = int(labels.get('factory.created_at', int(time.time())))
+    expired_before_start = (raw_status == 'created' and labels.get('factory.run_id')
+                            and time.time() - created > int(labels['factory.timeout']))
+    status = ('running' if raw_status in ('running', 'restarting', 'paused') else
+              'failed' if expired_before_start else 'pending' if raw_status == 'created' else
               'succeeded' if raw_status == 'exited' and code == 0 else
               'failed' if raw_status in ('exited', 'dead') else raw_status)
     out = {
@@ -206,16 +317,27 @@ def job_info(info, *, include_logs=True):
         'timeout_seconds': int(labels.get('factory.timeout', DEFAULT_TIMEOUT)),
     }
     if include_logs:
-        logs = container_logs(info['Id'], 100)
-        out['logs_tail'] = logs[-12000:]
-        out['result'] = None
-        for line in reversed(logs.splitlines()):
-            if line.startswith('FACTORY_RESULT='):
-                try:
-                    out['result'] = json.loads(line[len('FACTORY_RESULT='):])
-                except ValueError:
-                    pass
-                break
+        out['result'] = ({'status':'error', 'summary':'Job expired before Docker started it'}
+                         if expired_before_start else None)
+        try:
+            logs = container_logs(info['Id'], 100, truncate=False)
+            out['logs_tail'] = logs[-12000:]
+        except EngineError as exc:
+            if exc.code != 502:
+                raise
+            logs = ''
+            out['logs_tail'] = exc.message
+        if raw_status in ('exited', 'dead'):
+            try:
+                out['result'] = read_worker_result(out['job_id'])
+                # Preserve results from quota probes and older worker images.
+                if out['result'] is None:
+                    for line in reversed(logs.splitlines()):
+                        if line.startswith('FACTORY_RESULT='):
+                            out['result'] = json.loads(line.removeprefix('FACTORY_RESULT='))
+                            break
+            except (ValueError, OSError):
+                out['result'] = {'status': 'error', 'summary': 'Invalid, unreadable or oversized worker result'}
     return out
 
 
@@ -292,7 +414,7 @@ def _probe_result(container):
 
 def limit_snapshot(provider, profile, containers=None):
     if containers is None:
-        containers = docker_list()
+        containers = docker_list(probes=True)
     if not auth_ready(provider, profile):
         return {'provider': provider, 'profile': profile, 'status': 'missing_login',
                 'fresh': False, 'reason': 'Login is not configured'}
@@ -341,7 +463,7 @@ def _start_limit_probe(provider, profile, existing=None):
     if not auth_ready(provider, profile):
         raise ApiError(409, 'Login missing for requested quota profile')
     with CREATE_LOCK:
-        current = docker_list() if existing is None else existing
+        current = docker_list(active=True) if existing is None else existing
         active_probes = [item for item in current if is_limit_probe(item)
                          and item['State'] in ('created', 'running', 'restarting')]
         if len(active_probes) >= LIMIT_MAX_PROBES:
@@ -397,7 +519,7 @@ def refresh_limits():
     """Launch at most LIMIT_MAX_PROBES for stale profiles, no model prompts."""
     if not LIMIT_ENABLED:
         return {'enabled': False, 'started': [], 'reason': 'Quota monitoring disabled'}
-    current = docker_list()
+    current = docker_list(probes=True)
     profiles = sorted({(provider, login_profile(provider, role))
                        for provider in PROVIDERS for role in ROLES if role != 'smoke'})
     started, skipped = [], []
@@ -424,7 +546,7 @@ def refresh_limits():
 
 
 def all_limits():
-    current = docker_list()
+    current = docker_list(probes=True)
     profiles = sorted({(provider, login_profile(provider, role))
                        for provider in PROVIDERS for role in ROLES if role != 'smoke'})
     return {'enabled': LIMIT_ENABLED, 'unknown_policy': LIMIT_UNKNOWN_POLICY,
@@ -433,10 +555,74 @@ def all_limits():
                          for provider, profile in profiles]}
 
 
+def workspace_metadata(job_id):
+    root = WORKSPACE_ROOT / '.factory-manager'
+    root.mkdir(mode=0o700, exist_ok=True)
+    return root / (job_id + '.json')
+
+
+def read_workspace(job_id):
+    try:
+        return json.loads(workspace_metadata(job_id).read_text(encoding='utf-8'))
+    except FileNotFoundError:
+        return None
+
+
+def save_workspace(job_id, data):
+    target = workspace_metadata(job_id)
+    temp = target.with_suffix('.tmp')
+    temp.write_text(json.dumps(data), encoding='utf-8')
+    temp.replace(target)
+
+
+def delete_workspace(job_id):
+    if not JOB_ID.fullmatch(job_id):
+        raise ValueError('Invalid workspace ID')
+    path = WORKSPACE_ROOT / job_id
+    if path.is_symlink():
+        path.unlink()
+    elif path.is_dir():
+        shutil.rmtree(path)
+    workspace_metadata(job_id).unlink(missing_ok=True)
+
+
+def acknowledge_workspace(job_id):
+    with CREATE_LOCK:
+        try:
+            info = inspected(job_id)
+        except ApiError as exc:
+            if exc.code != 404:
+                raise
+        else:
+            if job_info(info, include_logs=False)['status'] in ('running','pending'):
+                raise ApiError(409, 'Cannot acknowledge an active workspace')
+        record = read_workspace(job_id)
+        if record and 'acknowledged' not in record:
+            record['acknowledged'] = int(time.time())
+            save_workspace(job_id, record)
+
+
+def resume_job(job_id, run_id, fingerprint):
+    try:
+        info = inspected(job_id)
+    except ApiError as exc:
+        if exc.code != 404:
+            raise
+        return None
+    labels = info['Config']['Labels']
+    if labels.get('factory.run_id') != run_id or labels.get('factory.request_hash') != fingerprint:
+        raise ApiError(409, 'Job ID belongs to a different dispatch request')
+    if job_info(info, include_logs=False)['status'] == 'pending':
+        engine('POST', f'/containers/{info["Id"]}/start')
+        info = inspected(job_id)
+    return job_info(info, include_logs=False)
+
+
 def create_job(payload):
     if not isinstance(payload, dict):
         raise ApiError(400, 'JSON object expected')
-    allowed = {'provider', 'role', 'task', 'repository', 'ref', 'timeout_seconds', 'structured_result'}
+    allowed = {'provider', 'role', 'task', 'repository', 'ref', 'timeout_seconds', 'structured_result',
+               'run_id', 'commit', 'review_base'}
     if set(payload) - allowed:
         raise ApiError(400, 'Unknown request fields; image/command/volumes are not accepted')
     provider = payload.get('provider', 'codex')
@@ -451,13 +637,19 @@ def create_job(payload):
     if role != 'smoke' and not task.strip():
         raise ApiError(400, 'task is required for this role')
     profile = login_profile(provider, role) if role != 'smoke' else ''
-    if profile and not auth_ready(provider, profile):
-        raise ApiError(409, f'{provider} login missing for profile {profile}. '
-                       f'Run ./factory.sh auth-login {provider} {profile} (or auth-import)')
     repo = check_repository(payload.get('repository', ''))
     ref = check_ref(payload.get('ref', ''))
-    if ref and not repo:
-        raise ApiError(400, 'ref requires repository')
+    commit = payload.get('commit', '')
+    review_base = payload.get('review_base', '')
+    for sha in (commit, review_base):
+        if not isinstance(sha, str) or (sha and not re.fullmatch(r'[a-f0-9]{40}', sha)):
+            raise ApiError(400, 'Invalid commit SHA')
+    if (ref or commit) and not repo or ref and commit or review_base and (not commit or role != 'reviewer'):
+        raise ApiError(400, 'Invalid repository checkout options')
+    run_id = payload.get('run_id')
+    if run_id is not None and (not isinstance(run_id, str) or not re.fullmatch(r'[a-f0-9]{24}', run_id)):
+        raise ApiError(400, 'Invalid run ID')
+    fingerprint = hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
     structured = payload.get('structured_result', False)
     if not isinstance(structured, bool):
         raise ApiError(400, 'structured_result must be a boolean')
@@ -466,14 +658,22 @@ def create_job(payload):
         raise ApiError(400, f'timeout_seconds must be an integer between 10 and {MAX_TIMEOUT}')
 
     with CREATE_LOCK:
-        existing = docker_list()
+        job_id = run_id[:20] if run_id else uuid.uuid4().hex[:20]
+        if run_id:
+            previous = resume_job(job_id, run_id, fingerprint)
+            if previous is not None:
+                return previous
+        if profile and not auth_ready(provider, profile):
+            raise ApiError(409, f'{provider} login missing for profile {profile}. '
+                           f'Run ./factory.sh auth-login {provider} {profile} (or auth-import)')
+        existing = docker_list(active=True)
         active = sum(1 for entry in existing if not is_limit_probe(entry) and entry.get('State') in ('running', 'created', 'restarting'))
         if active >= MAX_CONCURRENT:
             raise ApiError(429, 'Maximum concurrent agent containers reached')
         # Refresh tokens are rotated in auth.json. Avoid concurrent writers
         # using the same login profile; use distinct profiles for parallel roles.
         if role != 'smoke':
-            admission = limit_availability(provider, role, existing)
+            admission = limit_availability(provider, role)
             if not admission['available']:
                 raise ApiError(429, f'Quota preflight blocked {provider}/{profile}: '
                                f'{admission["status"]}. Refresh quota status before dispatch.')
@@ -485,7 +685,6 @@ def create_job(payload):
         ):
             raise ApiError(429, f'{provider} profile {profile} is already in use; '
                            'use separate login profiles for parallel agents')
-        job_id = uuid.uuid4().hex[:20]
         image = f'{IMAGE_PREFIX}-{provider}:{IMAGE_TAG}'
         labels = {
             'factory.managed': 'true',
@@ -498,6 +697,8 @@ def create_job(payload):
             'factory.created_at': str(int(time.time())),
             'factory.timeout': str(timeout),
         }
+        if run_id:
+            labels.update({'factory.run_id':run_id,'factory.request_hash':fingerprint})
         if provider == 'codex':
             labels['factory.codex_profile'] = profile  # v3 active-session compatibility
         env = [
@@ -507,6 +708,8 @@ def create_job(payload):
             f'FACTORY_AGENT_STRUCTURED_RESULT={str(structured).lower()}',
             f'FACTORY_AGENT_REPOSITORY={repo}',
             f'FACTORY_AGENT_REF={ref}',
+            f'FACTORY_AGENT_COMMIT={commit}',
+            f'FACTORY_AGENT_REVIEW_BASE={review_base}',
             f'FACTORY_CODEX_SANDBOX={CODEX_SANDBOX}',
             f'FACTORY_CLAUDE_PERMISSION_WRITE={CLAUDE_WRITE}',
             f'FACTORY_GEMINI_APPROVAL_WRITE={GEMINI_WRITE}',
@@ -527,13 +730,22 @@ def create_job(payload):
         # The daemon sees HOST_WORKSPACE_ROOT; this manager container sees WORKSPACE_ROOT.
         workspace = WORKSPACE_ROOT / job_id
         try:
-            workspace.mkdir(mode=0o750)
-            # IMPORTANT: chmod BEFORE chown. The manager intentionally has
-            # CAP_CHOWN and CAP_DAC_OVERRIDE, but not CAP_FOWNER. After chown
-            # to UID 1000 it is no longer the owner and chmod returns EPERM.
-            workspace.chmod(0o750)
-            if os.geteuid() == 0:
-                os.chown(workspace, 1000, 1000)
+            reservation = read_workspace(job_id)
+            if reservation and (not run_id or reservation.get('request_hash') != fingerprint):
+                raise ApiError(409, 'Workspace belongs to another dispatch')
+            if not reservation:
+                count = sum(1 for entry in WORKSPACE_ROOT.iterdir() if JOB_ID.fullmatch(entry.name))
+                if count >= MAX_WORKSPACES or shutil.disk_usage(WORKSPACE_ROOT).free < MIN_FREE_MB * 1024**2:
+                    raise ApiError(429, 'Workspace capacity exhausted; check retained jobs and available disk space')
+                save_workspace(job_id, {'created':int(labels['factory.created_at']), 'timeout': timeout,
+                    'requires_ack': bool(run_id), 'request_hash':fingerprint})
+            if workspace.is_symlink() or (workspace.exists() and not reservation):
+                raise ApiError(409, 'Existing workspace has no matching reservation')
+            if not workspace.exists():
+                workspace.mkdir(mode=0o750)
+                workspace.chmod(0o750)
+                if os.geteuid() == 0:
+                    os.chown(workspace, 1000, 1000)
         except OSError as exc:
             LOG.error('Workspace preparation denied at %s: %s', workspace, exc)
             try:
@@ -583,49 +795,82 @@ def create_job(payload):
         url = '/containers/create?' + urlencode({'name': job_name(job_id)})
         try:
             container = engine('POST', url, config)
-        except Exception as exc:
-            # A failed create leaves no worker container; keep the directory only
-            # if it holds files, otherwise remove the abandoned empty directory.
-            try:
-                workspace.rmdir()
-            except OSError:
-                pass
-            if isinstance(exc, EngineError) and exc.code == 404:
+        except EngineError as exc:
+            if exc.code == 404:
+                delete_workspace(job_id)
                 raise ApiError(503, f'Agent image missing: {image}. Run ./factory.sh build-agents') from exc
             raise
-        try:
-            engine('POST', f'/containers/{container["Id"]}/start')
-        except Exception:
-            engine('DELETE', f'/containers/{container["Id"]}?force=true&v=true')
-            raise
+        engine('POST', f'/containers/{container["Id"]}/start')
         LOG.info('Started provider=%s role=%s job=%s repo=%s', provider, role, job_id, repo or '(new)')
         return {'job_id': job_id, 'provider': provider, 'role': role, 'status': 'running',
                 'status_url': f'/jobs/{job_id}', 'container_id': container['Id'][:12]}
 
 
+def sweep_once():
+    now = time.time()
+    for container in streamed_containers():
+        labels = container.get('Labels', {})
+        job_id = labels.get('factory.job_id', '')
+        if not JOB_ID.fullmatch(job_id):
+            continue
+        created = int(labels.get('factory.created_at', int(now)))
+        timeout = int(labels.get('factory.timeout', DEFAULT_TIMEOUT))
+        status = container.get('State')
+        if status not in ('running','restarting','created','exited','dead'):
+            continue
+        if now - created <= min(120, timeout):
+            continue
+        try:
+            with CREATE_LOCK:
+                live = inspected(job_id)
+                if live['Id']!=container['Id'] or live['State']['Status']!=status:
+                    continue
+                cid = live['Id']
+                record = read_workspace(job_id)
+                if status in ('running','restarting') and now - created > timeout:
+                    engine('POST', f'/containers/{cid}/stop?t=3')
+                elif status == 'created' and now - created > 120 and not (record and record['requires_ack']):
+                    engine('DELETE', f'/containers/{cid}?v=true')
+                    if record:
+                        delete_workspace(job_id)
+                elif status in ('exited','dead','created'):
+                    expiry = (record.get('acknowledged', float('inf')) + RETENTION
+                              if record and record['requires_ack'] else created + timeout + RETENTION)
+                    if now > expiry:
+                        engine('DELETE', f'/containers/{cid}?v=true')
+                        if record:
+                            delete_workspace(job_id)
+        except (ApiError, EngineError, OSError) as exc:
+            LOG.warning('Cleanup of %s failed: %s', job_id, exc)
+
+    # Recover reservations left by an interrupted create or container deletion.
+    for marker in workspace_metadata('unused').parent.glob('*.json'):
+        job_id = marker.stem
+        if not JOB_ID.fullmatch(job_id):
+            continue
+        with CREATE_LOCK:
+            record = read_workspace(job_id)
+            if not record:
+                continue
+            expiry = record.get('acknowledged', record['created'] + record['timeout']) + RETENTION
+            if now <= expiry:
+                continue
+            try:
+                inspected(job_id)
+            except ApiError as exc:
+                if exc.code != 404:
+                    raise
+                workspace = WORKSPACE_ROOT / job_id
+                if (record['requires_ack'] and 'acknowledged' not in record and
+                        workspace.is_dir() and any(workspace.iterdir())):
+                    continue
+                delete_workspace(job_id)
+
+
 def sweeper():
     while True:
         try:
-            now = time.time()
-            for container in docker_list():
-                labels = container.get('Labels', {})
-                cid = container['Id']
-                created = int(labels.get('factory.created_at', int(now)))
-                timeout = int(labels.get('factory.timeout', DEFAULT_TIMEOUT))
-                status = container.get('State')
-                if status == 'created' and now - created > 120:
-                    LOG.warning('Removing abandoned created job=%s', labels.get('factory.job_id'))
-                    engine('DELETE', f'/containers/{cid}?force=true&v=true')
-                elif status in ('running', 'restarting') and now - created > timeout:
-                    LOG.warning('Stopping timed-out job=%s', labels.get('factory.job_id'))
-                    try:
-                        engine('POST', f'/containers/{cid}/stop?t=3')
-                    except EngineError as exc:
-                        if exc.code not in (304, 404):
-                            raise
-                elif status in ('exited', 'dead') and now - created > timeout + RETENTION:
-                    LOG.info('Removing expired job=%s', labels.get('factory.job_id'))
-                    engine('DELETE', f'/containers/{cid}?force=true&v=true')
+            sweep_once()
         except Exception as exc:
             LOG.error('Sweeper error: %s', exc)
         time.sleep(15)
@@ -679,7 +924,7 @@ class Handler(BaseHTTPRequestHandler):
         if value is None or not value.isdigit():
             raise ApiError(411, 'Content-Length required')
         length = int(value)
-        if length > 32768:
+        if length > 65536:
             raise ApiError(413, 'Request too large')
         try:
             return json.loads(self.rfile.read(length))
@@ -733,10 +978,28 @@ class Handler(BaseHTTPRequestHandler):
                              'provider': labels.get('factory.provider', 'codex'),
                              'docker_status': item.get('State'), 'container_id': item['Id'][:12]})
             return 200, {'jobs': jobs}
-        match = re.fullmatch(r'/jobs/([^/]+)(/logs|/cancel)?', path)
+        match = re.fullmatch(r'/jobs/([^/]+)(/logs|/cancel|/acknowledge)?', path)
         if not match:
             raise ApiError(404, 'Endpoint not found')
         job_id, suffix = match.groups()
+        if not JOB_ID.fullmatch(job_id):
+            raise ApiError(400, 'Invalid job ID')
+        if self.command == 'POST' and suffix == '/acknowledge':
+            if self.read_json() != {}:
+                raise ApiError(400, 'Use an empty JSON body for acknowledgement')
+            acknowledge_workspace(job_id)
+            return 200, {'job_id':job_id,'acknowledged':True}
+        if self.command == 'DELETE' and not suffix:
+            with CREATE_LOCK:
+                try:
+                    info = inspected(job_id)
+                except ApiError as exc:
+                    if exc.code != 404 or (not read_workspace(job_id) and not (WORKSPACE_ROOT/job_id).exists()):
+                        raise
+                else:
+                    engine('DELETE', f'/containers/{info["Id"]}?force=true&v=true')
+                delete_workspace(job_id)
+            return 200, {'job_id': job_id, 'removed': True}
         info = inspected(job_id)
         if self.command == 'GET' and not suffix:
             return 200, job_info(info)
@@ -746,9 +1009,6 @@ class Handler(BaseHTTPRequestHandler):
             if info.get('State', {}).get('Running'):
                 engine('POST', f'/containers/{info["Id"]}/stop?t=3')
             return 200, job_info(inspected(job_id))
-        if self.command == 'DELETE' and not suffix:
-            engine('DELETE', f'/containers/{info["Id"]}?force=true&v=true')
-            return 200, {'job_id': job_id, 'removed': True}
         raise ApiError(405, 'Method not allowed')
 
     def do_GET(self):
@@ -780,6 +1040,7 @@ def main():
                 for profile in provider_profiles.values())):
         raise RuntimeError('Invalid manager configuration: check .env token, bind paths, egress network and sandbox')
     if (MAX_CONCURRENT < 1 or MAX_CONCURRENT > 16 or MEMORY_MB < 256 or
+            MAX_WORKSPACES < MAX_CONCURRENT or MIN_FREE_MB < 0 or
             PIDS_LIMIT < 32 or CPUS <= 0 or RETENTION < 60 or
             DEFAULT_TIMEOUT < 10 or MAX_TIMEOUT < DEFAULT_TIMEOUT or
             LIMIT_UNKNOWN_POLICY not in ('block', 'allow') or

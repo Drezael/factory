@@ -18,7 +18,8 @@ case "${1:-}" in
 esac
 MOCK
 chmod +x "$TEMP/mockbin/docker"
-cp "$ROOT/factory.sh" "$ROOT/compose.yaml" "$ROOT/.env.example" "$ROOT/.env" "$TEMP/work/"
+cp "$ROOT/factory.sh" "$ROOT/compose.yaml" "$ROOT/.env.example" "$TEMP/work/"
+(cd "$TEMP/work/" && ./factory.sh init >/dev/null)
 export PATH="$TEMP/mockbin:$PATH"
 fail() { echo "FAIL: $*" >&2; exit 1; }
 get_value() { sed -n "s/^$1=//p" "$TEMP/work/.env" | tail -n 1; }

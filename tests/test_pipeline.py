@@ -70,6 +70,8 @@ class FakeGitHub:
         self.calls=[];self.existing=existing
     def get(self,path,query=None):
         self.calls.append(('GET',path,query))
+        if '/git/ref/heads/factory/' in path:
+            raise app.GitHubStatusError('Missing branch',404)
         if '/git/ref/heads/' in path:
             return {'object':{'sha':A}},''
         if '/git/commits/' in path:
@@ -80,8 +82,8 @@ class FakeGitHub:
             return (self.existing or []),''
         if '/commits/' in path and path.endswith('/check-runs'):
             return {'check_runs':[{'name':'factory-tests','status':'completed','conclusion':'success'}]},''
-        if '/commits/' in path and path.endswith('/status'):
-            return {'statuses':[{'context':'code-factory/agent-review','state':'success'}]},''
+        if '/commits/' in path and path.endswith('/statuses'):
+            return [{'context':'code-factory/agent-review','state':'success'}],''
         raise AssertionError(path)
     def request(self,method,path,data=None):
         self.calls.append((method,path,data))
@@ -89,7 +91,7 @@ class FakeGitHub:
         if path.endswith('/git/trees'):return {'sha':C}
         if path.endswith('/git/commits'):return {'sha':D}
         if path.endswith('/git/refs') or '/git/refs/heads/' in path:return {'ref':'refs/heads/factory/issue-42'}
-        if path.endswith('/pulls'):return {'number':99}
+        if path.endswith('/pulls'):return {'number':99,'head':{'sha':D},'base':{'ref':data['base']}}
         return {}
 
 class PipelineTests(unittest.TestCase):
@@ -115,12 +117,12 @@ class PipelineTests(unittest.TestCase):
         gh=FakeGitHub()
         with patch.object(pipeline,'safe_files',return_value={'.github/workflows/ci.yml':b'evil'}):
             with self.assertRaisesRegex(ValueError,'Protected configuration'):
-                pipeline.publish_changes(gh,'acme/backend',42,'f'*20,self.conf['pipeline'])
+                pipeline.publish_changes(gh,'acme/backend',42,'f'*20,self.conf['pipeline'],parent=A)
 
     def test_publisher_pushes_branch_and_creates_pr_without_worker_write_token(self):
         gh=FakeGitHub()
         with patch.object(pipeline,'safe_files',return_value={'readme.txt':b'fixed issue', 'src/new.py':b'print(42)\n'}):
-            pr=pipeline.publish_changes(gh,'acme/backend',42,'f'*20,self.conf['pipeline'])
+            pr=pipeline.publish_changes(gh,'acme/backend',42,'f'*20,self.conf['pipeline'],parent=A)
         self.assertEqual(pr['number'],99)
         self.assertEqual(pr['head_sha'],D)
         self.assertEqual(pr['branch'],'factory/issue-42')
@@ -135,9 +137,8 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(checks['factory-tests'],'success')
         state,_=pipeline.checks_state(gh,'acme/backend',D,['factory-tests','lint'])
         self.assertEqual(state,'pending')
-        with patch.object(pipeline,'read',side_effect=[
-            {'check_runs':[{'name':'factory-tests','status':'completed','conclusion':'failure'}]},
-            {'statuses':[]}]):
+        with patch.object(gh,'get',side_effect=[
+            ([],''),({'check_runs':[{'name':'factory-tests','status':'completed','conclusion':'failure'}]},'')]):
             state,_=pipeline.checks_state(gh,'acme/backend',D,['factory-tests'])
             self.assertEqual(state,'failure')
 
@@ -168,7 +169,8 @@ class PipelineTests(unittest.TestCase):
             item['status']='Review'
             self.assertEqual(co.collect_events(gh,self.conf),[])
         with patch.object(co,'board',return_value=board),patch.object(co,'_track',return_value={
-            'pr_number':99,'head_sha':D,'reviewed_sha':None,'review_verdict':None}):
+            'pr_number':99,'head_sha':D,'reviewed_sha':None,'review_verdict':None}), \
+             patch.object(pipeline,'read',return_value={'state':'open','head':{'sha':D}}):
             self.assertEqual(co.collect_events(gh,self.conf)[0]['event_type'],'github.pipeline.review')
 
     def test_child_issues_not_dispatched_as_independent_worker_jobs(self):
@@ -201,16 +203,21 @@ class MergeGateTests(unittest.TestCase):
         self.co=pipeline.PipelineCoordinator(app.COORD.app)
         self.github=Mock()
         self.github.issue.return_value={'number':42,'state':'open'}
-        self.github.request.return_value={'merged':True}
+        self.github.request.return_value={'merged':True,'sha':A}
         self.board=Mock()
         self.board.all_cards.return_value=[{'issue':{'number':42},'item_id':'ITEM42','status':'Review'}]
-        self.row=('acme/backend',42,'factory/issue-42','main',99,D,D,'pass',0)
+        self.board.board=self.conf['kanban']
+        self.row=('acme/backend',42)
         self.calls=[]
 
     def fake_db(self,rows):
         cursor=Mock()
-        cursor.fetchall.side_effect=lambda : rows
-        cursor.execute.side_effect=lambda sql,*args:self.calls.append(sql)
+        def execute(sql,*args):
+            self.calls.append(sql)
+            cursor.fetchall.return_value=rows if 'SELECT repository,issue_number FROM' in sql else []
+            cursor.fetchone.return_value=(99,'main',D,D,'pass',False,None,None) if 'SELECT pr_number' in sql else (A,)
+            cursor.rowcount=1
+        cursor.execute.side_effect=execute
         connection=Mock()
         connection.__enter__=Mock(return_value=connection)
         connection.__exit__=Mock(return_value=False)

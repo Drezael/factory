@@ -120,60 +120,60 @@ async function workflowFiles() {
   return result;
 }
 
-async function runImport(file) {
+function runCli(args, label) {
+  if (stopping) return Promise.resolve(false);
+  return new Promise((resolve) => {
+    const proc = spawn('n8n', args, { detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    let output = '';
+    let timedOut = false;
+    let escalation;
+    let deadline;
+    const append = (data) => { output = (output + data.toString('utf8')).slice(-12000); };
+    const signalGroup = (signal) => {
+      if (!proc.pid) return;
+      try { process.kill(-proc.pid, signal); }
+      catch (err) { if (err.code !== 'ESRCH') warn(label, err.message); }
+    };
+    const terminate = () => {
+      if (timedOut) return;
+      timedOut = true;
+      signalGroup('SIGTERM');
+      escalation = setTimeout(() => signalGroup('SIGKILL'), 1000);
+      deadline = setTimeout(() => {
+        warn(label, 'Prozessende konnte nach SIGKILL nicht bestätigt werden');
+        process.exit(1);
+      }, 3000);
+    };
+    child = terminate;
+    const timer = setTimeout(terminate, importTimeoutSec * 1000);
+    const done = (okay, reason) => {
+      if (child !== terminate) return;
+      if (timedOut) signalGroup('SIGKILL');
+      clearTimeout(timer);
+      clearTimeout(escalation);
+      clearTimeout(deadline);
+      child = null;
+      if (!okay || timedOut) warn(label, timedOut ? 'Zeitlimit oder Shutdown' : reason, output.trim());
+      resolve(okay && !timedOut);
+    };
+    proc.stdout.on('data', append);
+    proc.stderr.on('data', append);
+    proc.on('error', (err) => done(false, err.message));
+    proc.on('close', (code, signal) => done(code === 0, `exit=${code}, signal=${signal || 'none'}`));
+  });
+}
+
+function runImport(file) {
   const args = ['import:workflow', `--input=${file.fullPath}`];
   if (projectId !== 'owner') args.push(`--projectId=${projectId}`);
   info('Import:', file.name);
-  return new Promise((resolve) => {
-    let finished = false;
-    let output = '';
-    const append = (chunk) => {
-      output = (output + chunk.toString('utf8')).slice(-12000);
-    };
-    child = spawn('n8n', args, { stdio: ['ignore', 'pipe', 'pipe'] });
-    const timer = setTimeout(() => {
-      warn('Import-Timeout:', file.name);
-      if (child) child.kill('SIGTERM');
-    }, importTimeoutSec * 1000);
-    const done = (okay, reason) => {
-      if (finished) return;
-      finished = true;
-      clearTimeout(timer);
-      child = null;
-      if (!okay) warn('Import fehlgeschlagen:', file.name, reason, output.trim());
-      resolve(okay);
-    };
-    child.stdout.on('data', append);
-    child.stderr.on('data', append);
-    child.on('error', (err) => done(false, err.message));
-    child.on('close', (code, signal) => done(code === 0, `exit=${code}, signal=${signal || 'none'}`));
-  });
+  return runCli(args, `Import fehlgeschlagen: ${file.name}`);
 }
 
 async function publishGithubWorkflow(id) {
   if (!shouldPublish(id)) return true;
   info('Publish GitHub polling workflow:', id);
-  return new Promise((resolve) => {
-    let finished = false;
-    let output = '';
-    child = spawn('n8n', ['publish:workflow', `--id=${id}`], { stdio: ['ignore', 'pipe', 'pipe'] });
-    const timer = setTimeout(() => {
-      warn('Publish timeout:', id);
-      if (child) child.kill('SIGTERM');
-    }, importTimeoutSec * 1000);
-    const done = (okay, reason) => {
-      if (finished) return;
-      finished = true;
-      clearTimeout(timer);
-      child = null;
-      if (!okay) warn('Publish failed:', id, reason, output.trim());
-      resolve(okay);
-    };
-    child.stdout.on('data', (data) => { output = (output + data.toString('utf8')).slice(-10000); });
-    child.stderr.on('data', (data) => { output = (output + data.toString('utf8')).slice(-10000); });
-    child.on('error', (err) => done(false, err.message));
-    child.on('close', (code, signal) => done(code === 0, `exit=${code}, signal=${signal || 'none'}`));
-  });
+  return runCli(['publish:workflow', `--id=${id}`], `Publish failed: ${id}`);
 }
 
 async function syncOnce() {
@@ -232,7 +232,7 @@ async function main() {
 
 function shutdown() {
   stopping = true;
-  if (child) child.kill('SIGTERM');
+  if (child) child();
   if (interruptDelay) interruptDelay();
 }
 process.on('SIGTERM', shutdown);

@@ -9,6 +9,7 @@ The GitHub WRITE token never enters the AI worker. Its workspace is read-only
 here; vetted files are published using the Git Data API.
 """
 from __future__ import annotations
+from contextlib import contextmanager
 import base64
 import hashlib
 import json
@@ -31,8 +32,10 @@ MAX_FILES = 12000
 MAX_CHANGED = 120
 MAX_BYTES = 25 * 1024 * 1024
 MAX_FILE = 3 * 1024 * 1024
+MAX_CI_PAGES = 100
 FORBIDDEN_PATHS = ('.github/workflows/', '.github/CODEOWNERS', 'CODEOWNERS',
-                   '.env', '.env.local', '.npmrc', '.pypirc', '.git-credentials')
+                   '.env', '.env.local', '.npmrc', '.pypirc', '.git-credentials',
+                   '.mcp.json', '.claude', '.claude/', '.gemini', '.gemini/', '.codex', '.codex/')
 # Generated folders and caches are not part of a PR. A tracked file in one of
 # these folders is intentionally kept untouched on GitHub, never deleted.
 SKIP_PARTS = frozenset(('.git','node_modules','.venv','venv','__pycache__',
@@ -141,32 +144,42 @@ def _git_sha(content):
     return hashlib.sha1(b'blob '+str(len(content)).encode()+b'\0'+content).hexdigest()
 
 
-def publish_changes(gh, repo, number, job_id, pipeline, *, existing_pr=None):
-    """Publish agent output using Git Trees API; GitHub token remains in adapter.
+class PublicationConflict(ValueError):
+    pass
 
-    A trusted GitHub API snapshot serves as the base. The untrusted AI checkout
-    supplies file content only (never .git hooks/config or a commit command).
-    """
-    if not JOB_ID.fullmatch(str(job_id)):
-        raise ValueError('Invalid job ID')
+
+def branch_head(gh, endpoint, branch, *, missing_ok=False):
+    try:
+        response=read(gh,f'{endpoint}/git/ref/heads/{quote(branch,safe="/")}')
+    except Exception as exc:
+        if missing_ok and getattr(exc,'status_code',None)==404:
+            return None
+        raise
+    sha=response['object']['sha']
+    if not SHA.fullmatch(str(sha)):
+        raise ValueError('Invalid GitHub branch SHA')
+    return sha
+
+
+def protected_path(path):
+    return any(path==rule or (rule.endswith('/') and path.startswith(rule))
+               for rule in FORBIDDEN_PATHS)
+
+
+def collect_changes(gh, endpoint, job_id, parent):
+    """Compare the worker snapshot against the pinned Git tree."""
+    if not JOB_ID.fullmatch(str(job_id)) or not SHA.fullmatch(str(parent)):
+        raise PublicationConflict('Invalid job ID or base SHA')
     root=Path('/opt/factory-workspaces')/job_id/'project'
-    files=safe_files(root)
-    branch=f'factory/issue-{number}'
-    base=pipeline['base_branch']
-    endpoint=repo_path(repo)
-    if existing_pr:
-        branch=existing_pr['branch'];ref_name=branch
-        remote=read(gh,f'{endpoint}/git/ref/heads/{quote(ref_name,safe="/")}')
-        parent=remote['object']['sha']
-    else:
-        parent=read(gh,f'{endpoint}/git/ref/heads/{quote(base,safe="/")}')['object']['sha']
-    if not SHA.fullmatch(str(parent)):
-        raise ValueError('Invalid GitHub base SHA')
+    try:
+        files=safe_files(root)
+    except (ValueError, FileNotFoundError) as exc:
+        raise PublicationConflict(str(exc)) from exc
     parent_commit=read(gh,f'{endpoint}/git/commits/{parent}')
     tree_sha=parent_commit['tree']['sha']
     remote_tree=read(gh,f'{endpoint}/git/trees/{tree_sha}',query={'recursive':'1'})
     if remote_tree.get('truncated'):
-        raise ValueError('GitHub repository tree truncated; refusing incomplete publish')
+        raise PublicationConflict('GitHub repository tree truncated; refusing incomplete publish')
     remote={}
     for entry in remote_tree.get('tree',[]):
         path=entry['path']
@@ -174,9 +187,9 @@ def publish_changes(gh, repo, number, job_id, pipeline, *, existing_pr=None):
             remote[path]=entry
         elif entry.get('type')=='commit':
             # Submodule contents do not appear in output, but must not be deleted.
-            raise ValueError('Submodule repository unsupported by publisher')
+            raise PublicationConflict('Submodule repository unsupported by publisher')
     if len(remote)>MAX_FILES:
-        raise ValueError('Remote repository too large for starter publisher')
+        raise PublicationConflict('Remote repository too large for starter publisher')
     # Protected paths are preserved intact even if the checkout has no matching file.
     changes=[]
     for path, content in sorted(files.items()):
@@ -184,25 +197,29 @@ def publish_changes(gh, repo, number, job_id, pipeline, *, existing_pr=None):
         digest=_git_sha(content)
         if previous and previous['sha']==digest:
             continue
-        if path in FORBIDDEN_PATHS or any(path.startswith(x) for x in FORBIDDEN_PATHS if x.endswith('/')):
-            raise ValueError(f'Protected configuration modified by agent: {path}')
+        if protected_path(path):
+            raise PublicationConflict(f'Protected configuration modified by agent: {path}')
         if b'\0' in content:
-            raise ValueError(f'Binary changes not supported: {path}')
+            raise PublicationConflict(f'Binary changes not supported: {path}')
         if previous and previous.get('mode')!='100644':
-            raise ValueError(f'Cannot modify file mode / symlink: {path}')
+            raise PublicationConflict(f'Cannot modify file mode / symlink: {path}')
         changes.append((path,content))
     for path in sorted(set(remote)-set(files)):
         if ignored_artifact(path):
             continue
-        if path in FORBIDDEN_PATHS or any(path.startswith(x) for x in FORBIDDEN_PATHS if x.endswith('/')):
-            continue
+        if protected_path(path):
+            raise PublicationConflict(f'Protected configuration deleted by agent: {path}')
         if remote[path].get('mode')!='100644':
-            raise ValueError(f'Cannot delete special Git file: {path}')
+            raise PublicationConflict(f'Cannot delete special Git file: {path}')
         changes.append((path,None))
     if not changes:
-        raise ValueError('Developer did not change any repository files')
+        raise PublicationConflict('Developer did not change any repository files')
     if len(changes)>MAX_CHANGED:
-        raise ValueError('Too many changed files for a single autonomous run')
+        raise PublicationConflict('Too many changed files for a single autonomous run')
+    return tree_sha,changes
+
+
+def prepare_tree(gh,endpoint,tree_sha,changes):
     tree_changes=[]
     for path, content in changes:
         if content is None:
@@ -211,43 +228,164 @@ def publish_changes(gh, repo, number, job_id, pipeline, *, existing_pr=None):
             blob=gh.request('POST',f'{endpoint}/git/blobs',{
                 'content':base64.b64encode(content).decode('ascii'), 'encoding':'base64'})
             tree_changes.append({'path':path,'mode':'100644','type':'blob','sha':blob['sha']})
-    new_tree=gh.request('POST',f'{endpoint}/git/trees',{'base_tree':tree_sha,'tree':tree_changes})
-    new_commit=gh.request('POST',f'{endpoint}/git/commits',{
-        'message':f'factory: implement #{number}', 'tree':new_tree['sha'], 'parents':[parent]})
-    head=new_commit['sha']
+    return gh.request('POST',f'{endpoint}/git/trees',{'base_tree':tree_sha,'tree':tree_changes})['sha']
+
+
+def publish_rework(gh,repo,number,job_id,parent,target,publication,record_intent):
+    endpoint=repo_path(repo)
+    branch=target['branch']
+    pr_number=target['pr_number']
+    pull=read(gh,f'{endpoint}/pulls/{pr_number}')
+    if pull['state']!='open' or pull['base']['ref']!=target['base_branch'] or pull['head']['ref']!=branch:
+        raise PublicationConflict('Tracked pull request changed before publication')
+    headline=f'factory: implement #{number}'
+    body=f'Factory job: {job_id}'
+
+    def recover():
+        current=branch_head(gh,endpoint,branch)
+        if current==parent:
+            return None
+        if publication:
+            commit=read(gh,f'{endpoint}/git/commits/{current}')
+            if ([item['sha'] for item in commit['parents']]==[parent] and
+                    commit['tree']['sha']==publication['tree_sha'] and
+                    commit['message'].rstrip()==f'{headline}\n\n{body}'):
+                return current
+        raise PublicationConflict('PR branch changed since dispatch; a fresh worker is required')
+
+    head=recover()
+    if head is None:
+        tree,changes=collect_changes(gh,endpoint,job_id,parent)
+        intended={'tree_sha':prepare_tree(gh,endpoint,tree,changes),'changes':len(changes)}
+        if publication and publication!=intended:
+            raise PublicationConflict('Workspace changed after recording publication intent')
+        publication=intended
+        if record_intent:
+            record_intent(publication)
+        additions=[{'path':path,'contents':base64.b64encode(content).decode('ascii')}
+                   for path,content in changes if content is not None]
+        deletions=[{'path':path} for path,content in changes if content is None]
+        try:
+            data=gh.graphql("""mutation($input:CreateCommitOnBranchInput!) {
+                createCommitOnBranch(input:$input) { commit { oid tree { oid } } }
+            }""",{'input':{
+                'branch':{'repositoryNameWithOwner':repo,'refName':branch},
+                'message':{'headline':headline,'body':body},
+                'expectedHeadOid':parent,
+                'fileChanges':{'additions':additions,'deletions':deletions},
+            }})
+            committed=data['createCommitOnBranch']['commit']
+            if committed['tree']['oid']!=publication['tree_sha']:
+                raise PublicationConflict('GitHub returned a commit with unexpected files')
+            head=committed['oid']
+        except PublicationConflict:
+            raise
+        except Exception:
+            head=recover()
+            if head is None:
+                raise
+    if not SHA.fullmatch(str(head)) or branch_head(gh,endpoint,branch)!=head:
+        raise PublicationConflict('PR branch changed during publish')
+    return {'number':pr_number,'branch':branch,'base':target['base_branch'],
+            'head_sha':head,'changes':publication['changes']}
+
+
+def publish_changes(gh, repo, number, job_id, pipeline, *, parent, existing_pr=None,
+                    publication=None, record_intent=None, commit_date=None):
+    """Record the expected changes before creating or updating the PR branch."""
+    if not JOB_ID.fullmatch(str(job_id)) or not SHA.fullmatch(str(parent)):
+        raise PublicationConflict('Invalid job ID or missing pinned checkout')
     if existing_pr:
-        gh.request('PATCH',f'{endpoint}/git/refs/heads/{quote(branch,safe="/")}',{'sha':head,'force':False})
-    else:
+        return publish_rework(gh,repo,number,job_id,parent,existing_pr,publication,record_intent)
+    endpoint=repo_path(repo)
+    branch=f'factory/issue-{number}'
+    base=pipeline['base_branch']
+    current=branch_head(gh,endpoint,branch,missing_ok=True)
+    if publication is None:
+        if current is not None or branch_head(gh,endpoint,base)!=parent:
+            raise PublicationConflict('GitHub branch changed since dispatch; a fresh worker is required')
+        tree,changes=collect_changes(gh,endpoint,job_id,parent)
+        commit={'message':f'factory: implement #{number}',
+                'tree':prepare_tree(gh,endpoint,tree,changes),'parents':[parent]}
+        if commit_date:
+            author={'name':'Code Factory','email':'factory@users.noreply.github.com','date':commit_date}
+            commit.update(author=author,committer=author)
+        head=gh.request('POST',f'{endpoint}/git/commits',commit)['sha']
+        publication={'head_sha':head,'changes':len(changes)}
+        if record_intent:
+            record_intent(publication)
+    head=publication['head_sha']
+    if current!=head:
+        if current is not None or branch_head(gh,endpoint,base)!=parent:
+            raise PublicationConflict('Base or output branch changed before publishing')
         gh.request('POST',f'{endpoint}/git/refs',{'ref':'refs/heads/'+branch,'sha':head})
-    pr=existing_pr
-    if pr is None:
-        owner=repo.split('/')[0]
-        listed=read(gh,f'{endpoint}/pulls',{'head':f'{owner}:{branch}','state':'open','per_page':25})
-        if listed:
-            pr={'number':listed[0]['number'],'branch':branch}
-        else:
-            created=gh.request('POST',f'{endpoint}/pulls',{
-                'title':f'Factory: #{number}',
-                'body':f'Automatischer Entwicklungs-Pull-Request fuer #{number}.\n\nCloses #{number}',
-                'head':branch,'base':base,'draft':False})
-            pr={'number':created['number'],'branch':branch}
-    return {'number':pr['number'],'branch':branch,'base':base,'head_sha':head,'changes':len(changes)}
+    owner=repo.split('/')[0]
+    listed=read(gh,f'{endpoint}/pulls',{'head':f'{owner}:{branch}','state':'open','per_page':100})
+    if listed:
+        matching=[pr for pr in listed if pr['head']['sha']==head and pr['base']['ref']==base]
+        if len(listed)!=1 or len(matching)!=1:
+            raise PublicationConflict('Existing PR does not match the recorded publication')
+        pr_number=matching[0]['number']
+    else:
+        created=gh.request('POST',f'{endpoint}/pulls',{
+            'title':f'Factory: #{number}',
+            'body':f'Automatischer Entwicklungs-Pull-Request fuer #{number}.\n\nCloses #{number}',
+            'head':branch,'base':base,'draft':False})
+        if created['head']['sha']!=head or created['base']['ref']!=base:
+            raise PublicationConflict('Created pull request does not match the intended publication')
+        pr_number=created['number']
+    return {'number':pr_number,'branch':branch,'base':base,**publication}
+
+
+def ci_entries(gh, endpoint, *, collection=None, query=None):
+    url=endpoint
+    seen=set()
+    count=0
+    for _ in range(MAX_CI_PAGES):
+        if url in seen:
+            raise ValueError('Repeated GitHub CI pagination link')
+        seen.add(url)
+        response,links=gh.get(url,query=query)
+        entries=response.get(collection) if collection and isinstance(response,dict) else response
+        if not isinstance(entries,list):
+            raise ValueError('Invalid GitHub CI response')
+        count+=len(entries)
+        yield from entries
+        next_link=re.search(r'<([^>]+)>;\s*rel="next"',links)
+        if not next_link:
+            if isinstance(response,dict) and response.get('total_count',count)>count:
+                raise ValueError('GitHub returned an incomplete CI check list')
+            return
+        url=next_link.group(1)
+        query=None
+    raise ValueError('GitHub CI pagination limit exceeded')
 
 
 def checks_state(gh,repo,sha,checks):
-    """All configured CI checks must be SUCCESS on the exact reviewed SHA."""
+    """Evaluate current checks and latest status from each publisher on the reviewed SHA."""
     endpoint=repo_path(repo)
-    checks_resp=read(gh,f'{endpoint}/commits/{sha}/check-runs',{'per_page':100})
-    statuses=read(gh,f'{endpoint}/commits/{sha}/status')
     records={}
-    for run in checks_resp.get('check_runs',[]):
-        if run['name'] in checks:
-            records[run['name']]=('success' if run.get('status')=='completed' and run.get('conclusion')=='success'
-                                  else 'failure' if run.get('status')=='completed' else 'pending')
-    for status in statuses.get('statuses',[]):
-        if status.get('context') in checks and status['context'] not in records:
-            records[status['context']]=status['state']
-    if any(records.get(name) in ('failure','error') for name in checks):
+    statuses={}
+    for status in ci_entries(gh,f'{endpoint}/commits/{sha}/statuses',query={'per_page':100}):
+        context=status.get('context')
+        if context in checks:
+            creator=status.get('creator') or {}
+            statuses.setdefault((context,creator.get('id')),status['state'])
+    for name in checks:
+        results=[state for (context,_),state in statuses.items() if context==name]
+        runs=list(ci_entries(gh,f'{endpoint}/commits/{sha}/check-runs',collection='check_runs',
+                             query={'check_name':name,'filter':'latest','per_page':100}))
+        runs=[run for run in runs if run.get('name')==name and run.get('head_sha',sha)==sha]
+        results.extend('pending' if run.get('status')!='completed'
+                       else 'success' if run.get('conclusion')=='success' else 'failure'
+                       for run in runs)
+        if any(state in ('error','failure') for state in results):
+            records[name]='failure'
+        elif len(runs)>1 or len([key for key in statuses if key[0]==name])>1:
+            records[name]='error'
+        elif results:
+            records[name]='success' if all(state=='success' for state in results) else 'pending'
+    if any(state in ('failure','error') for state in records.values()):
         return 'failure',records
     if any(records.get(name)!='success' for name in checks):
         return 'pending',records
@@ -275,7 +413,43 @@ def create_review_defect(gh,repo,parent,pr,sha,findings,*,digest=''):
         'title':title,'body':body,'labels':['factory:review-defect']})['number']
 
 
+class DispatchRejected(ValueError):
+    pass
+
+
 class PipelineCoordinator(lifecycle.Coordinator):
+    @contextmanager
+    def _run_lock(self, key):
+        with self.app.database() as conn,conn.cursor() as cur:
+            cur.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))',(key,))
+            yield
+
+    def _record_child(self, repo, issue):
+        with self.app.database() as conn,conn.cursor() as cur:
+            cur.execute('''INSERT INTO factory_registry.plan_children
+                (repository,issue_number,node_id,content_hash) VALUES (%s,%s,%s,%s)
+                ON CONFLICT (repository,issue_number) DO NOTHING''',
+                (repo.lower(),issue['number'],issue['node_id'],planner.content_hash(issue)))
+
+    def _trusted_child(self, repo, issue):
+        with self.app.database() as conn,conn.cursor() as cur:
+            cur.execute('''SELECT node_id,content_hash FROM factory_registry.plan_children
+                WHERE repository=%s AND issue_number=%s''',(repo.lower(),issue['number']))
+            row=cur.fetchone()
+        return row is not None and row==(issue.get('node_id'),planner.content_hash(issue))
+
+    def _review_track(self,repo,number,track,sha):
+        if not SHA.fullmatch(str(sha)):
+            raise ValueError('Invalid pull request head SHA')
+        if track['head_sha']==sha:
+            return track
+        with self.app.database() as conn,conn.cursor() as cur:
+            cur.execute('''UPDATE factory_registry.pr_tracking
+                SET head_sha=%s,reviewed_sha=NULL,review_verdict=NULL,updated_at=NOW()
+                WHERE repository=%s AND issue_number=%s AND head_sha=%s AND merge_sha IS NULL AND NOT merge_pending''',
+                (sha,repo,number,track['head_sha']))
+        return self._track(repo,number)
+
     def _configs(self):
         gh=self.client()
         reg=os.getenv('FACTORY_GITHUB_REGISTRY_REPO','')
@@ -314,7 +488,7 @@ class PipelineCoordinator(lifecycle.Coordinator):
         if config.get('planning',{}).get('enabled'):
             # GitHub Status is the sole business state. Automatic release does
             # not use a worker; it checks that the plan and all dependencies are Done.
-            planner.release_tasks(gh,board)
+            planner.release_tasks(gh,board,trusted=lambda issue: self._trusted_child(config["repository"],issue))
         intake_statuses=({statuses['development_intake'],statuses['bug_intake'],statuses['feature_intake']}
                          if config.get('intake',{}).get('enabled') and
                             config['intake'].get('auto_plan_on_create',True) else set())
@@ -327,7 +501,7 @@ class PipelineCoordinator(lifecycle.Coordinator):
             # independently auto-dispatched or allowed to trigger a review loop.
             details=gh.issue(config['repository'],issue['number'])
             labels={x.get('name') for x in details.get('labels',[]) if isinstance(x,dict)}
-            if 'factory:review-defect' in labels:
+            if 'factory:review-defect' in labels or self.app.ignored_issue(details,config):
                 continue
             child=planner.parse_child(details)
             work_type=intake.issue_type(details,child)
@@ -341,10 +515,16 @@ class PipelineCoordinator(lifecycle.Coordinator):
             state=self._track(config['repository'],issue['number'])
             if status==statuses['in_progress'] and (not state or state.get('review_verdict')!='fail'):
                 continue
-            if status==statuses['review'] and (not state or not state.get('pr_number') or
-                (state['reviewed_sha'] and state['reviewed_sha']==state['head_sha'])):
-                continue
-            if first_scan_at and config['issues']['initial_sync']=='new_only':
+            if status==statuses['review']:
+                if not state or not state.get('pr_number'):
+                    continue
+                pull=read(gh,f'{repo_path(config["repository"])}/pulls/{state["pr_number"]}')
+                if pull.get('state')!='open':
+                    continue
+                state=self._review_track(config['repository'],issue['number'],state,pull['head']['sha'])
+                if not state or state['reviewed_sha']==state['head_sha']:
+                    continue
+            if not state and first_scan_at and config['issues']['initial_sync']=='new_only':
                 if self.app.iso_dt(card.get('item_updated_at') or issue['updated_at'])<=first_scan_at:
                     continue
             event=self.app.make_event(issue,config)
@@ -353,7 +533,7 @@ class PipelineCoordinator(lifecycle.Coordinator):
             event['event_type']='github.pipeline.'+('review' if status==statuses['review'] else
                 'plan' if child is None and config.get('planning',{}).get('enabled') else 'develop')
             event['event_key']=hashlib.sha256(json.dumps([config['repository'].lower(),issue['number'],
-              card['item_id'],card.get('item_updated_at'),status,state['head_sha'] if state else ''],sort_keys=True).encode()).hexdigest()
+              card['item_id'],card.get('item_updated_at'),details.get('updated_at'),status,state['head_sha'] if state else ''],sort_keys=True).encode()).hexdigest()
             result.append(event)
         return result
 
@@ -362,6 +542,20 @@ class PipelineCoordinator(lifecycle.Coordinator):
             return {'claimed':False,'reason':'FACTORY_GITHUB_AUTORUN_ENABLED=false'}
         gh,configs=self._configs()
         with self.app.database() as conn,conn.cursor() as cur:
+            # Recover n8n executions interrupted after claim, start, or finish.
+            cur.execute('''WITH stale AS (
+                SELECT id FROM factory_registry.issue_runs
+                WHERE (status IN ('claimed','running') OR
+                       (status IN ('completed','failed') AND job_id IS NOT NULL
+                        AND dispatch IS NOT NULL AND NOT workspace_acknowledged))
+                  AND lower(repository)=ANY(%s) AND updated_at < NOW() - INTERVAL '90 seconds'
+                ORDER BY updated_at FOR UPDATE SKIP LOCKED LIMIT 1
+            ) UPDATE factory_registry.issue_runs r SET updated_at=NOW() FROM stale
+              WHERE r.id=stale.id RETURNING r.id,r.repository,r.issue_number,r.stage''',(list(configs),))
+            recovered=cur.fetchall()
+            if recovered:
+                run_id,repo,number,stage=recovered[0]
+                return {'claimed':True,'run_id':run_id,'repository':repo,'issue_number':number,'stage':stage}
             cur.execute('''SELECT id,payload FROM factory_registry.issue_events
                 WHERE status='pending' ORDER BY
                 CASE payload->>'work_type' WHEN 'development' THEN 0 WHEN 'bug' THEN 1 WHEN 'feature' THEN 2 ELSE 3 END,
@@ -381,10 +575,18 @@ class PipelineCoordinator(lifecycle.Coordinator):
                 track=self._track(repo,number)
                 stage=None
                 planning_enabled=conf.get('planning',{}).get('enabled',False)
-                child=None
+                issue=gh.issue(repo,number)
+                if issue.get('state')!='open':
+                    cur.execute("UPDATE factory_registry.issue_events SET status='acknowledged' WHERE id=%s",(event_id,))
+                    continue
+                if self.app.ignored_issue(issue,conf):
+                    cur.execute("UPDATE factory_registry.issue_events SET status='acknowledged' WHERE id=%s",(event_id,))
+                    continue
+                child=planner.parse_child(issue) if planning_enabled else None
+                if child and not self._trusted_child(repo,issue):
+                    cur.execute("UPDATE factory_registry.issue_events SET status='acknowledged' WHERE id=%s",(event_id,))
+                    continue
                 if planning_enabled:
-                    issue=gh.issue(repo,number)
-                    child=planner.parse_child(issue)
                     if conf.get('intake',{}).get('enabled'):
                         live_type=intake.issue_type(issue,child)
                         if live_type not in ('development','bug','feature') or event.get('work_type')!=live_type:
@@ -428,7 +630,8 @@ class PipelineCoordinator(lifecycle.Coordinator):
                         dependencies={}
                         for c in cards:
                             marker=planner.parse_child(c['issue'])
-                            if marker and marker['parent']==child['parent'] and marker['kind']=='task':
+                            if (marker and marker['parent']==child['parent'] and marker['kind']=='task'
+                                    and self._trusted_child(repo,c['issue'])):
                                 dependencies[marker['key']]=c
                         if (parent is None or parent['status']!=conf['kanban']['columns']['done'] or
                             any(dep not in dependencies or dependencies[dep]['status']!=conf['kanban']['columns']['done']
@@ -467,10 +670,9 @@ class PipelineCoordinator(lifecycle.Coordinator):
                             conf['pipeline']['developer_provider'])
                 if not lifecycle.quota_ready(provider, stage):
                     continue
-                if status==conf['kanban']['columns']['ready'] or status in intake_statuses:
-                    board.set_status(event['board_item_id'],
-                                     'review' if stage=='reviewer' else
-                                     ('planning' if stage=='planner' and 'planning' in conf['kanban']['columns'] else 'in_progress'))
+                event['claim_status']=status
+                cur.execute('UPDATE factory_registry.issue_events SET payload=%s::jsonb WHERE id=%s',
+                            (json.dumps(event),event_id))
                 run_id=uuid.uuid4().hex[:24]
                 cur.execute('''INSERT INTO factory_registry.issue_runs(id,event_id,repository,issue_number,status,stage)
                     VALUES (%s,%s,%s,%s,'claimed',%s)''',(run_id,event_id,repo,number,stage))
@@ -483,38 +685,92 @@ class PipelineCoordinator(lifecycle.Coordinator):
     def read_run(self,run_id):
         base=super().read_run(run_id)
         with self.app.database() as conn,conn.cursor() as cur:
-            cur.execute('SELECT stage FROM factory_registry.issue_runs WHERE id=%s',(run_id,))
+            cur.execute('SELECT stage,dispatch,publication,created_at FROM factory_registry.issue_runs WHERE id=%s',(run_id,))
             row=cur.fetchone()
-        base['stage']=row[0] if row else 'analysis'
+        base['stage'],base['dispatch'],base['publication'],base['created_at']=row or ('analysis',None,None,None)
         return base
 
     def start(self,run_id):
+        if not lifecycle.RUN_ID.fullmatch(run_id):
+            raise self.app.RegistryError('Invalid run id')
+        with self._run_lock(run_id):
+            return self._start(run_id)
+
+    def _start(self,run_id):
         run=self.read_run(run_id)
-        if run['state']=='claimed':
-            # A .repo file can be removed between claim and start. Re-read the
-            # authoritative allowlist immediately before spawning a container.
-            _, current=self._configs()
-            if run['repository'].lower() not in current:
-                with self.app.database() as conn,conn.cursor() as cur:
-                    cur.execute("UPDATE factory_registry.issue_runs SET status='failed',updated_at=NOW() WHERE id=%s AND status='claimed'",(run_id,))
-                raise self.app.RegistryError('Repository removed from registry: worker start refused')
-        if run['stage'] not in ('developer','reviewer','planner'):
-            return super().start(run_id)
         if run['state']!='claimed':
-            if run['state']=='running' and run.get('job_id'):
-                return {'run_id':run_id,'status':'running','job_id':run['job_id'],'already_started':True}
+            if run.get('job_id'):
+                return {'run_id':run_id,'status':run['state'],'job_id':run['job_id'],'already_started':True}
             raise self.app.RegistryError('Run cannot be started again')
+        dispatch=run.get('dispatch')
+        if dispatch:
+            try:
+                previous=lifecycle._manager('GET',f'/jobs/{run_id[:20]}')
+            except lifecycle.ManagerHTTPError as exc:
+                if exc.status!=404:
+                    raise
+            else:
+                if previous['status']!='pending':
+                    return self._mark_running(run_id,run['stage'],previous['job_id'])
+        _, current=self._configs()
+        config=current.get(run['repository'].lower())
+        try:
+            if config is None:
+                raise DispatchRejected('Repository removed from registry: worker start refused')
+            if run['stage'] not in ('developer','reviewer','planner'):
+                raise DispatchRejected('Retired runner stage; please queue a new run')
+            dispatch=self._dispatch_request(run,config,dispatch)
+            response=lifecycle._manager('POST','/jobs',
+                                        {key:value for key,value in dispatch.items() if key!='publication_target'})
+        except DispatchRejected as exc:
+            self._fail_dispatch(run_id)
+            raise self.app.RegistryError(str(exc)) from exc
+        except lifecycle.ManagerHTTPError as exc:
+            if exc.status in (400,401,403,409,413):
+                event=run['event']
+                board=self.board(self.client(),event)
+                board.set_status(event['board_item_id'],'failed')
+                self._fail_dispatch(run_id)
+            raise
+        return self._mark_running(run_id,run['stage'],response['job_id'])
+
+    def _fail_dispatch(self,run_id):
+        with self.app.database() as conn,conn.cursor() as cur:
+            cur.execute("UPDATE factory_registry.issue_runs SET status='failed',updated_at=NOW() WHERE id=%s",(run_id,))
+
+    def _mark_running(self,run_id,stage,job_id):
+        with self.app.database() as conn,conn.cursor() as cur:
+            cur.execute("UPDATE factory_registry.issue_runs SET status='running',job_id=%s,updated_at=NOW() WHERE id=%s",
+                        (job_id,run_id))
+        return {'run_id':run_id,'stage':stage,'status':'running','job_id':job_id}
+
+    def _dispatch_request(self,run,config,dispatch):
+        run_id=run['run_id']
         event=run['event'];gh=self.client();repo=run['repository'];number=run['issue_number']
         track=self._track(repo,number)
         live=gh.issue(repo,number)
-        if live.get('state')!='open':
-            raise self.app.RegistryError('Issue is closed')
+        if live.get('state')!='open' or not config['agent']['auto_execute']:
+            raise DispatchRejected('Issue is closed or automation is disabled')
+        if self.app.ignored_issue(live,config):
+            raise self.app.RegistryError('Issue currently has a configured ignored label')
+        child=planner.parse_child(live) if config.get('planning',{}).get('enabled') else None
+        if child and (not self._trusted_child(repo,live) or not planner.verify_native_child(gh,repo,live,child)):
+            raise DispatchRejected('Issue is not a linked and recorded Factory plan child')
+        if config.get('intake',{}).get('enabled') and intake.issue_type(live,child)!=event.get('work_type'):
+            raise DispatchRejected('Issue type changed before worker start')
         board=self.board(gh,event)
         expected=('review' if run['stage']=='reviewer' else
                   ('planning' if run['stage']=='planner' and 'planning' in event['kanban']['columns'] else 'in_progress'))
-        if board.current_status(event['board_item_id'])!=event['kanban']['columns'][expected]:
-            raise self.app.RegistryError('Kanban Status changed before worker start')
-        task=lifecycle.build_task(event,live,list(gh.issue_comments(repo,number)))
+        current_status=board.current_status(event['board_item_id'])
+        if current_status!=event['kanban']['columns'][expected]:
+            if not current_status or current_status!=event.get('claim_status'):
+                raise DispatchRejected('Kanban Status changed before worker start')
+            board.set_status(event['board_item_id'],expected)
+        if dispatch:
+            return dispatch
+        task=''
+        commit=None
+        review_base=None
         settings=event['pipeline'];stage=run['stage']
         provider=(event.get('planning',{}).get('provider',event['agent']['provider']) if stage=='planner' else
                   (settings['reviewer_provider'] if stage=='reviewer' else settings['developer_provider']))
@@ -532,20 +788,21 @@ class PipelineCoordinator(lifecycle.Coordinator):
             task+='The Factory validates the plan and creates the Issues after this worker has finished.'
         if stage=='reviewer':
             if not track or not track.get('pr_number'):
-                raise self.app.RegistryError('Review requires an open pull request')
+                raise DispatchRejected('Review requires an open pull request')
             pr=read(gh,f'{repo_path(repo)}/pulls/{track["pr_number"]}')
             if pr.get('state')!='open':
-                raise self.app.RegistryError('Pull request not open')
+                raise DispatchRejected('Pull request not open')
+            commit=pr['head']['sha']
+            compare=read(gh,f'{repo_path(repo)}/compare/{pr["base"]["sha"]}...{commit}',{'per_page':1})
+            review_base=compare['merge_base_commit']['sha']
             task+='\n\nINDEPENDENT REVIEW. Evaluate code changes, test quality and behavior of '
             task+=f'PR #{track["pr_number"]}, HEAD {pr["head"]["sha"]}, base {track["base_branch"]}. '
             task+='Return review=pass ONLY if code and tests appear correct. Return review=fail with findings otherwise.'
-            changed=read(gh,f'{repo_path(repo)}/pulls/{track["pr_number"]}/files',{'per_page':100})
-            patches=[]
-            for item in changed[:100]:
-                patch=str(item.get('patch') or '')[:3500]
-                patches.append(f'{item.get("filename", "unknown")} ({item.get("status", "?")}):\n{patch}')
-            task+='\n\nPR DIFF (bounded):\n'+'\n'.join(patches)[:4200]
-        else:
+            task+=f' Review merge base {review_base}. The full diff for these exact commits is at /workspace/review.diff.'
+        elif stage=='developer':
+            branch=track['branch'] if track and track.get('pr_number') else settings['base_branch']
+            commit=branch_head(gh,repo_path(repo),branch)
+            task+=f'\n\nImplement using the pinned checkout {commit} on {branch}.'
             if track and track.get('review_verdict')=='fail':
                 task+=f'\n\nAUTO-REWORK after failed review, PR #{track["pr_number"]}. '
                 task+='Fix the review defects linked in the issue, update tests. This is a fresh independent run.'
@@ -557,18 +814,20 @@ class PipelineCoordinator(lifecycle.Coordinator):
                 for defect in children:
                     child=gh.issue(repo,defect)
                     task+=(f'\n\nReview-Fehler-Issue #{defect}: '
-                           +str(child.get('body') or '')[:2500])
-        task=task[:11980]
-        kwargs={'provider':provider,'role':stage,'repository':repo,'task':task,
+                           +str(child.get('body') or '')[:1800])
+        task=lifecycle.build_task(event,live,list(gh.issue_comments(repo,number)),role_context=task.strip())
+        kwargs={'provider':provider,'role':stage,'repository':repo,'task':task,'run_id':run_id,
                 'timeout_seconds':int(event['agent'].get('timeout_seconds',900)),'structured_result':True}
-        if track and track.get('pr_number'):
-            kwargs['ref']=track['branch']
-        response=lifecycle._manager('POST','/jobs',kwargs)
+        if commit:
+            kwargs['commit']=commit
+        if review_base:
+            kwargs['review_base']=review_base
+        if stage=='developer' and track and track.get('pr_number'):
+            kwargs['publication_target']={key:track[key] for key in ('branch','base_branch','pr_number')}
         with self.app.database() as conn,conn.cursor() as cur:
-            cur.execute("UPDATE factory_registry.issue_runs SET status='running',job_id=%s,updated_at=NOW() WHERE id=%s AND status='claimed' RETURNING id",(response['job_id'],run_id))
-            if not cur.fetchone():
-                raise self.app.RegistryError('Concurrent job start detected')
-        return {'run_id':run_id,'stage':stage,'status':'running','job_id':response['job_id']}
+            cur.execute('UPDATE factory_registry.issue_runs SET dispatch=%s::jsonb WHERE id=%s',
+                        (json.dumps(kwargs),run_id))
+        return kwargs
 
     def _post_once(self,gh,repo,number,marker,message):
         if not any(marker in str(c.get('body') or '') and (c.get('user') or {}).get('login','').lower()==gh.identity().lower() for c in gh.issue_comments(repo,number)):
@@ -603,7 +862,8 @@ class PipelineCoordinator(lifecycle.Coordinator):
         marker=f'<!-- factory:review-defect parent={number} sha={sha} digest={digest} -->'
         child=None
         for candidate in gh.issues(repo,required_labels=['factory:review-defect']):
-            if marker in (candidate.get('body') or ''):
+            if (marker in (candidate.get('body') or '') and
+                    (candidate.get('user') or {}).get('login','').lower()==gh.identity().lower()):
                 child=candidate['number'];break
         if child is None:
             child=create_review_defect(gh,repo,number,pr,sha,findings,digest=digest)
@@ -614,13 +874,43 @@ class PipelineCoordinator(lifecycle.Coordinator):
                 (repo,number,sha,digest,child))
         return child
 
+    def status(self,run_id):
+        with self.app.database() as conn,conn.cursor() as cur:
+            cur.execute("UPDATE factory_registry.issue_runs SET updated_at=NOW() WHERE id=%s AND status='running'",(run_id,))
+        try:
+            return super().status(run_id)
+        except lifecycle.ManagerHTTPError as exc:
+            if exc.status!=404:
+                raise
+            return {'run_id':run_id,'state':'running','terminal':True,'job_status':'missing'}
+
+    def _ack_workspace(self,run):
+        if run.get('dispatch') and run.get('job_id'):
+            lifecycle._manager('POST',f'/jobs/{run["job_id"]}/acknowledge',{})
+            with self.app.database() as conn,conn.cursor() as cur:
+                cur.execute('UPDATE factory_registry.issue_runs SET workspace_acknowledged=TRUE WHERE id=%s',
+                            (run['run_id'],))
+
     def finish(self,run_id):
+        if not lifecycle.RUN_ID.fullmatch(run_id):
+            raise self.app.RegistryError('Invalid run id')
+        with self._run_lock(run_id):
+            return self._finish(run_id)
+
+    def _finish(self,run_id):
         run=self.read_run(run_id)
         if run['stage'] not in ('developer','reviewer','planner'):
             return super().finish(run_id)
         if run['state']!='running':
+            if run['state'] in ('completed','failed'):
+                self._ack_workspace(run)
             return {'run_id':run_id,'already_finished':True,'state':run['state']}
-        info=lifecycle._manager('GET',f'/jobs/{run["job_id"]}')
+        try:
+            info=lifecycle._manager('GET',f'/jobs/{run["job_id"]}')
+        except lifecycle.ManagerHTTPError as exc:
+            if exc.status!=404:
+                raise
+            info={'status':'missing'}
         if info['status'] in ('running','pending'):
             raise self.app.RegistryError('Worker still running')
         gh=self.client();event=run['event'];repo=run['repository'];number=run['issue_number']
@@ -629,6 +919,12 @@ class PipelineCoordinator(lifecycle.Coordinator):
         success=info['status']=='succeeded' and result.get('status') in ('ok','needs_input')
         newstate='failed';outcome='failed'
         try:
+            if success and run['stage']=='reviewer' and result['status']=='needs_input':
+                live_pr=read(gh,f'{repo_path(repo)}/pulls/{track["pr_number"]}')
+                if live_pr['state']!='open' or live_pr['head']['sha']!=(run.get('dispatch') or {}).get('commit'):
+                    if live_pr['state']=='open':
+                        self._review_track(repo,number,track,live_pr['head']['sha'])
+                    return self._complete_run(run,'completed','review_stale',result)
             if success and result['status']=='needs_input' and str(result.get('question') or '').strip():
                 outcome=self._question(run,result,gh,board)
                 newstate='completed'
@@ -637,7 +933,8 @@ class PipelineCoordinator(lifecycle.Coordinator):
                 task_count=sum(len(f['tasks']) for f in plan['features'])
                 if task_count>event.get('planning',{}).get('max_tasks',40):
                     raise self.app.RegistryError('Planner returned too many tasks for registry configuration')
-                posted=planner.publish_plan(gh,repo,number,plan,board,work_type=event.get('work_type'))
+                posted=planner.publish_plan(gh,repo,number,plan,board,work_type=event.get('work_type'),
+                    record_child=lambda issue: self._record_child(repo,issue), revision=run_id)
                 # Publish all feature/task Issues before declaring planning Done.
                 marker=f'<!-- factory:plan-complete issue={number} -->'
                 summaries=[f'### Planung abgeschlossen\n\n{result.get("summary", "Plan erstellt")}\n',
@@ -654,18 +951,20 @@ class PipelineCoordinator(lifecycle.Coordinator):
                                {'state':'closed','state_reason':'completed'})
                 newstate='completed';outcome='plan_completed'
             elif success and result['status']=='ok' and run['stage']=='developer':
-                branch=track if track and track.get('pr_number') else None
-                # Idempotent finish when GitHub publication succeeded but the
-                # subsequent issue-comment/status mutation failed transiently.
-                if track and track.get('pr_number') and track.get('review_verdict') is None:
-                    current_pr=read(gh,f'{repo_path(repo)}/pulls/{track["pr_number"]}')
-                    if current_pr.get('state')=='open' and current_pr['head']['sha']==track['head_sha']:
-                        pr={'branch':track['branch'],'base':track['base_branch'],
-                            'number':track['pr_number'],'head_sha':track['head_sha'],'changes':0}
-                    else:
-                        pr=publish_changes(gh,repo,number,run['job_id'],event['pipeline'],existing_pr=branch)
-                else:
-                    pr=publish_changes(gh,repo,number,run['job_id'],event['pipeline'],existing_pr=branch)
+                dispatch=run.get('dispatch') or {}
+                parent=dispatch.get('commit')
+                if not parent:
+                    raise PublicationConflict('No pinned checkout was recorded; a fresh worker is required')
+
+                def record_intent(publication):
+                    with self.app.database() as conn,conn.cursor() as cur:
+                        cur.execute('UPDATE factory_registry.issue_runs SET publication=%s::jsonb WHERE id=%s',
+                                    (json.dumps(publication),run_id))
+
+                pr=publish_changes(gh,repo,number,run['job_id'],event['pipeline'],
+                    parent=parent,existing_pr=dispatch.get('publication_target'),
+                    publication=run.get('publication'),record_intent=record_intent,
+                    commit_date=run['created_at'].isoformat())
                 updated={'branch':pr['branch'],'base_branch':pr['base'],'pr_number':pr['number'],
                          'head_sha':pr['head_sha'],'reviewed_sha':None,'review_verdict':None,
                          'retry_count':track['retry_count'] if track else 0}
@@ -681,8 +980,11 @@ class PipelineCoordinator(lifecycle.Coordinator):
                     raise self.app.RegistryError('Review has no published PR')
                 live_pr=read(gh,f'{repo_path(repo)}/pulls/{track["pr_number"]}')
                 sha=live_pr['head']['sha']
-                if sha!=track['head_sha']:
-                    raise self.app.RegistryError('PR head changed during review; re-review new SHA')
+                if live_pr['state']!='open' or sha!=(run.get('dispatch') or {}).get('commit'):
+                    if live_pr['state']=='open':
+                        self._review_track(repo,number,track,sha)
+                    return self._complete_run(run,'completed','review_stale',result)
+                track=self._review_track(repo,number,track,sha)
                 verdict=result.get('review')
                 if verdict not in ('pass','fail'):
                     raise self.app.RegistryError('Reviewer did not provide structured verdict; failing closed')
@@ -723,12 +1025,22 @@ class PipelineCoordinator(lifecycle.Coordinator):
                     f'Bitte Ausfuehrungslogs fuer Job `{run["job_id"]}` pruefen und danach das Issue erneut freigeben.')
                 board.set_status(event['board_item_id'],'failed')
                 outcome='failed'
+        except PublicationConflict as exc:
+            self._post_once(gh,repo,number,f'<!-- factory:publish-conflict run={run_id} -->',
+                            f'{exc}. Bitte das Issue für einen neuen Lauf auf Bereit setzen.')
+            board.set_status(event['board_item_id'],'failed')
+            outcome='failed'
         except Exception:
             LOG.exception('Pipeline finish failed for %s/%s, run %s',repo,number,run_id)
             raise
+        return self._complete_run(run,newstate,outcome,result)
+
+    def _complete_run(self,run,newstate,outcome,result):
         with self.app.database() as conn,conn.cursor() as cur:
-            cur.execute("UPDATE factory_registry.issue_runs SET status=%s,updated_at=NOW() WHERE id=%s AND status='running'",(newstate,run_id))
-        return {'run_id':run_id,'state':outcome,'stage':run['stage'],'job_id':run['job_id'],'result':result}
+            cur.execute("UPDATE factory_registry.issue_runs SET status=%s,updated_at=NOW() WHERE id=%s AND status='running'",
+                        (newstate,run['run_id']))
+        self._ack_workspace(run)
+        return {'run_id':run['run_id'],'state':outcome,'stage':run['stage'],'job_id':run['job_id'],'result':result}
 
     def merge_ready(self):
         if os.getenv('FACTORY_GITHUB_AUTOMERGE_ENABLED','false').lower()!='true':
@@ -736,80 +1048,138 @@ class PipelineCoordinator(lifecycle.Coordinator):
         gh,configs=self._configs()
         merged=[];waiting=[]
         with self.app.database() as conn,conn.cursor() as cur:
-            cur.execute('''SELECT repository,issue_number,branch,base_branch,pr_number,head_sha,reviewed_sha,review_verdict,retry_count
-                           FROM factory_registry.pr_tracking WHERE review_verdict='pass' AND reviewed_sha=head_sha''')
+            cur.execute("""SELECT repository,issue_number FROM factory_registry.pr_tracking
+                WHERE finalized_at IS NULL AND (merge_pending OR merge_sha IS NOT NULL OR
+                    (review_verdict='pass' AND reviewed_sha=head_sha))""")
             rows=cur.fetchall()
-        for repo,num,branch,base,pr_num,sha,reviewed,verdict,cycles in rows:
+        for repo,num in rows:
             conf=configs.get(repo.lower())
             if not conf or not conf['pipeline']['auto_merge']:
                 continue
             try:
-                board=self.board(gh,conf)
-                cards=[x for x in board.all_cards() if x['issue']['number']==num]
-                if not cards or cards[0]['status']!=conf['kanban']['columns']['review']:
-                    continue
-                pull=read(gh,f'{repo_path(repo)}/pulls/{pr_num}')
-                if pull.get('state')!='open' or pull['head']['sha']!=sha or pull['base']['ref']!=base:
-                    waiting.append({'repository':repo,'issue':num,'reason':'PR changed or closed'})
-                    continue
-                check_result, statuses=checks_state(gh,repo,sha,conf['pipeline']['required_checks'])
-                if check_result=='pending':
-                    waiting.append({'repository':repo,'issue':num,'reason':'CI pending','checks':statuses})
-                    continue
-                if check_result=='failure':
-                    findings=[{'title':'GitHub CI check failed','detail':f'{name}: {state}', 'path':''}
-                              for name,state in statuses.items() if state in ('failure','error')]
-                    child=self._defect_once(gh,repo,num,pr_num,sha,findings)
-                    publish_status(gh,repo,sha,'failure',f'CI failed: defect #{child}')
-                    track=self._track(repo,num);track['review_verdict']='fail';track['retry_count']+=1
-                    self._save_track(repo,num,track)
-                    self._post_once(gh,repo,num,f'<!-- factory:ci-failed sha={sha} -->',
-                                    f'### CI fehlgeschlagen\n\nFehler-Issue #{child}. Zurueck zur automatischen Entwicklung.')
-                    board.set_status(cards[0]['item_id'],
-                        'failed' if track['retry_count']>=conf['pipeline']['max_review_cycles'] else 'in_progress')
-                    waiting.append({'repository':repo,'issue':num,'reason':'CI failed; defect created'})
-                    continue
-                # GitHub branch protection is the FINAL gate. Merge REST rejects
-                # required checks, approvals, protected branch policy violations.
-                if pull.get('mergeable') is not True or pull.get('mergeable_state') not in ('clean','unstable'):
-                    waiting.append({'repository':repo,'issue':num,'reason':'GitHub mergeability pending/blocked'})
-                    continue
-                response=gh.request('PUT',f'{repo_path(repo)}/pulls/{pr_num}/merge',{
-                    'commit_title':f'Factory #{num}: {pull["title"][:140]}',
-                    'sha':sha,'merge_method':'squash'})
-                if not response.get('merged'):
-                    raise RuntimeError('GitHub merge was not confirmed')
-                # Mark done before closing (GitHub may automatically close via "Closes")
-                board.set_status(cards[0]['item_id'],'done')
-                current=gh.issue(repo,num)
-                if current.get('state')=='open':
-                    gh.request('PATCH',f'{repo_path(repo)}/issues/{num}',{
-                        'state':'closed','state_reason':'completed'})
-                self._post_once(gh,repo,num,f'<!-- factory:merged sha={sha} -->',
-                                f'### Automatisch gemergt\n\nPR #{pr_num} erfolgreich per Squash gemergt. '
-                                'Unabhaengiges Review und alle konfigurierten CI-Checks erfolgreich.')
-                # All child QA defects on this feature/bug are resolved by the
-                # verified final PR revision. Retain them as CLOSED GitHub issues
-                # with their history and links to the parent.
-                with self.app.database() as defect_conn,defect_conn.cursor() as defect_cur:
-                    defect_cur.execute('''SELECT DISTINCT defect_number FROM factory_registry.review_defects
-                        WHERE repository=%s AND issue_number=%s''',(repo,num))
-                    closed_defects=[r[0] for r in defect_cur.fetchall()]
-                for child_number in closed_defects:
-                    issue=gh.issue(repo,child_number)
-                    if issue.get('state')=='open':
-                        gh.post_comment(repo,child_number,f'Behoben durch PR #{pr_num} fuer Issue #{num}.')
-                        gh.request('PATCH',f'{repo_path(repo)}/issues/{child_number}',
-                                   {'state':'closed','state_reason':'completed'})
-                    for child_card in board.all_cards():
-                        if child_card['issue']['number']==child_number:
-                            board.set_status(child_card['item_id'],'done')
-                            break
-                merged.append({'repository':repo,'issue':num,'pull_request':pr_num})
+                with self._run_lock(f'merge:{repo.lower()}:{num}'):
+                    done,reason=self._merge_one(gh,conf,repo,num)
+                if done:
+                    merged.append({'repository':repo,'issue':num,'pull_request':done})
+                elif reason:
+                    waiting.append({'repository':repo,'issue':num,**reason})
             except Exception as exc:
                 LOG.exception('Merge gate failed for %s#%s',repo,num)
                 waiting.append({'repository':repo,'issue':num,'reason':str(exc)[:220]})
         return {'enabled':True,'merged':merged,'waiting':waiting}
+
+    def _merge_one(self,gh,conf,repo,num):
+        with self.app.database() as conn,conn.cursor() as cur:
+            cur.execute("""SELECT pr_number,base_branch,head_sha,reviewed_sha,review_verdict,
+                                  merge_pending,merge_sha,finalized_at
+                           FROM factory_registry.pr_tracking WHERE repository=%s AND issue_number=%s""",
+                        (repo,num))
+            row=cur.fetchone()
+        if not row:
+            return None,None
+        pr_num,base,sha,reviewed,verdict,intent,merge_sha,finalized=row
+        if finalized or (not intent and not merge_sha and (verdict!='pass' or sha!=reviewed)):
+            return None,None
+        board=self.board(gh,conf)
+        card=next((card for card in board.all_cards() if card['issue']['number']==num),None)
+        pull=read(gh,f'{repo_path(repo)}/pulls/{pr_num}')
+        if pull['head']['sha']!=sha or pull['base']['ref']!=base:
+            if merge_sha:
+                raise ValueError('Confirmed merge identity changed')
+            if intent:
+                self._set_merge(repo,num,sha,pending=False)
+            if pull['state']=='open':
+                track=self._track(repo,num)
+                self._review_track(repo,num,track,pull['head']['sha'])
+            return None,{'reason':'PR changed; new review required'}
+        if intent and pull.get('merged') and not merge_sha:
+            merge_sha=pull.get('merge_commit_sha')
+            self._confirm_merge(repo,num,sha,merge_sha)
+        if merge_sha:
+            return self._finalize_merge(gh,board,card,repo,num,pr_num,sha,merge_sha)
+        if pull['state']!='open':
+            if intent:
+                self._set_merge(repo,num,sha,pending=False)
+            return None,{'reason':'PR closed without a confirmed Factory merge'}
+        if not card or card['status']!=conf['kanban']['columns']['review']:
+            return None,None
+
+        check_result,statuses=checks_state(gh,repo,sha,conf['pipeline']['required_checks'])
+        if check_result=='pending':
+            return None,{'reason':'CI pending','checks':statuses}
+        if check_result=='failure':
+            findings=[{'title':'GitHub CI check failed','detail':f'{name}: {state}','path':''}
+                      for name,state in statuses.items() if state in ('failure','error')]
+            child=self._defect_once(gh,repo,num,pr_num,sha,findings)
+            publish_status(gh,repo,sha,'failure',f'CI failed: defect #{child}')
+            track=self._track(repo,num)
+            track['review_verdict']='fail'
+            track['retry_count']+=1
+            self._post_once(gh,repo,num,f'<!-- factory:ci-failed sha={sha} -->',
+                            f'### CI fehlgeschlagen\n\nFehler-Issue #{child}. Zurueck zur automatischen Entwicklung.')
+            board.set_status(card['item_id'],
+                'failed' if track['retry_count']>=conf['pipeline']['max_review_cycles'] else 'in_progress')
+            self._save_track(repo,num,track)
+            self._set_merge(repo,num,sha,pending=False)
+            return None,{'reason':'CI failed; defect created'}
+        if pull.get('mergeable') is not True or pull.get('mergeable_state') not in ('clean','unstable'):
+            return None,{'reason':'GitHub mergeability pending/blocked'}
+        if not self._set_merge(repo,num,sha,pending=True):
+            return None,{'reason':'Review changed before merge'}
+        response=gh.request('PUT',f'{repo_path(repo)}/pulls/{pr_num}/merge',{
+            'commit_title':f'Factory #{num}: {pull["title"][:140]}','sha':sha,'merge_method':'squash'})
+        if not response.get('merged'):
+            raise RuntimeError('GitHub merge was not confirmed')
+        merge_sha=response.get('sha')
+        self._confirm_merge(repo,num,sha,merge_sha)
+        return self._finalize_merge(gh,board,card,repo,num,pr_num,sha,merge_sha)
+
+    def _finalize_merge(self,gh,board,card,repo,num,pr_num,sha,merge_sha):
+        self._finish_merge(gh,board,card,repo,num,pr_num,sha)
+        with self.app.database() as conn,conn.cursor() as cur:
+            cur.execute("""UPDATE factory_registry.pr_tracking SET finalized_at=NOW()
+                WHERE repository=%s AND issue_number=%s AND merge_sha=%s""",(repo,num,merge_sha))
+        return pr_num,None
+
+    def _set_merge(self,repo,num,sha,*,pending):
+        with self.app.database() as conn,conn.cursor() as cur:
+            cur.execute("""UPDATE factory_registry.pr_tracking SET merge_pending=%s
+                WHERE repository=%s AND issue_number=%s AND head_sha=%s AND merge_sha IS NULL
+                  AND (NOT %s OR (review_verdict='pass' AND reviewed_sha=head_sha))""",
+                (pending,repo,num,sha,pending))
+            return cur.rowcount==1
+
+    def _confirm_merge(self,repo,num,sha,merge_sha):
+        if not SHA.fullmatch(str(merge_sha)):
+            raise ValueError('GitHub did not provide a valid merge commit')
+        with self.app.database() as conn,conn.cursor() as cur:
+            cur.execute("""UPDATE factory_registry.pr_tracking SET merge_sha=%s,merge_pending=FALSE
+                WHERE repository=%s AND issue_number=%s AND head_sha=%s AND merge_pending
+                RETURNING merge_sha""",(merge_sha,repo,num,sha))
+            if not cur.fetchone():
+                raise RuntimeError('Merge intent changed before confirmation')
+
+    def _finish_merge(self,gh,board,card,repo,num,pr_num,sha):
+        if card and card['status']!=board.board['columns']['done']:
+            board.set_status(card['item_id'],'done')
+        current=gh.issue(repo,num)
+        if current.get('state')=='open':
+            gh.request('PATCH',f'{repo_path(repo)}/issues/{num}',{'state':'closed','state_reason':'completed'})
+        self._post_once(gh,repo,num,f'<!-- factory:merged sha={sha} -->',
+                        f'### Automatisch gemergt\n\nPR #{pr_num} erfolgreich per Squash gemergt.')
+        with self.app.database() as conn,conn.cursor() as cur:
+            cur.execute("""SELECT DISTINCT defect_number FROM factory_registry.review_defects
+                WHERE repository=%s AND issue_number=%s""",(repo,num))
+            child_numbers=[row[0] for row in cur.fetchall()]
+        cards={entry['issue']['number']:entry for entry in board.all_cards()} if child_numbers else {}
+        for child in child_numbers:
+            if gh.issue(repo,child).get('state')=='open':
+                self._post_once(gh,repo,child,f'<!-- factory:defect-resolved pr={pr_num} sha={sha} -->',
+                                f'Behoben durch PR #{pr_num} fuer Issue #{num}.')
+                gh.request('PATCH',f'{repo_path(repo)}/issues/{child}',{'state':'closed','state_reason':'completed'})
+            child_card=cards.get(child)
+            if child_card and child_card['status']!=board.board['columns']['done']:
+                board.set_status(child_card['item_id'],'done')
 
     def pipeline_status(self):
         with self.app.database() as conn,conn.cursor() as cur:

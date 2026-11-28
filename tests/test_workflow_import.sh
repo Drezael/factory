@@ -4,7 +4,8 @@ ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 TMP=$(mktemp -d)
 trap 'rm -rf -- "$TMP"' EXIT
 mkdir -p "$TMP/factory" "$TMP/mock"
-cp "$ROOT/factory.sh" "$ROOT/compose.yaml" "$ROOT/.env.example" "$ROOT/.env" "$TMP/factory/"
+cp "$ROOT/factory.sh" "$ROOT/compose.yaml" "$ROOT/.env.example" "$TMP/factory/"
+(cd "$TMP/factory/" && ./factory.sh init >/dev/null)
 # Need workflow files only on the host; docker is mocked so no daemon required.
 mkdir -p "$TMP/factory/n8n-workflows"
 cp "$ROOT/n8n-workflows/"*.json "$TMP/factory/n8n-workflows/"

@@ -4,7 +4,8 @@ ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 TEMP=$(mktemp -d)
 trap 'rm -rf -- "$TEMP"' EXIT
 mkdir -p "$TEMP/mockbin" "$TEMP/factory"
-cp "$ROOT/factory.sh" "$ROOT/compose.yaml" "$ROOT/.env.example" "$ROOT/.env" "$TEMP/factory/"
+cp "$ROOT/factory.sh" "$ROOT/compose.yaml" "$ROOT/.env.example" "$TEMP/factory/"
+(cd "$TEMP/factory/" && ./factory.sh init >/dev/null)
 cat > "$TEMP/mockbin/docker" <<'MOCK'
 #!/usr/bin/env bash
 if [[ "${1:-}" != compose ]]; then exit 0; fi

@@ -81,7 +81,7 @@ class FakeCursor:
     def __enter__(self):return self
     def __exit__(self,*args):return False
     def execute(self, sql, params=None): self.sql.append((sql,params))
-    def fetchall(self): return self.events
+    def fetchall(self): return [] if "WITH stale" in self.sql[-1][0] else self.events
     def fetchone(self):return None
 
 class FakeDB:
@@ -124,6 +124,7 @@ class TypedIntakeTests(unittest.TestCase):
                       'depends_on':[]}]}]}
         issues=[];links={}
         class GitHub:
+            def identity(self):return 'factory-bot'
             def pages(self,path,query):
                 if path.endswith('sub_issues'):
                     return [x for x in issues if x['id'] in links.get(path,set())]
@@ -135,6 +136,7 @@ class TypedIntakeTests(unittest.TestCase):
                 n=len(issues)+100
                 it={'id':10000+n,'number':n,'title':data['title'],
                     'body':data['body'],'labels':[{'name':x} for x in data.get('labels',[])]}
+                it['user']={'login':'factory-bot'}
                 issues.append(it)
                 return it
         gh=GitHub()
@@ -185,8 +187,8 @@ class TypedIntakeTests(unittest.TestCase):
             result=coord.claim()
         self.assertTrue(result['claimed'])
         self.assertEqual(result['stage'],'planner')
-        self.assertEqual(board.transitions,[(card['item_id'],'planning')])
-        self.assertIn("WHEN 'development' THEN 0 WHEN 'bug' THEN 1 WHEN 'feature' THEN 2",cur.sql[0][0])
+        self.assertEqual(board.transitions,[])
+        self.assertIn("WHEN 'development' THEN 0 WHEN 'bug' THEN 1 WHEN 'feature' THEN 2",cur.sql[1][0])
 
     def test_reopen_with_ready_after_question_runs_planner_again(self):
         card=item(42,'Bereit','factory:bug')
@@ -204,7 +206,7 @@ class TypedIntakeTests(unittest.TestCase):
              patch.object(coord.app,'database',return_value=FakeDB(cur)):
             result=coord.claim()
         self.assertEqual(result['stage'],'planner')
-        self.assertEqual(board.transitions,[(card['item_id'],'planning')])
+        self.assertEqual(board.transitions,[])
 
     def test_forms_use_existing_type_labels(self):
         import yaml

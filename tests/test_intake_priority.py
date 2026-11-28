@@ -176,6 +176,7 @@ class IntakeTests(unittest.TestCase):
               'depends_on':[]}]}]}
         existing=[];links={}
         class Github:
+            def identity(self):return 'factory-bot'
             def pages(self,path,query):
                 if path.endswith('/sub_issues'):
                     return [x for x in existing if x['id'] in links.get(path,set())]
@@ -186,6 +187,7 @@ class IntakeTests(unittest.TestCase):
                     return next(x for x in existing if x['id']==payload['sub_issue_id'])
                 n=101+len(existing)
                 result=issue(n,payload.get('labels',()),body=payload['body'])
+                result['user']={'login':'factory-bot'}
                 result['title']=payload['title']; existing.append(result)
                 return result
         gh=Github()

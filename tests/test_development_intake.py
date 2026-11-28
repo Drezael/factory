@@ -49,7 +49,7 @@ class FakeCursor:
     def __enter__(self):return self
     def __exit__(self,*args):return False
     def execute(self,sql,params=None):self.sql.append(sql)
-    def fetchall(self):return self.events
+    def fetchall(self):return [] if "WITH stale" in self.sql[-1] else self.events
     def fetchone(self):return None
 
 
@@ -128,9 +128,9 @@ class DevelopmentIntakeTests(unittest.TestCase):
              patch.object(app.COORD.app,'database',return_value=FakeDB(cursor)):
             result=app.COORD.claim()
         self.assertEqual(result['stage'],'planner')
-        self.assertEqual(board.transitions,[(board.cards[0]['item_id'],'planning')])
-        self.assertIn("WHEN 'development' THEN 0 WHEN 'bug' THEN 1 WHEN 'feature' THEN 2",cursor.sql[0])
-        self.assertIn('FOR UPDATE SKIP LOCKED',cursor.sql[0])
+        self.assertEqual(board.transitions,[])
+        self.assertIn("WHEN 'development' THEN 0 WHEN 'bug' THEN 1 WHEN 'feature' THEN 2",cursor.sql[1])
+        self.assertIn('FOR UPDATE SKIP LOCKED',cursor.sql[1])
 
     def test_development_plan_tasks_keep_type_and_idempotent(self):
         plan={'features':[{'key':'existing-architecture','title':'Existing code changes',
@@ -141,6 +141,7 @@ class DevelopmentIntakeTests(unittest.TestCase):
                        'depends_on':[]}]}]}
         issues=[];links={}
         class GH:
+            def identity(self):return 'factory-bot'
             def pages(self,path,query=None):
                 if path.endswith('/sub_issues'):
                     return [x for x in issues if x['id'] in links.get(path,set())]
@@ -152,6 +153,7 @@ class DevelopmentIntakeTests(unittest.TestCase):
                 n=101+len(issues)
                 obj=mk_issue(n,None,body=data['body'])
                 obj['title']=data['title'];obj['labels']=[{'name':x} for x in data.get('labels',[])]
+                obj['user']={'login':'factory-bot'}
                 issues.append(obj)
                 return obj
         gh=GH()

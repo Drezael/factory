@@ -2,6 +2,7 @@ import importlib.util
 import json
 import os
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -50,13 +51,12 @@ class QuotaTests(unittest.TestCase):
         self.assertEqual(obj['status'], 'exhausted')
 
     def test_old_smoke_still_allowed_even_with_monitoring(self):
-        with mock.patch.object(manager, 'LIMIT_ENABLED', True), \
+        with tempfile.TemporaryDirectory() as workspace, \
+             mock.patch.object(manager, 'LIMIT_ENABLED', True), \
              mock.patch.object(manager, 'engine') as engine, \
-             mock.patch.object(manager, 'WORKSPACE_ROOT') as path, \
+             mock.patch.object(manager, 'WORKSPACE_ROOT', Path(workspace)), \
              mock.patch.object(manager, 'docker_list', return_value=[]):
             engine.side_effect=[{'Id':'cid'},{}]
-            path.__truediv__.return_value.mkdir.return_value=None
-            path.__truediv__.return_value.chmod.return_value=None
             data=manager.create_job({'role':'smoke','provider':'codex'})
             self.assertEqual(data['role'], 'smoke')
 

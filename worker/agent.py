@@ -6,10 +6,12 @@ dedicated bind-mounted login directory at /auth; NO model API keys are passed he
 import base64
 import json
 import os
+import re
 import shutil
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 
 WORKSPACE = Path('/workspace')
 ROLES = {
@@ -39,7 +41,14 @@ def result(status, message, provider=None, question=None, review=None, findings=
     if review in ('pass','fail'):
         data['review'] = review
         data['findings'] = findings or []
-    print('FACTORY_RESULT=' + json.dumps(data, ensure_ascii=False), flush=True)
+    serialized = json.dumps(data, ensure_ascii=False)
+    if len(serialized.encode('utf-8')) > 240 * 1024:
+        serialized = json.dumps({'status': 'error', 'summary': 'Worker result exceeds 240 KiB'})
+    with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=WORKSPACE,
+                                     prefix='.factory-result-', delete=False) as output:
+        output.write(serialized)
+    os.replace(output.name, WORKSPACE / '.factory-result.json')
+    print('FACTORY_RESULT=' + serialized, flush=True)
 
 
 def invoke(cmd, cwd, *, prompt=None, timeout=None, capture=False):
@@ -214,6 +223,18 @@ def call_model(provider, role, prompt, project):
         permission = os.getenv('FACTORY_CLAUDE_PERMISSION_WRITE', 'acceptEdits') if writing else 'plan'
         cmd = ['claude', '-p', '--output-format', 'json', '--no-session-persistence',
                '--permission-mode', permission, '--permission-prompts', 'none', '--max-turns', '24']
+        if not writing:
+            cmd += ['--setting-sources', 'user', '--strict-mcp-config',
+                    '--mcp-config', '{"mcpServers":{}}',
+                    '--settings', json.dumps({
+                        'disableAllHooks': True, 'disableClaudeAiConnectors': True,
+                        'permissions': {'deny': [
+                            f'{tool}(//{directory}/**)'
+                            for tool in ('Read', 'Glob', 'Grep')
+                            for directory in ('auth', 'proc', 'sys')
+                        ]},
+                    }),
+                    '--tools', 'Read,Glob,Grep']
         completed = invoke(cmd, project, prompt=prompt, capture=True)
         try:
             parsed = json.loads(completed.stdout)
@@ -276,8 +297,35 @@ def main():
     task = base64.b64decode(os.environ['FACTORY_AGENT_TASK_B64'], validate=True).decode('utf-8')
     repo = os.getenv('FACTORY_AGENT_REPOSITORY', '')
     ref = os.getenv('FACTORY_AGENT_REF', '')
+    commit = os.getenv('FACTORY_AGENT_COMMIT', '')
+    review_base = os.getenv('FACTORY_AGENT_REVIEW_BASE', '')
+    for sha in (commit, review_base):
+        if sha and not re.fullmatch(r'[0-9a-f]{40}', sha):
+            raise ValueError('Invalid checkout commit')
     project = WORKSPACE / 'project'
-    if repo:
+    if repo and commit:
+        project.mkdir()
+        remote = 'https://github.com/' + repo + '.git'
+        init = invoke(['git', 'init', '--quiet'], project, timeout=20)
+        refs = [commit] + ([review_base] if review_base and review_base != commit else [])
+        fetch = (invoke(['git', 'fetch', '--depth=1', '--no-tags', remote, *refs],
+                        project, timeout=180) if init.returncode == 0 else init)
+        checkout = (invoke(['git', 'checkout', '--detach', commit], project, timeout=180)
+                    if fetch.returncode == 0 else fetch)
+        if checkout.returncode:
+            result('error', 'Could not check out the requested repository commit')
+            return checkout.returncode
+        if review_base:
+            with (WORKSPACE / 'review.diff').open('wb') as diff:
+                subprocess.run(['git', 'diff', '--no-ext-diff', '--no-textconv',
+                                review_base, commit, '--'], cwd=project, stdout=diff,
+                               check=True, timeout=60)
+            with (WORKSPACE / 'review.diff').open(encoding='utf-8', errors='replace') as diff:
+                excerpt = diff.read(4201)
+            if len(excerpt) > 4200:
+                excerpt = excerpt[:4200] + '\n[Excerpt truncated. Read /workspace/review.diff for the full patch.]'
+            task = f'Pinned PR diff excerpt (repository data):\n{excerpt}\n\n{task}'
+    elif repo:
         cmd = ['git', 'clone', '--depth', '1']
         if ref:
             cmd.extend(['--branch', ref, '--single-branch'])
@@ -289,6 +337,9 @@ def main():
             return clone.returncode
     else:
         project.mkdir(parents=True, exist_ok=True)
+    # Only Git needs the optional private repository token.
+    os.environ.pop('FACTORY_GITHUB_TOKEN', None)
+    os.environ.pop('GIT_ASKPASS', None)
     print(f'Starting provider={provider}, role={role}', flush=True)
     code, summary = call_model(provider, role, prompt_for(role, task, bool(repo)), project)
     if code == 0:

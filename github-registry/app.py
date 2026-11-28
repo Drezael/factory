@@ -237,13 +237,17 @@ def parse_config(contents, path):
     return config
 
 
+def ignored_issue(issue, config):
+    return any(label.get('name') in config.get('issues', {}).get('ignored_labels', ())
+               for label in issue.get('labels', []) if isinstance(label, dict))
+
+
 def eligible(issue, config):
     rules = config['issues']
     if 'pull_request' in issue or issue.get('state') not in (('open','closed') if rules['state'] == 'all' else (rules['state'],)):
         return False
     labels = {label['name'] for label in issue.get('labels', []) if isinstance(label, dict) and isinstance(label.get('name'), str)}
-    return all(label in labels for label in rules['required_labels']) and not any(
-        label in labels for label in rules['ignored_labels'])
+    return all(label in labels for label in rules['required_labels']) and not ignored_issue(issue, config)
 
 
 def make_event(issue, config):
@@ -455,6 +459,19 @@ CREATE TABLE IF NOT EXISTS factory_registry.pr_tracking (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   PRIMARY KEY(repository, issue_number)
 );
+ALTER TABLE factory_registry.issue_runs ADD COLUMN IF NOT EXISTS dispatch JSONB;
+ALTER TABLE factory_registry.issue_runs ADD COLUMN IF NOT EXISTS publication JSONB;
+ALTER TABLE factory_registry.issue_runs ADD COLUMN IF NOT EXISTS workspace_acknowledged BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE factory_registry.pr_tracking ADD COLUMN IF NOT EXISTS merge_pending BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE factory_registry.pr_tracking ADD COLUMN IF NOT EXISTS merge_sha TEXT;
+ALTER TABLE factory_registry.pr_tracking ADD COLUMN IF NOT EXISTS finalized_at TIMESTAMPTZ;
+CREATE TABLE IF NOT EXISTS factory_registry.plan_children (
+  repository TEXT NOT NULL,
+  issue_number INTEGER NOT NULL,
+  node_id TEXT NOT NULL,
+  content_hash TEXT NOT NULL,
+  PRIMARY KEY(repository,issue_number)
+);
 CREATE TABLE IF NOT EXISTS factory_registry.review_defects (
   repository TEXT NOT NULL,
   issue_number INTEGER NOT NULL,
@@ -466,6 +483,9 @@ CREATE TABLE IF NOT EXISTS factory_registry.review_defects (
 CREATE UNIQUE INDEX IF NOT EXISTS ux_issue_runs_active
     ON factory_registry.issue_runs(repository,issue_number)
     WHERE status IN ('claimed','running');
+ALTER TABLE factory_registry.repo_state ADD COLUMN IF NOT EXISTS first_scan_at TIMESTAMPTZ;
+UPDATE factory_registry.repo_state SET first_scan_at=last_scan_at WHERE first_scan_at IS NULL;
+ALTER TABLE factory_registry.repo_state ALTER COLUMN first_scan_at SET NOT NULL;
 ALTER TABLE factory_registry.repo_state
     ADD COLUMN IF NOT EXISTS monitored BOOLEAN NOT NULL DEFAULT FALSE;
 '''
@@ -493,7 +513,6 @@ def status():
 
 
 def store_repo_scan(config, events, start, *, skip_initial=False):
-    import psycopg
     inserted = []
     with database() as conn:
         with conn.cursor() as cur:
@@ -512,11 +531,13 @@ def store_repo_scan(config, events, start, *, skip_initial=False):
                 row = cur.fetchone()
                 if row:
                     inserted.append({'id':row[0], **event})
-            cur.execute('''INSERT INTO factory_registry.repo_state(repository,config_hash,last_scan_at,monitored)
-                         VALUES (%s,%s,%s,TRUE)
-                         ON CONFLICT(repository) DO UPDATE SET config_hash=EXCLUDED.config_hash,
-                         last_scan_at=EXCLUDED.last_scan_at, monitored=TRUE, updated_at=NOW()''',
-                        (config['repository'], config['config_hash'], start))
+            cur.execute('''INSERT INTO factory_registry.repo_state(repository,config_hash,last_scan_at,first_scan_at,monitored)
+                         VALUES (%s,%s,%s,%s,TRUE)
+                         ON CONFLICT(repository) DO UPDATE SET
+                         config_hash=CASE WHEN EXCLUDED.last_scan_at >= repo_state.last_scan_at
+                                          THEN EXCLUDED.config_hash ELSE repo_state.config_hash END,
+                         last_scan_at=GREATEST(repo_state.last_scan_at,EXCLUDED.last_scan_at), monitored=TRUE, updated_at=NOW()''',
+                        (config['repository'], config['config_hash'], start, start))
     return inserted
 
 
@@ -529,7 +550,7 @@ def last_state(slug):
 
 COORD = pipeline.PipelineCoordinator(SimpleNamespace(
     GitHubClient=GitHubClient, database=database, RegistryError=RegistryError,
-    iso_dt=iso_dt, make_event=make_event,
+    iso_dt=iso_dt, make_event=make_event, ignored_issue=ignored_issue,
     effective_registry_ref=lambda gh, registry: effective_registry_ref(gh, registry)
 ))
 

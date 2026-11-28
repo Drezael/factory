@@ -145,20 +145,35 @@ aber meldet dann `needs_configuration` und fuehrt keine Scans aus.
 
 ## Neuinstallation
 
-Das Komplettpaket enthaelt eine `.env` mit neu erzeugten Geheimnissen.
+Im frisch ausgecheckten Repository einmalig die lokale Konfiguration erzeugen.
 
 ```bash
-cd ~/Documents
-unzip -o ~/Downloads/factory-v5.8-complete.zip
-cd factory
+./factory.sh init
 sudo ./factory.sh config
 sudo ./factory.sh start
 ```
+
+`init` erzeugt die Datenbank-, n8n- und Manager-Geheimnisse aus der Vorlage
+`.env.example`. Bei einem Upgrade die vorhandene `.env` weiterverwenden.
 
 Danach n8n einmalig einrichten. Die Workflow-JSON-Dateien werden automatisch
 von `workflow-sync` in die n8n-Datenbank importiert. Das Auto-Publish fuer den
 neuen GitHub-Monitor ist standardmaessig deaktiviert, bis du GitHub konfiguriert
 hast. `FACTORY_GITHUB_AUTO_PUBLISH=true` aktiviert nur den neuen Scanner.
+
+## Aufbewahrung von Worker-Ausgaben
+
+Der Manager entfernt beendete Jobs und ihre Workspaces nach
+`FACTORY_AGENT_RETENTION_SEC`. Bei GitHub-Pipeline-Jobs beginnt die Frist erst
+nach Bestätigung durch die Registry. `FACTORY_AGENT_MAX_WORKSPACES` und
+`FACTORY_AGENT_MIN_WORKSPACE_FREE_MB` begrenzen die Annahme weiterer Jobs.
+Laufende Worker können weiterhin Speicher belegen.
+
+Die authentifizierte interne Manager-API `DELETE /jobs/<job-id>` entfernt
+einen ausgewählten Container und Workspace auch manuell. Ausgaben aus
+Installationen ohne Aufbewahrungsmetadaten können über die Job-ID auf diese
+Weise entfernt werden. Die interne Manager-API verwendet Port 8080, die
+Registry Port 8090.
 
 ## Neue GitHub-Steuerung
 

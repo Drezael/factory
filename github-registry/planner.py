@@ -19,10 +19,10 @@ KEY = re.compile(r'^[a-z][a-z0-9-]{1,49}$')
 
 def parse_child(issue):
     """Return original Planning Issue and child marker from GitHub Issue body."""
-    match = MARKER.search(str(issue.get('body') or ''))
-    if not match:
+    matches = list(MARKER.finditer(str(issue.get('body') or '')))
+    if not matches:
         return None
-    parent,kind,key,deps,source_type=match.groups()
+    parent,kind,key,deps,source_type=matches[-1].groups()
     return {'parent':int(parent),'kind':kind,'key':key, 'source_type':source_type,
             'depends_on':[x for x in (deps or '').split(',') if x]}
 
@@ -105,12 +105,8 @@ def _all_repo_issues(gh, repo):
             yield issue
 
 
-def _find_child(existing,parent,kind,key):
-    for issue in existing:
-        match=parse_child(issue)
-        if match and match['parent']==parent and match['kind']==kind and match['key']==key:
-            return issue
-    return None
+def content_hash(issue):
+    return hashlib.sha256(json.dumps([issue['title'],issue['body']],ensure_ascii=False).encode()).hexdigest()
 
 
 def _body_for(parent,kind,key,feature,details,dep_keys=(),source_type=None):
@@ -143,7 +139,7 @@ def _link_child(gh, endpoint, parent_number, child):
     return True
 
 
-def publish_plan(gh, repo, parent, plan, board, *, work_type=None):
+def publish_plan(gh, repo, parent, plan, board, *, work_type=None, record_child=None, revision=None):
     """Idempotently publish feature and task Issues in GitHub; preserve existing."""
     from urllib.parse import quote
     plan=validate_plan(plan)
@@ -152,34 +148,48 @@ def publish_plan(gh, repo, parent, plan, board, *, work_type=None):
     child_labels=([f'factory:{work_type}','factory:planned'] if work_type else [])
     endpoint='repos/'+'/'.join(quote(x,safe='') for x in repo.split('/'))+'/issues'
     existing=list(_all_repo_issues(gh,repo))
-    feature_numbers={};task_numbers={};new_numbers=[];feature_issues={}
-    for f in plan['features']:
-        found=_find_child(existing,parent,'feature',f['key'])
-        if found is None:
-            found=gh.request('POST',endpoint,{
-                'title':f'[{"Fixbereich" if work_type=="bug" else "Entwicklungsbereich" if work_type=="development" else "Feature"}] {f["title"]}',
-                'body':_body_for(parent,'feature',f['key'],f['title'],f,source_type=work_type),
+    identity=gh.identity().lower()
+    if not identity:
+        raise RuntimeError('Missing GitHub publisher identity')
+    feature_numbers={};task_numbers={};new_numbers=[]
+
+    def get_or_create(title, body):
+        if revision:
+            body=f'<!-- factory:plan-revision={revision} -->\n'+body
+        matching=[issue for issue in existing
+                  if (issue.get('user') or {}).get('login','').lower()==identity
+                  and issue.get('title')==title and issue.get('body')==body]
+        if len(matching)>1:
+            raise RuntimeError('Multiple matching Factory plan children')
+        if matching:
+            child=matching[0]
+        else:
+            child=gh.request('POST',endpoint,{'title':title,'body':body,
                 **({'labels':child_labels} if child_labels else {})})
-            existing.append(found);new_numbers.append(found['number'])
-        feature_numbers[f['key']]=found['number']
-        feature_issues[f['key']]=found
+            new_numbers.append(child['number'])
+        if record_child:
+            record_child(child)
+        return child
+
+    feature_label={'bug':'Fixbereich','development':'Entwicklungsbereich'}.get(work_type,'Feature')
+    task_label={'bug':'Fix','development':'Entwicklung'}.get(work_type,'Task')
+    for feature in plan['features']:
+        found=get_or_create(f'[{feature_label}] {feature["title"]}',
+            _body_for(parent,'feature',feature['key'],feature['title'],feature,source_type=work_type))
+        feature_numbers[feature['key']]=found['number']
         _link_child(gh,endpoint,parent,found)
-        # Newly created Issue joins its repo-specific Board in Backlog on next scan.
-    for f in plan['features']:
-        for t in f['tasks']:
-            found=_find_child(existing,parent,'task',t['key'])
-            if found is None:
-                found=gh.request('POST',endpoint,{
-                    'title':f'[Fix] {t["title"]}' if work_type=='bug' else f'[Entwicklung] {t["title"]}' if work_type=='development' else f'[Task] {t["title"]}',
-                    'body':_body_for(parent,'task',t['key'],f'#{feature_numbers[f["key"]]} {f["title"]}',t,t['depends_on'],source_type=work_type),
-                    **({'labels':child_labels} if child_labels else {})})
-                existing.append(found);new_numbers.append(found['number'])
-            task_numbers[t['key']]=found['number']
-            _link_child(gh,endpoint,feature_numbers[f['key']],found)
+    for feature in plan['features']:
+        feature_number=feature_numbers[feature['key']]
+        for task in feature['tasks']:
+            found=get_or_create(f'[{task_label}] {task["title"]}',
+                _body_for(parent,'task',task['key'],f'#{feature_number} {feature["title"]}',
+                          task,task['depends_on'],source_type=work_type))
+            task_numbers[task['key']]=found['number']
+            _link_child(gh,endpoint,feature_number,found)
     return {'features':feature_numbers,'tasks':task_numbers,'created_numbers':new_numbers}
 
 
-def release_tasks(gh,board):
+def release_tasks(gh,board,*,trusted=None):
     """Promote unblocked Backlog task cards after their plan is Done.
 
     This is GitHub-only state orchestration; no AI worker is spawned.
@@ -191,7 +201,7 @@ def release_tasks(gh,board):
     tasks=[]
     for card in cards:
         marker=parse_child(card['issue'])
-        if marker and marker['kind']=='task':
+        if marker and marker['kind']=='task' and (trusted is None or trusted(card['issue'])):
             task_by_key[(marker['parent'],marker['key'])]=card
             tasks.append((card,marker))
     released=[]
@@ -210,7 +220,8 @@ def release_tasks(gh,board):
     # Done, so the Kanban board does not accumulate endless Backlog features.
     for feature_card in cards:
         marker=parse_child(feature_card['issue'])
-        if not marker or marker['kind']!='feature' or feature_card['status']==columns['done']:
+        if (not marker or marker['kind']!='feature' or feature_card['status']==columns['done']
+                or (trusted is not None and not trusted(feature_card['issue']))):
             continue
         number=feature_card['issue']['number']
         feature_tasks=[]

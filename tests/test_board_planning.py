@@ -172,6 +172,7 @@ class PlanningTests(unittest.TestCase):
     def test_marker_and_idempotent_child_publication(self):
         issues=[]; links={}
         class GH:
+            def identity(self):return 'factory-bot'
             def pages(self,path,query):
                 if path.endswith('/sub_issues'):
                     return [x for x in issues if x['id'] in links.get(path,set())]
@@ -182,12 +183,19 @@ class PlanningTests(unittest.TestCase):
                     return next(x for x in issues if x['id']==body['sub_issue_id'])
                 self_n=len(issues)+71
                 issue={'number':self_n,'id':self_n+10000,'body':body['body'],'title':body['title']}
+                issue['user']={'login':'factory-bot'}
                 issues.append(issue)
                 return issue
         gh=GH()
         fake_board=Mock()
         a=planner.publish_plan(gh,'acme/widget',42,PLAN,fake_board)
-        b=planner.publish_plan(gh,'acme/widget',42,PLAN,fake_board)
+        foreign={**issues[0],'id':999,'number':999,'user':{'login':'someone-else'}}
+        issues.insert(0,foreign)
+        try:
+            b=planner.publish_plan(gh,'acme/widget',42,PLAN,fake_board)
+            self.assertFalse(any(999 in linked for linked in links.values()))
+        finally:
+            issues.remove(foreign)
         self.assertEqual(a['features'],b['features'])
         self.assertEqual(a['tasks'],b['tasks'])
         self.assertEqual(len(issues),3)

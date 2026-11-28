@@ -2,6 +2,7 @@ import importlib.util
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
+import json
 import unittest
 
 MODULE = Path(__file__).resolve().parents[1] / 'worker' / 'agent.py'
@@ -18,6 +19,11 @@ class ProviderCliTests(unittest.TestCase):
                 self.assertIn('--permission-prompts', cmd)
                 self.assertEqual(cmd[cmd.index('--permission-mode')+1], 'plan')
                 self.assertNotIn('--dangerously-skip-permissions', cmd)
+                self.assertEqual(cmd[cmd.index('--setting-sources')+1], 'user')
+                self.assertIn('--strict-mcp-config', cmd)
+                self.assertEqual(json.loads(cmd[cmd.index('--mcp-config')+1]), {'mcpServers': {}})
+                self.assertTrue(json.loads(cmd[cmd.index('--settings')+1])['disableAllHooks'])
+                self.assertEqual(cmd[cmd.index('--tools')+1], 'Read,Glob,Grep')
                 return SimpleNamespace(returncode=0, stdout='{"result":"ok Claude"}')
             if cmd[0] == 'gemini':
                 self.assertEqual(cmd[cmd.index('--approval-mode')+1], 'plan')

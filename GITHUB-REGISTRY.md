@@ -1,5 +1,18 @@
 # Factory v5.16 – Private GitHub-Registry als URL-Dateiliste
 
+## Upgrade der GitHub-Pipeline
+
+Die Registry legt die neuen Tabellen und Felder beim Start an. Bereits
+freigegebene Plan-Kinder ohne Herkunftsnachweis brauchen eine erneute Planung
+über das ursprüngliche Issue, bevor die automatisierte Ausführung starten kann.
+Ein Worker, dessen Checkout vor dem Upgrade nicht festgehalten wurde, muss
+vor einer Veröffentlichung erneut laufen.
+
+Wenn sich der Basis- oder PR-Branch während der Entwicklung ändert, meldet die
+Factory einen Konflikt. Ein neuer Lauf vom aktualisierten Stand lässt sich
+über **Bereit** freigeben. Für das Review zählt stets der geprüfte PR-Commit.
+Ein externer Push auf eine Review-Karte plant ein neues Review ein.
+
 ## Grundregel
 
 **Nur das private Registry-Repository musst du selbst anlegen.** Danach reichen

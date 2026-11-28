@@ -1,6 +1,28 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+new_hex_secret() { od -An -N 32 -tx1 /dev/urandom | tr -d ' \n'; }
+if [[ "${1:-}" == init ]]; then
+  [[ -f .env.example ]] || { echo '.env.example fehlt.' >&2; exit 1; }
+  db_secret=$(new_hex_secret)
+  encryption_secret=$(new_hex_secret)
+  manager_secret=$(new_hex_secret)
+  (
+    umask 077
+    set -C
+    while IFS= read -r line || [[ -n "$line" ]]; do
+      line=${line%$'\r'}
+      case "$line" in
+        POSTGRES_PASSWORD=*|FACTORY_DB_PASSWORD=*) printf '%s=%s\n' "${line%%=*}" "$db_secret" ;;
+        N8N_ENCRYPTION_KEY=*) printf 'N8N_ENCRYPTION_KEY=%s\n' "$encryption_secret" ;;
+        FACTORY_AGENT_API_TOKEN=*) printf 'FACTORY_AGENT_API_TOKEN=%s\n' "$manager_secret" ;;
+        *) printf '%s\n' "$line" ;;
+      esac
+    done < .env.example > .env
+  )
+  echo '.env mit lokalen Geheimnissen angelegt.'
+  exit 0
+fi
 if [[ ! -f .env || ! -f compose.yaml || ! -f .env.example ]]; then
   echo 'Fehler: .env, .env.example oder compose.yaml fehlt.' >&2
   exit 1
@@ -32,7 +54,6 @@ env_unquote() {
   fi
   printf '%s' "$value"
 }
-new_hex_secret() { od -An -N 32 -tx1 /dev/urandom | tr -d ' \n'; }
 factory_name=$(env_value FACTORY_NAME 2>/dev/null || printf 'factory')
 [[ "$factory_name" =~ ^[a-zA-Z0-9][a-zA-Z0-9_-]*$ ]] || { echo 'Ungültiger FACTORY_NAME.' >&2; exit 2; }
 
@@ -155,7 +176,13 @@ repair_env() {
 
 factory_compose() {
   # Ignore an accidental empty or stale shell export: .env takes precedence.
-  local db_pass
+  local db_pass manager_port registry_port
+  manager_port=$(env_value FACTORY_AGENT_MANAGER_PORT || printf 8080)
+  registry_port=$(env_value FACTORY_GITHUB_REGISTRY_PORT || printf 8090)
+  if [[ "$(env_unquote "$manager_port")" != 8080 || "$(env_unquote "$registry_port")" != 8090 ]]; then
+    echo 'Die mitgelieferten Workflows benötigen intern FACTORY_AGENT_MANAGER_PORT=8080 und FACTORY_GITHUB_REGISTRY_PORT=8090.' >&2
+    return 2
+  fi
   db_pass=$(env_value POSTGRES_PASSWORD 2>/dev/null || true)
   if [[ -n "$db_pass" ]]; then
     db_pass=$(env_unquote "$db_pass")
@@ -184,6 +211,8 @@ prepare_bind_paths() {
   done
   chmod 700 -- "$FACTORY_AUTH_DATA_DIR" || true
   chmod 750 -- "$FACTORY_WORKSPACE_DATA_DIR" || true
+  export FACTORY_WORKSPACE_ROOT_GID
+  FACTORY_WORKSPACE_ROOT_GID=$(stat -c '%g' -- "$FACTORY_WORKSPACE_DATA_DIR")
 }
 # The manager must create per-job directories inside this bind mount. Docker
 # root can be user-namespace mapped to the host login user, whereas running
@@ -219,6 +248,7 @@ prepare_workspace_permissions() {
     fi
   fi
   chmod 0750 -- "$FACTORY_WORKSPACE_DATA_DIR" || return
+  export FACTORY_WORKSPACE_ROOT_GID="$owner_gid"
   echo "Workspace directory: $FACTORY_WORKSPACE_DATA_DIR (owner=$owner_uid:$owner_gid, mode=750)"
 }
 
@@ -269,7 +299,7 @@ prepare_n8n_data() {
 
 worker_filter="label=factory.owner=$factory_name"
 providers=(codex claude gemini)
-profiles=(default requirements architect developer tester reviewer security)
+profiles=(default planner requirements architect developer tester reviewer security)
 
 valid_provider() {
   local x
@@ -361,14 +391,20 @@ auth_status() {
   esac
 }
 stop_workers() {
-  local cid
-  while IFS= read -r cid; do [[ -z "$cid" ]] || docker stop "$cid" >/dev/null || true; done \
-    < <(docker ps -q --filter "$worker_filter" --filter 'label=factory.managed=true')
+  local ids cid failed=0
+  ids=$(docker ps -q --filter "$worker_filter" --filter 'label=factory.managed=true') || return
+  while IFS= read -r cid; do
+    [[ -z "$cid" ]] || docker stop "$cid" >/dev/null || failed=1
+  done <<< "$ids"
+  return "$failed"
 }
 remove_workers() {
-  local cid
-  while IFS= read -r cid; do [[ -z "$cid" ]] || docker rm -fv "$cid" >/dev/null || true; done \
-    < <(docker ps -aq --filter "$worker_filter" --filter 'label=factory.managed=true')
+  local ids cid failed=0
+  ids=$(docker ps -aq --filter "$worker_filter" --filter 'label=factory.managed=true') || return
+  while IFS= read -r cid; do
+    [[ -z "$cid" ]] || docker rm -fv "$cid" >/dev/null || failed=1
+  done <<< "$ids"
+  return "$failed"
 }
 build_workers() {
   local p=${1:-all}
@@ -558,8 +594,9 @@ reset_data() {
 
 # GitHub Registry commands run INSIDE its private container: never expose port 8090.
 github_registry_request() {
-  local action=${1:-health}
+  local action=${1:-health} path method
   case "$action" in
+    bootstrap) path='/bootstrap'; method='POST' ;;
     health) path='/health'; method='GET' ;;
     scan) path='/scan'; method='POST' ;;
     boards/ensure) path='/boards/ensure'; method='POST' ;;
@@ -760,14 +797,20 @@ case "${1:-help}" in
     done
     ;;
   stop)
-    stop_workers
-    mapfile -t compose_ids < <(docker ps -q --filter "label=com.docker.compose.project=$factory_name")
-    if [[ ${#compose_ids[@]} -gt 0 ]]; then
-      docker stop "${compose_ids[@]}" >/dev/null
-      echo "Factory '$factory_name' gestoppt (${#compose_ids[@]} Services)."
-    else
-      echo "Factory '$factory_name' hat keine laufenden Services."
+    stop_failed=0
+    compose_ids=$(docker ps -q --filter "label=com.docker.compose.project=$factory_name") || stop_failed=1
+    if [[ -n "$compose_ids" ]]; then
+      mapfile -t services <<< "$compose_ids"
+      docker stop "${services[@]}" >/dev/null || stop_failed=1
     fi
+    stop_workers || stop_failed=1
+    remaining_workers=$(docker ps -q --filter "$worker_filter" --filter 'label=factory.managed=true') || stop_failed=1
+    remaining_services=$(docker ps -q --filter "label=com.docker.compose.project=$factory_name") || stop_failed=1
+    if [[ $stop_failed -ne 0 || -n "$remaining_workers$remaining_services" ]]; then
+      echo "Factory '$factory_name' konnte nicht vollständig gestoppt werden." >&2
+      exit 1
+    fi
+    echo "Factory '$factory_name' gestoppt."
     ;;
   restart) stop_workers; prepare_workspace_permissions; prepare_n8n_data; factory_compose up -d --force-recreate ;;
   repair-workspaces|fix-workspaces)
@@ -842,7 +885,20 @@ case "${1:-help}" in
     echo 'HTTP Request Nodes benoetigen weiterhin die Header-Auth-Credential fuer den Agent-Manager.'
     ;;
   doctor)
-    if check_manager_workspace; then
+    if check_manager_workspace && factory_compose exec -T github-registry python -c '
+from pathlib import Path
+from os import access, R_OK, X_OK
+from re import fullmatch
+root = Path("/opt/factory-workspaces")
+if not access(root, R_OK | X_OK):
+    raise SystemExit("Registry cannot access the workspace mount")
+for job in root.iterdir():
+    if not fullmatch(r"[a-f0-9]{20}", job.name):
+        continue
+    project = job / "project"
+    if project.is_dir() and not access(project, R_OK | X_OK):
+        raise SystemExit(f"Registry cannot access {project}")
+'; then
       echo 'Agent manager workspace and Docker socket: OK'
     else
       echo 'Manager cannot prepare worker directories or reach Docker.' >&2
@@ -877,6 +933,7 @@ Factory v5.7 - Reset fuer Bind-Mount-Daten
   ./factory.sh auth-logout PROVIDER [profil]     Login beenden
   ./factory.sh smoke [provider|all]              Docker-Spawn ohne Modellaufruf testen
   ./factory.sh repair-workspaces                 Workspace-Bind-Mount-Rechte reparieren
+  ./factory.sh init                              Neue lokale .env erzeugen
   ./factory.sh doctor                            Schreibrechte und Docker-Zugriff pruefen
   ./factory.sh workflows-check                   Workflow-Bind-Mount im n8n-Container pruefen
   ./factory.sh workflows-import                  Manueller Force-Import (optional)
