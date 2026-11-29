@@ -11,6 +11,7 @@ import json
 import re
 
 MARKER = re.compile(r'<!-- factory:plan-parent=(\d+) kind=(feature|task) key=([a-z0-9-]{1,50})(?: deps=([a-z0-9,-]*))?(?: source=(development|bug|feature))? -->')
+REVISION = re.compile(r'\A<!-- factory:plan-revision=([0-9a-f]{24}) -->\n')
 MAX_FEATURES = 12
 MAX_TASKS = 40
 MAX_PER_FEATURE = 12
@@ -19,12 +20,15 @@ KEY = re.compile(r'^[a-z][a-z0-9-]{1,49}$')
 
 def parse_child(issue):
     """Return original Planning Issue and child marker from GitHub Issue body."""
-    matches = list(MARKER.finditer(str(issue.get('body') or '')))
+    body = str(issue.get('body') or '')
+    matches = list(MARKER.finditer(body))
+    revision = REVISION.match(body)
     if not matches:
         return None
     parent,kind,key,deps,source_type=matches[-1].groups()
     return {'parent':int(parent),'kind':kind,'key':key, 'source_type':source_type,
-            'depends_on':[x for x in (deps or '').split(',') if x]}
+            'depends_on':[x for x in (deps or '').split(',') if x],
+            'revision':revision.group(1) if revision else None}
 
 
 def _text(text, field, minimum, maximum):
@@ -189,6 +193,10 @@ def publish_plan(gh, repo, parent, plan, board, *, work_type=None, record_child=
     return {'features':feature_numbers,'tasks':task_numbers,'created_numbers':new_numbers}
 
 
+def task_key(marker, key):
+    return marker['parent'], marker['revision'], key
+
+
 def release_tasks(gh,board,*,trusted=None):
     """Promote unblocked Backlog task cards after their plan is Done.
 
@@ -202,16 +210,18 @@ def release_tasks(gh,board,*,trusted=None):
     for card in cards:
         marker=parse_child(card['issue'])
         if marker and marker['kind']=='task' and (trusted is None or trusted(card['issue'])):
-            task_by_key[(marker['parent'],marker['key'])]=card
+            key=task_key(marker,marker['key'])
+            task_by_key[key]=None if key in task_by_key else card
             tasks.append((card,marker))
     released=[]
     for card,marker in tasks:
-        if card['status']!=columns['backlog'] or card['issue'].get('state')!='open':
+        if (card['status']!=columns['backlog'] or card['issue'].get('state')!='open'
+                or task_by_key.get(task_key(marker,marker['key'])) is None):
             continue
         plan_card=by_number.get(marker['parent'])
         if not plan_card or plan_card['status']!=columns['done']:
             continue
-        deps=[task_by_key.get((marker['parent'],key)) for key in marker['depends_on']]
+        deps=[task_by_key.get(task_key(marker,key)) for key in marker['depends_on']]
         if any(x is None or x['status']!=columns['done'] for x in deps):
             continue
         board.set_status(card['item_id'],'ready')
@@ -226,7 +236,7 @@ def release_tasks(gh,board,*,trusted=None):
         number=feature_card['issue']['number']
         feature_tasks=[]
         for child, child_marker in tasks:
-            if child_marker['parent']!=marker['parent']:
+            if task_key(child_marker,None)!=task_key(marker,None):
                 continue
             if re.search(r'^(?:Feature|Fixbereich|Entwicklungsbereich): #' + str(number) + r'\b',
                          str(child['issue'].get('body') or ''), re.MULTILINE):
@@ -261,7 +271,7 @@ def verify_native_child(gh, repo, issue, child):
     # genuine native sub-Issues of the planning parent.
     for feature in gh.pages(f'{endpoint}/{parent}/sub_issues',query={'per_page':100}):
         marker=parse_child(feature)
-        if not marker or marker['kind']!='feature' or marker['parent']!=parent:
+        if not marker or marker['kind']!='feature' or task_key(marker,None)!=task_key(child,None):
             continue
         if any(x.get('id')==issue_id for x in gh.pages(
                 f'{endpoint}/{feature["number"]}/sub_issues',query={'per_page':100})):

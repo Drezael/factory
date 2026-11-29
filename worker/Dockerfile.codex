@@ -4,8 +4,13 @@ ARG CODEX_VERSION=0.172.0
 RUN apt-get update && apt-get install -y --no-install-recommends \
     bash ca-certificates git curl jq ripgrep python3 python3-venv python3-pip \
     build-essential make \
-    && rm -rf /var/lib/apt/lists/* \
-    && npm install -g "@openai/codex@${CODEX_VERSION}"
+    && rm -rf /var/lib/apt/lists/*
+COPY worker/locks/codex/ /opt/factory-deps/
+RUN cd /opt/factory-deps \
+    && if [ "$(node -p "require('./package.json').dependencies['@openai/codex']")" = "${CODEX_VERSION}" ]; then \
+        npm ci --omit=dev --no-audit --no-fund \
+        && ln -s /opt/factory-deps/node_modules/.bin/codex /usr/local/bin/codex; \
+    else npm install -g "@openai/codex@${CODEX_VERSION}"; fi
 RUN mkdir -p /opt/factory /workspace /auth && chown -R node:node /workspace /auth
 COPY worker/agent.py /opt/factory/agent.py
 COPY worker/limits.py /opt/factory/limits.py

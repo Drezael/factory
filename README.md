@@ -165,15 +165,41 @@ hast. `FACTORY_GITHUB_AUTO_PUBLISH=true` aktiviert nur den neuen Scanner.
 
 Der Manager entfernt beendete Jobs und ihre Workspaces nach
 `FACTORY_AGENT_RETENTION_SEC`. Bei GitHub-Pipeline-Jobs beginnt die Frist erst
-nach Bestätigung durch die Registry. `FACTORY_AGENT_MAX_WORKSPACES` und
-`FACTORY_AGENT_MIN_WORKSPACE_FREE_MB` begrenzen die Annahme weiterer Jobs.
-Laufende Worker können weiterhin Speicher belegen.
+nach Bestätigung durch die Registry. Endet ein Job ohne Bestätigung, wandert
+sein Workspace nach der Frist `FACTORY_AGENT_ACK_GRACE_SEC` (Standard 7 Tage)
+in `.factory-quarantine` unterhalb des Workspace-Stammverzeichnisses. Die
+Manager-API `GET /jobs/quarantine` zeigt IDs und Zeitpunkte. Die Ausgaben
+bleiben dort für `FACTORY_AGENT_QUARANTINE_RETENTION_SEC` (Standard 30 Tage)
+zur Sicherung verfügbar. Der Manager protokolliert die Verschiebung und das
+Löschen nach Fristablauf.
+
+Quarantänisierte Jobs belegen keinen regulären Workspace-Platz mehr.
+`FACTORY_AGENT_MAX_WORKSPACES` und `FACTORY_AGENT_MIN_WORKSPACE_FREE_MB`
+begrenzen die Annahme weiterer Jobs. Quarantänedaten und laufende Worker
+belegen weiterhin Speicher.
 
 Die authentifizierte interne Manager-API `DELETE /jobs/<job-id>` entfernt
 einen ausgewählten Container und Workspace auch manuell. Ausgaben aus
 Installationen ohne Aufbewahrungsmetadaten können über die Job-ID auf diese
 Weise entfernt werden. Die interne Manager-API verwendet Port 8080, die
 Registry Port 8090.
+
+## Abhängigkeits- und Lizenzinventar
+
+Die Standard-Worker verwenden die npm-Lockdateien unter `worker/locks`.
+Die Registry verifiziert die Hashes der Python-Wheels aus `requirements.lock`.
+Vorhandene `.env`-Dateien behalten ihre ausgewählten Versionen. Wer die
+gepinnten Standardversionen übernehmen möchte, gleicht die Image- und
+CLI-Versionen mit `.env.example` ab. Explizit abweichende CLI-Versionen und
+die Debian-Paketauflösung sind weiterhin von den jeweiligen Paketquellen
+abhängig.
+
+Für ein Release erfasst `./release-inventory.sh <Ausgabeordner> <Image> ...`
+die IDs und SPDX-Inventare der tatsächlich gebauten oder gepullten Docker-Images.
+Dazu müssen Docker und Syft lokal verfügbar sein. Die Inventare enthalten die
+von Syft erkannten Versionen und Lizenzangaben. Fehlende Lizenzangaben und
+erforderliche Hinweise brauchen eine Prüfung am Release-Artefakt. Die
+Lizenzentscheidung für den Factory-Quellcode ist weiterhin offen.
 
 ## Neue GitHub-Steuerung
 

@@ -8,10 +8,23 @@ freigegebene Plan-Kinder ohne Herkunftsnachweis brauchen eine erneute Planung
 Ein Worker, dessen Checkout vor dem Upgrade nicht festgehalten wurde, muss
 vor einer Veröffentlichung erneut laufen.
 
-Wenn sich der Basis- oder PR-Branch während der Entwicklung ändert, meldet die
-Factory einen Konflikt. Ein neuer Lauf vom aktualisierten Stand lässt sich
-über **Bereit** freigeben. Für das Review zählt stets der geprüfte PR-Commit.
-Ein externer Push auf eine Review-Karte plant ein neues Review ein.
+Nur die aktive Planrevision gibt neue Arbeit frei. Überholte Karten und ihre
+GitHub-Historie bleiben sichtbar. Bei der ersten Migration verwendet die
+Registry die jüngste abgeschlossene Planer-ID als Herkunftsnachweis.
+Falls eine ältere Planung weitergeführt werden soll, das ursprüngliche Issue
+erneut planen.
+
+Ein frischer Lauf über **Bereit** kann nach einem geschlossenen PR oder einer
+liegengebliebenen Factory-Branch einen eigenen Branch und PR erstellen.
+Bei einem noch offenen PR mit geändertem Zielbranch blockiert die Factory
+die Freigabe. Den genehmigten Basisbranch wiederherstellen, um ein neues Review
+auszulösen. Bei einer beabsichtigten Zieländerung den alten PR schließen, die
+Registry-Konfiguration aktualisieren und einen frischen Lauf freigeben.
+
+Die Freigabe bindet den geprüften Head und die Git-Merge-Basis. Änderungen
+daran erfordern eine neue Freigabe. Geschlossene Issues, konfigurierte
+Hold-Labels und Karten außerhalb von **Review** blockieren einen neuen Merge.
+Bereits bestätigte Merges werden weiterhin abgeschlossen.
 
 ## Grundregel
 

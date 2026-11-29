@@ -51,9 +51,9 @@ def result(status, message, provider=None, question=None, review=None, findings=
     print('FACTORY_RESULT=' + serialized, flush=True)
 
 
-def invoke(cmd, cwd, *, prompt=None, timeout=None, capture=False):
+def invoke(cmd, cwd, *, prompt=None, timeout=None, capture=False, env=None):
     return subprocess.run(cmd, cwd=str(cwd), input=prompt, text=True,
-                          check=False, timeout=timeout, capture_output=capture)
+                          check=False, timeout=timeout, capture_output=capture, env=env)
 
 
 def ensure_login(provider):
@@ -220,6 +220,7 @@ def call_model(provider, role, prompt, project):
         summary = output.read_text(encoding='utf-8') if output.is_file() else 'No final Codex message; inspect logs'
         return completed.returncode, summary
     if provider == 'claude':
+        cwd = project if writing else Path('/opt/factory')
         permission = os.getenv('FACTORY_CLAUDE_PERMISSION_WRITE', 'acceptEdits') if writing else 'plan'
         cmd = ['claude', '-p', '--output-format', 'json', '--no-session-persistence',
                '--permission-mode', permission, '--permission-prompts', 'none', '--max-turns', '24']
@@ -234,8 +235,8 @@ def call_model(provider, role, prompt, project):
                             for directory in ('auth', 'proc', 'sys')
                         ]},
                     }),
-                    '--tools', 'Read,Glob,Grep']
-        completed = invoke(cmd, project, prompt=prompt, capture=True)
+                    '--tools', 'Read,Glob,Grep', '--add-dir', str(WORKSPACE)]
+        completed = invoke(cmd, cwd, prompt=prompt, capture=True)
         try:
             parsed = json.loads(completed.stdout)
             summary = parsed.get('result') or parsed.get('error') or 'No final Claude response'
@@ -290,6 +291,8 @@ def main():
     if role not in ROLES:
         result('error', 'Unknown role')
         return 2
+    git_auth = {key: os.environ.pop(key) for key in ('FACTORY_GITHUB_TOKEN', 'GIT_ASKPASS')
+                if key in os.environ}
     if not ensure_login(provider):
         result('error', f'No valid {provider} subscription login. Run ./factory.sh auth-login {provider} default')
         return 2
@@ -309,7 +312,8 @@ def main():
         init = invoke(['git', 'init', '--quiet'], project, timeout=20)
         refs = [commit] + ([review_base] if review_base and review_base != commit else [])
         fetch = (invoke(['git', 'fetch', '--depth=1', '--no-tags', remote, *refs],
-                        project, timeout=180) if init.returncode == 0 else init)
+                        project, timeout=180, env={**os.environ, **git_auth})
+                 if init.returncode == 0 else init)
         checkout = (invoke(['git', 'checkout', '--detach', commit], project, timeout=180)
                     if fetch.returncode == 0 else fetch)
         if checkout.returncode:
@@ -331,15 +335,13 @@ def main():
             cmd.extend(['--branch', ref, '--single-branch'])
         cmd.extend(['--', 'https://github.com/' + repo + '.git', str(project)])
         print('Cloning GitHub repository:', repo, flush=True)
-        clone = invoke(cmd, WORKSPACE, timeout=180)
+        clone = invoke(cmd, WORKSPACE, timeout=180, env={**os.environ, **git_auth})
         if clone.returncode:
             result('error', 'Git clone failed; inspect logs')
             return clone.returncode
     else:
         project.mkdir(parents=True, exist_ok=True)
-    # Only Git needs the optional private repository token.
-    os.environ.pop('FACTORY_GITHUB_TOKEN', None)
-    os.environ.pop('GIT_ASKPASS', None)
+    git_auth.clear()
     print(f'Starting provider={provider}, role={role}', flush=True)
     code, summary = call_model(provider, role, prompt_for(role, task, bool(repo)), project)
     if code == 0:

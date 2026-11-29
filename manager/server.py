@@ -41,6 +41,8 @@ MAX_CONCURRENT = int(os.getenv('FACTORY_AGENT_MAX_CONCURRENT', '3'))
 DEFAULT_TIMEOUT = int(os.getenv('FACTORY_AGENT_DEFAULT_TIMEOUT_SEC', '900'))
 MAX_TIMEOUT = int(os.getenv('FACTORY_AGENT_MAX_TIMEOUT_SEC', '1800'))
 RETENTION = int(os.getenv('FACTORY_AGENT_RETENTION_SEC', '7200'))
+ACK_GRACE = int(os.getenv('FACTORY_AGENT_ACK_GRACE_SEC', '604800'))
+QUARANTINE_RETENTION = int(os.getenv('FACTORY_AGENT_QUARANTINE_RETENTION_SEC', '2592000'))
 MAX_WORKSPACES = int(os.getenv('FACTORY_AGENT_MAX_WORKSPACES', '200'))
 MIN_FREE_MB = int(os.getenv('FACTORY_AGENT_MIN_WORKSPACE_FREE_MB', '512'))
 ACTIVE_STATES = ('created', 'running', 'restarting', 'paused')
@@ -575,6 +577,34 @@ def save_workspace(job_id, data):
     temp.replace(target)
 
 
+def quarantine_root():
+    target = WORKSPACE_ROOT / '.factory-quarantine'
+    target.mkdir(mode=0o700, exist_ok=True)
+    return target
+
+
+def quarantine_workspace(job_id, record, now):
+    source = WORKSPACE_ROOT / job_id
+    target = quarantine_root() / job_id
+    if not target.exists():
+        # Persist the reason before moving so recovery can finish after a crash.
+        record.setdefault('quarantined_at', int(now))
+        save_workspace(job_id, record)
+        if source.is_symlink() or not source.is_dir():
+            return
+        source.rename(target)
+        LOG.warning('Unacknowledged workspace moved to quarantine: %s', job_id)
+
+
+def purge_quarantine(job_id):
+    target = quarantine_root() / job_id
+    if target.is_symlink():
+        target.unlink()
+    elif target.is_dir():
+        shutil.rmtree(target)
+    workspace_metadata(job_id).unlink(missing_ok=True)
+
+
 def delete_workspace(job_id):
     if not JOB_ID.fullmatch(job_id):
         raise ValueError('Invalid workspace ID')
@@ -731,6 +761,8 @@ def create_job(payload):
         workspace = WORKSPACE_ROOT / job_id
         try:
             reservation = read_workspace(job_id)
+            if reservation and 'quarantined_at' in reservation:
+                raise ApiError(410, 'Dispatch workspace is in quarantine')
             if reservation and (not run_id or reservation.get('request_hash') != fingerprint):
                 raise ApiError(409, 'Workspace belongs to another dispatch')
             if not reservation:
@@ -827,7 +859,12 @@ def sweep_once():
                     continue
                 cid = live['Id']
                 record = read_workspace(job_id)
-                if status in ('running','restarting') and now - created > timeout:
+                if (record and record['requires_ack'] and 'acknowledged' not in record
+                        and status in ('exited','dead','created')
+                        and now >= created + timeout + ACK_GRACE):
+                    engine('DELETE', f'/containers/{cid}?v=true')
+                    quarantine_workspace(job_id, record, now)
+                elif status in ('running','restarting') and now - created > timeout:
                     engine('POST', f'/containers/{cid}/stop?t=3')
                 elif status == 'created' and now - created > 120 and not (record and record['requires_ack']):
                     engine('DELETE', f'/containers/{cid}?v=true')
@@ -852,7 +889,9 @@ def sweep_once():
             record = read_workspace(job_id)
             if not record:
                 continue
-            expiry = record.get('acknowledged', record['created'] + record['timeout']) + RETENTION
+            age_anchor = record['created'] + record['timeout']
+            unacknowledged = record['requires_ack'] and 'acknowledged' not in record
+            expiry = record.get('acknowledged', age_anchor) + (ACK_GRACE if unacknowledged else RETENTION)
             if now <= expiry:
                 continue
             try:
@@ -861,10 +900,14 @@ def sweep_once():
                 if exc.code != 404:
                     raise
                 workspace = WORKSPACE_ROOT / job_id
-                if (record['requires_ack'] and 'acknowledged' not in record and
-                        workspace.is_dir() and any(workspace.iterdir())):
-                    continue
-                delete_workspace(job_id)
+                if 'quarantined_at' in record and (quarantine_root()/job_id).exists():
+                    if now >= record['quarantined_at'] + QUARANTINE_RETENTION:
+                        LOG.warning('Quarantine retention expired; removing workspace %s', job_id)
+                        purge_quarantine(job_id)
+                elif unacknowledged and workspace.is_dir() and not workspace.is_symlink() and any(workspace.iterdir()):
+                    quarantine_workspace(job_id, record, now)
+                else:
+                    delete_workspace(job_id)
 
 
 def sweeper():
@@ -978,6 +1021,14 @@ class Handler(BaseHTTPRequestHandler):
                              'provider': labels.get('factory.provider', 'codex'),
                              'docker_status': item.get('State'), 'container_id': item['Id'][:12]})
             return 200, {'jobs': jobs}
+        if self.command == 'GET' and path == '/jobs/quarantine':
+            jobs = []
+            for item in sorted(quarantine_root().iterdir(), key=lambda item: item.name):
+                if JOB_ID.fullmatch(item.name):
+                    record = read_workspace(item.name)
+                    if record and 'quarantined_at' in record:
+                        jobs.append({'job_id':item.name,'quarantined_at':record['quarantined_at']})
+            return 200, {'jobs':jobs[:200], 'total':len(jobs)}
         match = re.fullmatch(r'/jobs/([^/]+)(/logs|/cancel|/acknowledge)?', path)
         if not match:
             raise ApiError(404, 'Endpoint not found')
@@ -998,6 +1049,9 @@ class Handler(BaseHTTPRequestHandler):
                         raise
                 else:
                     engine('DELETE', f'/containers/{info["Id"]}?force=true&v=true')
+                record = read_workspace(job_id)
+                if record and 'quarantined_at' in record:
+                    purge_quarantine(job_id)
                 delete_workspace(job_id)
             return 200, {'job_id': job_id, 'removed': True}
         info = inspected(job_id)
@@ -1040,7 +1094,7 @@ def main():
                 for profile in provider_profiles.values())):
         raise RuntimeError('Invalid manager configuration: check .env token, bind paths, egress network and sandbox')
     if (MAX_CONCURRENT < 1 or MAX_CONCURRENT > 16 or MEMORY_MB < 256 or
-            MAX_WORKSPACES < MAX_CONCURRENT or MIN_FREE_MB < 0 or
+            MAX_WORKSPACES < MAX_CONCURRENT or MIN_FREE_MB < 0 or ACK_GRACE < 1 or QUARANTINE_RETENTION < 1 or
             PIDS_LIMIT < 32 or CPUS <= 0 or RETENTION < 60 or
             DEFAULT_TIMEOUT < 10 or MAX_TIMEOUT < DEFAULT_TIMEOUT or
             LIMIT_UNKNOWN_POLICY not in ('block', 'allow') or

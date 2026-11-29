@@ -433,6 +433,9 @@ CREATE TABLE IF NOT EXISTS factory_registry.issue_events (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   acknowledged_at TIMESTAMPTZ
 );
+ALTER TABLE factory_registry.issue_events ADD COLUMN IF NOT EXISTS next_claim_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+ALTER TABLE factory_registry.issue_events ADD COLUMN IF NOT EXISTS claim_deferrals INTEGER NOT NULL DEFAULT 0;
+CREATE INDEX IF NOT EXISTS ix_issue_events_due ON factory_registry.issue_events(next_claim_at,id) WHERE status='pending';
 CREATE INDEX IF NOT EXISTS ix_issue_events_status ON factory_registry.issue_events(status, created_at);
 CREATE TABLE IF NOT EXISTS factory_registry.issue_runs (
   id TEXT PRIMARY KEY,
@@ -462,6 +465,8 @@ CREATE TABLE IF NOT EXISTS factory_registry.pr_tracking (
 ALTER TABLE factory_registry.issue_runs ADD COLUMN IF NOT EXISTS dispatch JSONB;
 ALTER TABLE factory_registry.issue_runs ADD COLUMN IF NOT EXISTS publication JSONB;
 ALTER TABLE factory_registry.issue_runs ADD COLUMN IF NOT EXISTS workspace_acknowledged BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE factory_registry.pr_tracking ADD COLUMN IF NOT EXISTS review_generation BIGINT NOT NULL DEFAULT 0;
+ALTER TABLE factory_registry.pr_tracking ADD COLUMN IF NOT EXISTS reviewed_basis TEXT;
 ALTER TABLE factory_registry.pr_tracking ADD COLUMN IF NOT EXISTS merge_pending BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE factory_registry.pr_tracking ADD COLUMN IF NOT EXISTS merge_sha TEXT;
 ALTER TABLE factory_registry.pr_tracking ADD COLUMN IF NOT EXISTS finalized_at TIMESTAMPTZ;
@@ -470,6 +475,12 @@ CREATE TABLE IF NOT EXISTS factory_registry.plan_children (
   issue_number INTEGER NOT NULL,
   node_id TEXT NOT NULL,
   content_hash TEXT NOT NULL,
+  PRIMARY KEY(repository,issue_number)
+);
+CREATE TABLE IF NOT EXISTS factory_registry.active_plans (
+  repository TEXT NOT NULL,
+  issue_number INTEGER NOT NULL,
+  revision TEXT NOT NULL REFERENCES factory_registry.issue_runs(id),
   PRIMARY KEY(repository,issue_number)
 );
 CREATE TABLE IF NOT EXISTS factory_registry.review_defects (

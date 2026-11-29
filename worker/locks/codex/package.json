@@ -1,0 +1,7 @@
+{
+  "name": "factory-codex-worker",
+  "private": true,
+  "dependencies": {
+    "@openai/codex": "0.172.0"
+  }
+}

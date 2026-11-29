@@ -1,0 +1,7 @@
+{
+  "name": "factory-gemini-worker",
+  "private": true,
+  "dependencies": {
+    "@google/gemini-cli": "0.71.1"
+  }
+}
