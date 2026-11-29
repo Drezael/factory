@@ -11,6 +11,9 @@ import tempfile
 
 
 BUILT_SERVICES = {
+    'n8n': 'factory-audit-n8n:locked',
+    'workflow-sync': 'factory-audit-n8n:locked',
+    'postgres': 'factory-audit-postgres:locked',
     'database-setup': 'factory-audit-registry:locked',
     'github-registry': 'factory-audit-registry:locked',
     'agent-manager': 'factory-audit-manager:locked',
@@ -26,6 +29,8 @@ LEGACY_SETTINGS = {
     'POSTGRES_IMAGE': 'postgres:17-alpine@sha256:266d3c257594e195b309ae9d1805e54c788f1d7b375f56bf6c367aac6c917e7b',
 }
 RELEASE_SETTINGS = {
+    'FACTORY_N8N_IMAGE': BUILT_SERVICES['n8n'],
+    'FACTORY_POSTGRES_IMAGE': BUILT_SERVICES['postgres'],
     'FACTORY_AGENT_IMAGE_PREFIX': 'factory-audit',
     'FACTORY_AGENT_IMAGE_TAG': 'locked',
     'FACTORY_AGENT_MANAGER_IMAGE': BUILT_SERVICES['agent-manager'],
@@ -85,6 +90,8 @@ def verify_runtime(root, inventory):
         raise ValueError('Compose does not select the recorded release images')
     for reference in sorted(set(actual.values())):
         inspect_image(reference, inventory[reference])
+    subprocess.run([sys.executable, str(Path(__file__).with_name("release-security.py")),
+                    str(root), "--verify"],check=True,stdout=subprocess.DEVNULL)
 
 
 def inspect_image(reference, row):

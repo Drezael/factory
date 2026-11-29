@@ -212,7 +212,7 @@ und die bekannten ungebundenen n8n- und PostgreSQL-Tags durch die Standard-Pins.
 Für einen Versionswechsel müssen Dockerfile, Lockdatei und Vorlage
 gemeinsam aktualisiert werden.
 
-`./release-build.sh linux/amd64` baut die fünf Factory-Images in einem
+`./release-build.sh linux/amd64` baut die sieben Factory-Images in einem
 eigenen, per Digest gepinnten BuildKit-Builder mit normalisierten
 Dateizeitstempeln. `./release-inventory.sh <Ausgabeordner> <Image> ...`
 erzeugt zu diesen Image-IDs SPDX-Daten, Lizenzdateien und
@@ -226,9 +226,12 @@ Compose-Dienste in einem angegebenen Projektverzeichnis mit dem Inventar.
 frische und migrierte Compose-Konfigurationen auf. Die Nachweise liegen
 im [Release-Inventar](release-inventory/images.tsv).
 
-Für den Start mit den inventarisierten Linux/amd64-Images die fünf Factory-
-Images mit `./release-build.sh linux/amd64` erzeugen und die beiden gepinnten
-Upstream-Images mit `docker compose --env-file .env pull n8n postgres` laden.
+Für den Start mit den inventarisierten Linux/amd64-Images alle sieben
+Images mit `./release-build.sh linux/amd64` erzeugen. Die Basis-Images sind
+über `N8N_IMAGE` und `POSTGRES_IMAGE` per Digest festgelegt; die beiden
+Dienst-Images enthalten zusätzlich die Korrekturen aus `security/`.
+Beim normalen Start baut `factory.sh start` die lokalen Dienst-Images
+`FACTORY_N8N_IMAGE` und `FACTORY_POSTGRES_IMAGE` selbst.
 Für die Factory-Images gelten in `.env` diese Referenzen.
 
 ```dotenv
@@ -236,6 +239,8 @@ FACTORY_AGENT_IMAGE_PREFIX=factory-audit
 FACTORY_AGENT_IMAGE_TAG=locked
 FACTORY_AGENT_MANAGER_IMAGE=factory-audit-manager:locked
 FACTORY_GITHUB_REGISTRY_IMAGE=factory-audit-registry:locked
+FACTORY_N8N_IMAGE=factory-audit-n8n:locked
+FACTORY_POSTGRES_IMAGE=factory-audit-postgres:locked
 ```
 
 `./factory.sh start --release-images` vergleicht vor dem Start das
@@ -390,9 +395,32 @@ bekannte Dienst-Secrets. JSON, YAML und TOML werden zusätzlich strukturell
 geprüft, einschließlich kodierter Schlüssel und Refresh-Tokens. Das gilt auch
 für Nachbesserungen. Meldungen enthalten keine erkannten Secret-Werte.
 
-Der Standard-Pin verwendet n8n 2.50.2 mit den Korrekturen für
+Der Standard-Pin verwendet n8n 2.50.3 mit den Korrekturen für
 GHSA-w6f8-8qh4-h3j4 und GHSA-p3cc-p7wp-f2x7. `repair-env` aktualisiert den
 vorherigen Standard-Pin 2.48.5. Ein vorhandener, gestoppter PostgreSQL-Cluster
 wird vor der Rollenmigration gestartet und gesichert. Tabellengebundene
 Sequenzen wechseln ihren Eigentümer zusammen mit der Tabelle; die
 Eigentumsübertragung läuft in einer Transaktion.
+
+
+Die Worker verwenden Debian Trixie, curl 8.23.0 und CPython 3.12.16.
+Git erhält eine ABI-kompatible GnuTLS-libcurl; die curl-CLI verwendet die
+aktuelle OpenSSL-libcurl. PostgreSQL erhält die signierten Alpine-Updates
+und einen mit Go 1.27.4 neu gebauten gosu-Helfer. Das n8n-Dienst-Image
+aktualisiert die betroffenen Systembibliotheken, npm und Markdown-it.
+Ein gezielter Zod-Backport erhält die Zod-3-Schnittstelle und begrenzt
+die Arbeit an übergroßen bzw. fehlerhaften Collections; die enthaltene
+Zod-4-Implementierung stammt aus dem korrigierten Release 4.6.6.
+
+`release-security.py release-inventory --verify` kontrolliert alle kritischen
+Scanner-Matches sowie hohe Matches mit Herstellerfix. Verbleibende
+versionsbedingte Scannerzuordnungen erfordern den Nachweis einer echten
+Quellkorrektur für das konkrete Image, einschließlich Laufzeit-Dateihashes.
+Die Prüfung ist in `release-audit.py --verify` und den Start mit
+`--release-images` eingebunden. Ein unbekannter priorisierter Treffer
+blockiert die Freigabe.
+
+Für eigene Worker-Aufträge gilt der Protokollumfang von curl 8.23.0.
+SFTP/SCP, LDAP, GSSAPI/Kerberos und zstd bleiben aktiviert; die früheren
+Upstream-Protokolle RTMP und SMB gehören zu diesem curl-Stand nicht mehr.
+Die Factory verwendet HTTPS für den Repository-Checkout.

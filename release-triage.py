@@ -13,6 +13,7 @@ import sys
 UNKNOWN_LICENSES = {None, '', 'NOASSERTION', 'NONE'}
 DEBIAN_SOURCE = {
     'libcurl3-gnutls': 'curl', 'libcurl4': 'curl',
+    'libcurl3t64-gnutls': 'curl', 'libcurl4t64': 'curl',
     'libc-bin': 'glibc', 'libc-dev-bin': 'glibc', 'libc6': 'glibc', 'libc6-dev': 'glibc',
     'libsqlite3-0': 'sqlite3',
     'libpam-modules': 'pam', 'libpam-modules-bin': 'pam', 'libpam-runtime': 'pam', 'libpam0g': 'pam',
@@ -69,7 +70,7 @@ def advisory_rows(root, images):
         yield (*key, ', '.join(sorted(group['fixes'])), group['source'], ', '.join(sorted(group['copies'])))
 
 
-def notice_evidence(root, package, notices):
+def notice_evidence(root, package, notices, image):
     name, version = package['name'], package.get('versionInfo', '')
     location = package.get('sourceInfo') or ''
     if name.startswith('sha256:') or name in ('.python-rundeps', '.postgresql-rundeps'):
@@ -77,6 +78,11 @@ def notice_evidence(root, package, notices):
     if name.startswith('factory-') and '/opt/factory-deps/package.json' in location:
         return 'project_license', '../LICENSE'
     upstream = UPSTREAM_LICENSES.get((name, version))
+    if name == 'github.com/tianon/gosu' and version == 'UNKNOWN':
+        build = json.loads((root / 'gosu-build.json').read_text())
+        if build['image_id'] != image['image_id'] or build['source_version'] != '1.20':
+            raise ValueError('Unversioned gosu module lacks exact build/source attribution')
+        upstream = 'upstream/gosu-1.20.LICENSE'
     if name == 'Simple Launcher' and '/pip/_vendor/distlib/' in location:
         upstream = 'upstream/distlib-0.3.9.LICENSE'
     if name == 'pagent':
@@ -115,7 +121,7 @@ def license_rows(root, images):
         for package in report(root, image, 'spdx')['packages']:
             if any(package.get(field) not in UNKNOWN_LICENSES for field in ('licenseDeclared', 'licenseConcluded')):
                 continue
-            status, evidence = notice_evidence(root, package, notices)
+            status, evidence = notice_evidence(root, package, notices, image)
             yield (image['image'], package['name'], package.get('versionInfo', ''),
                    package['SPDXID'], package.get('sourceInfo', ''), status, evidence or '-')
 

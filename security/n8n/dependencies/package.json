@@ -1,0 +1,1 @@
+{"name":"factory-n8n-security-dependencies","version":"1.0.0","private":true,"license":"Apache-2.0","dependencies":{"markdown-it":"14.3.3","zod4":"npm:zod@4.6.6"}}

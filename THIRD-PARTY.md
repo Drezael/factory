@@ -28,143 +28,95 @@ Scanner-Images sind in [release-inventory.sh](release-inventory.sh) per
 Digest festgelegt. Der Scanner erhält das Image als Archiv. Lizenzdateien
 werden aus dem exportierten Dateisystem gelesen.
 
-Zwei separate BuildKit-Builder haben aus dem Arbeitsverzeichnis und einem
-separaten frischen Quellbaum auf Linux/amd64 dieselben fünf Image-IDs
-und RootFS-Layer erzeugt. Der zweite Build verwendet
-`FACTORY_RELEASE_IMAGE_PREFIX=factory-audit-fresh`. Das Runtime-Inventar
-erfasst neun Compose-Einträge und sieben Images, da n8n und der Workflow-Sync
-dasselbe Image verwenden. Die Zuordnung enthält die Standardreferenzen für
-frische und migrierte Installationen sowie die beim Release-Start geprüften
-Referenzen. [Build-Vergleich](release-inventory/reproducibility.tsv) ·
+Zwei unabhängige BuildKit-Builder haben auf Linux/amd64 dieselben sieben
+Image-IDs und RootFS-Layer erzeugt. Neben den drei Workern, Registry und
+Manager gehören jetzt auch die lokal korrigierten n8n- und PostgreSQL-Images
+zum Build. Die neun Compose-Einträge verwenden diese sieben Images.
+[Build-Vergleich](release-inventory/reproducibility.tsv) ·
 [Runtime-Zuordnung](release-inventory/runtime-images.tsv)
 
-Vor den Pentest-Korrekturen wurden die damaligen fünf Builds zusätzlich
-aus einem Git-Archiv des Quellstands `98d5ddc` mit dem Präfix
-`factory-review-98d5ddc` wiederholt.
-`release-audit.py --verify` hat alle sieben geladenen Images anhand von
-ID, Plattform und RootFS-Layern mit den 21 dekodierten, gehashten
-Rohberichten abgeglichen. Der Auditor hat außerdem die fünf laufenden
-Compose-Dienste sowohl nach einer Neuinstallation als auch beim Upgrade
-vom vorherigen PostgreSQL-Standard-Pin geprüft. Die isolierte Neuinstallation
-erreichte n8n-Readiness und importierte alle zwölf Workflows. Registry und
-Manager antworteten über ihre Health-Endpunkte. Der Manager startete und
-prüfte Codex CLI 0.172.0, Claude Code 2.1.332 und Gemini CLI 0.71.1 in
-separaten Smoke-Containern ohne Provider-Anmeldung. Beim isolierten Datenbank-
-Upgrade blieben die vorhandenen Zeilen erhalten. Die vorbereiteten
-B-Tree-, GIN- und GiST-Indizes wurden reindiziert, und `pg_amcheck` lief
-erfolgreich. In diesem Projekt gab es keine inkrementellen Backups.
+Die Quellkorrekturen für F-010 sind in den Images enthalten:
 
-Alle 21 komprimierten Berichte wurden dekodiert und den Image-IDs
-zugeordnet. Die Auswertung enthält Paket- und Lizenzmetadaten, SHA-256 der
-Berichte und die Grype-Datenbank vom 29. November 2026. Die Advisory-Liste
-fasst Mehrfachtreffer nach Quellpaket, Version und Advisory zusammen. Sie
-nennt die enthaltenen Binärpakete und Images. Die zweite Liste hält den
-Abgleich der verbleibenden kritischen Treffer und der hohen Treffer mit
-Fixversion gegen die jeweils zuständige Quelle fest.
+| Komponente | Technische Korrektur |
+| --- | --- |
+| Worker | Debian Trixie mit signiertem Snapshot vom 28. November 2026 ersetzt Bookworm. CPython 3.12.16 stammt aus dem digestgebundenen offiziellen Python-Image; das ungepatchte Debian-Python wird nicht mehr installiert. |
+| curl/Git | curl 8.23.0 wird aus dem per SHA-256 festgelegten Upstream-Archiv für OpenSSL und GnuTLS gebaut und als Debian-Pakete installiert. Die GnuTLS-Bibliothek behält `libcurl-gnutls.so.4` und den von Git benötigten Symbolraum `CURL_GNUTLS_3`. CLI und Bibliotheken werden gemeinsam ersetzt. |
+| PostgreSQL | Signierte, zusätzlich per SHA-256 festgelegte Alpine-Updates korrigieren OpenSSL und libxml2. gosu 1.20 wird aus dem hashgebundenen offiziellen Quellarchiv mit Go 1.27.4 neu gebaut; die alte Go-1.24.6-Standardbibliothek entfällt. |
+| n8n | Das abgeleitete Image verwendet n8n 2.50.3 mit korrigierten Alpine-Bibliotheken, npm 12.2.3 und Markdown-it 14.3.3. Die bestehende Zod-3-API bleibt erhalten; ein gezielter Backport korrigiert die Collection-Verarbeitung. Der enthaltene Zod-4-Unterpfad verwendet den korrigierten Stand 4.6.6. |
+
+Die Debian-Snapshots werden über HTTP mit vollständiger Prüfung der signierten
+InRelease-Metadaten und Paketprüfsummen geladen. Die TLS-Prüfung wird für
+HTTPS-Downloads nicht abgeschaltet. Alle zusätzlichen Quellarchive,
+Basis-Images, npm-Abhängigkeiten und Alpine-Pakete sind über Digests bzw.
+Lockdateien festgelegt.
+
+Die Zod-Rückportierung verwirft übergroße Arrays/Sets vor der
+Elementverarbeitung. Fehlerhafte unbeschränkte Zod-3-Collections brechen
+beim ersten fehlerhaften Element ab, statt pro Element weitere Fehlerobjekte
+oder alle asynchronen Parser anzulegen. Das begrenzt die Arbeit für ungültige
+Eingaben. Gültige Daten und Transformationen bleiben erhalten. Die Prüfung
+erfasst CommonJS/ESM, synchrone/asynchrone Parser und Arrays, Sets sowie
+den korrigierten Zod-4-Map-Pfad. Die MIT-Lizenzdateien der ursprünglichen
+Zod-Version und der eingebauten 4.6.6-Version sind bytegleich und bleiben
+im vorhandenen Zod-Paket erhalten.
+
+Die Auswertung archiviert weiterhin alle unveränderten Scanner-Rohmeldungen.
+Aktuell sind darin 73 kritische und 755 hohe Image-/Paketmatches enthalten.
+Das sind keine Zahlen bestätigter ausnutzbarer Schwachstellen. Alle
+kritischen Matches und alle hohen Matches mit ausgewiesenem Herstellerfix
+sind technisch korrigiert oder durch den konkreten Herstellerquellstand
+widerlegt. Die zehn deduplizierten priorisierten Gruppen sind wie folgt
+abgeschlossen:
+
+* Acht curl-Advisories werden vom offenen Debian-Paketbereich weiterhin
+  dem selbst gebauten Paket 8.23.0 zugeordnet. Die archivierten offiziellen
+  curl-Advisories nennen jeweils eine letzte betroffene Version vor 8.23.0.
+  Laufzeitprüfungen bestätigen die korrigierte CLI und beide TLS-Bibliotheken.
+  Weitere im Scanner enthaltene hohe curl-Zuordnungen sind ebenfalls
+  anhand der Herstellerdaten abgeglichen; insgesamt sind 31 curl-Advisories
+  archiviert.
+* Der Zod-Match bleibt wegen des beibehaltenen Hauptversionsstands in der
+  Datenbank erhalten. Die tatsächlichen Parserbytes sind rückportiert;
+  Dateihashes und positive/negative Regressionen binden den Nachweis an
+  das konkrete n8n-Image.
+* Der GraphicsMagick-CPE-Match bezieht sich auf alten `ReadJXLImage`-Code.
+  Das installierte Release 1.3.47 enthält laut ChangeLog vom 26. März 2025
+  bereits die Korrektur für OSS-Fuzz 406320404. Die SHA-512 des offiziellen
+  Quellarchivs stimmt mit dem archivierten Alpine-APKBUILD überein.
+
 [Auswertung](release-inventory/audit.json) ·
 [Advisory-Liste](release-inventory/advisories.tsv) ·
-[Quellenabgleich](release-inventory/advisory-sources.tsv)
+[Einzelbewertungen](release-inventory/assessments.tsv) ·
+[Herstellerdokumente](release-inventory/advisory-details.json) ·
+[curl-Herstellerdaten](release-inventory/curl-advisories.json) ·
+[Quell-/Laufzeitbelege](release-inventory/remediation-evidence.json) ·
+[gosu-Build](release-inventory/gosu-build.json)
 
-| Image | Kritische Grype-Treffer | Einordnung |
-| --- | ---: | --- |
-| Codex, Claude, Gemini | je 29 | Zehn Advisories betreffen curl, glibc und SQLite. Der Debian-Tracker führt die installierten Bookworm-Versionen als betroffen und dokumentiert die Behandlung für Bookworm. Die gepinnten Worker enthalten das PAM-Update auf `1.5.2-6+deb12u3`. Die Laufzeitinstallation von npm wurde mit verifiziertem Archiv auf 12.2.3 aktualisiert; die hohen Worker-Treffer mit Herstellerfix entfallen. |
-| GitHub Registry | 0 | Der Bericht enthält hohe Treffer aus der Debian-Basis ohne vom Scanner ausgewiesenen Fix für diese Distribution. |
-| Agent Manager | 0 | Die per SHA-256 gepinnten und von Alpine signierten APKs aktualisieren zlib auf `1.4-r0`, OpenSSL auf `3.5.9-r1` und Kerberos auf `1.22.3-r0`. Der zlib-Treffer und die 17 zuvor gemeldeten hohen Treffer mit Fixversion entfallen. |
-| n8n | 1 | Der NVD-CPE-Treffer zu GraphicsMagick ist durch den Upstream-Quellstand widerlegt. Das Alpine-Paket `1.3.47-r0` basiert auf dem Originaltarball `1.3.47`. Dessen Changelog dokumentiert die Korrektur zum selben OSS-Fuzz-Fall 406320404, den der CVE-Eintrag nennt. |
-| PostgreSQL | 3 | In `17.12-alpine3.24` ist zlib `1.4-r0` enthalten. Die verbleibenden Modulmeldungen beziehen sich auf die in `/usr/local/bin/gosu` erkannte Go-Standardbibliothek. `GO-2026-6604` betrifft Windows. `GO-2026-6612` und `GO-2026-4337` betreffen HTTP/2-Server und TLS-Konfiguration, die der geprüfte `gosu`-Startpfad zum Benutzerwechsel und `exec` nicht aufruft. |
+`release-security.py release-inventory --verify` blockiert jeden kritischen
+Treffer und jeden hohen Treffer mit Herstellerfix, für den die genaue
+Paketversion und Image-ID keinen nachgewiesenen Quellfix besitzen. Die
+Prüfung verifiziert die Dateihashes in frischen Containern ohne Netzwerk
+und führt die Zod-Regressionen aus. Risikoakzeptanzen, reine
+Erreichbarkeitsvermutungen oder Namespace-Ausnahmen genügen nicht.
+`release-audit.py --verify` und der Start mit `--release-images` rufen diese
+Prüfung auf. [Ergebnis](release-inventory/security-verification.json)
 
-[Debian PAM](https://security-tracker.debian.org/tracker/CVE-2025-6020) ·
-[Alpine-Sicherheitsdaten](https://secdb.alpinelinux.org/v3.24/main.json) ·
-[GraphicsMagick-CVE](https://www.cve.org/CVERecord?id=CVE-2025-32460) ·
-[GraphicsMagick-Quellarchiv](https://distfiles.alpinelinux.org/distfiles/v3.24/GraphicsMagick-1.3.47.tar.xz) ·
-[Alpine GraphicsMagick APKBUILD](https://github.com/alpinelinux/aports/blob/3.24-stable/community/graphicsmagick/APKBUILD) ·
-[gosu-Quellcode](https://github.com/tianon/gosu/tree/1.20) ·
-[Go TLS](https://pkg.go.dev/vuln/GO-2026-4337) ·
-[Go HTTP/2](https://pkg.go.dev/vuln/GO-2026-6612) ·
-[Go Windows](https://pkg.go.dev/vuln/GO-2026-6604)
+Die übrigen hohen Scanner-Zuordnungen ohne ausgewiesenen Herstellerfix
+bleiben vollständig im Rohbericht sichtbar. Das Gate behauptet weder eine
+umfassende unabhängige Verifikation aller Scanner-Zuordnungen noch eine
+Garantie unbekannter Schwachstellenfreiheit. Sein Umfang entspricht den
+priorisierten Akzeptanzkriterien von F-010: alle kritischen Treffer und
+alle hohen Treffer mit Herstellerfix.
 
-Für die zehn Debian-Advisories zeigt der [Quellenabgleich](release-inventory/advisory-sources.tsv)
-betroffene Bookworm-Pakete ohne passende korrigierte Bookworm-Version.
-Die Factory verwendet Git über HTTPS und übergibt Zugangsdaten über
-`git-askpass`. Ihre Worker-Aufrufe konfigurieren weder Digest- oder
-Negotiate-Authentifizierung noch Cookie-Dateien, FTP oder HTTP/2-Server-Push.
-HTTP/2 und Proxys können im konkreten Worker-Umfeld dennoch relevant sein.
-Die acht curl-Advisories bleiben deshalb für frei konfigurierbare
-Worker-Aufträge als Paketrisiko erfasst. Die PostgreSQL-basierte Registry,
-der Manager und die Worker-Steuerung verwenden die betroffenen glibc- und
-SQLite-Funktionen nicht direkt. Aufträge können Programme mit diesen
-Bibliotheken ausführen. Die Einordnung gilt daher für die Factory-Aufrufe,
-während die für Bookworm gemeldeten Pakettreffer im Inventar bleiben.
-[Debian curl](https://security-tracker.debian.org/tracker/source-package/curl) ·
-[Debian glibc](https://security-tracker.debian.org/tracker/CVE-2026-5450) ·
-[Debian SQLite](https://security-tracker.debian.org/tracker/CVE-2025-7458)
-
-Im aktuellen Inventar verbleiben 91 kritische und 787 hohe Image-/Paketmatches;
-69 hohe Matches weisen eine Fixversion aus (22 n8n, 47 PostgreSQL).
-Das sind Scannerzuordnungen, keine Anzahl unabhängig bestätigter Schwachstellen.
-Die 71 priorisierten Advisory-/Paket-/Versionsgruppen sind einzeln in
-[assessments.tsv](release-inventory/assessments.tsv) bewertet. Jede Entscheidung
-nennt die konkrete Advisory-Bedingung, den installierten Versionsstand,
-Erreichbarkeit, Maßnahme und Belege. Die vollständigen abgefragten
-Herstellerdokumente stehen in
-[advisory-details.json](release-inventory/advisory-details.json).
-
-Bei n8n 2.50.2 betreffen die undici-6.28.0- und brace-expansion-5.0.9-Treffer
-das alte npm unter `/usr/local/lib/node_modules/npm`. Die n8n-Abhängigkeiten
-enthalten daneben korrigierte undici- und brace-expansion-Versionen. Die
-alten npm-Kopien bleiben für Paket- und Community-Node-Operationen relevant.
-Die Bewertung unterscheidet etwa den speziellen TLS-Pinning-Callback vom
-TLS-1.2-Renegotiationsfehler sowie beide unterschiedlichen rekursiven
-Brace-Parserpfade. Markdown-it setzt für den gemeldeten Smartquotes-Pfad
-`typographer:true` voraus. Bei Zod wird eine Erreichbarkeit großer,
-fehlschlagender Array-Validierungen vorsorglich beibehalten.
-
-Für Alpine werden die konkreten CMS-, AES-GCM-SIV-, QUIC-, XML- und
-XInclude-Bedingungen getrennt geführt. Aus normalem TLS-Verkehr folgt keine
-Erreichbarkeit der CMS-/QUIC-/GCM-SIV-Funktionen. Für XML-Verarbeitung in
-PostgreSQL und benutzerdefinierten n8n-Workflows ist dagegen keine vollständige
-Ausschlussaussage belegt. Diese Pakete bleiben als bedingt betroffen mit
-Herstellerfix und konkreter Upstream-Upgrade-Maßnahme dokumentiert.
-
-Die Go-Bewertungen nennen pro Advisory die betroffenen Imports und Symbole.
-Der [gosu-Quellabgleich](release-inventory/gosu-source-review.json) archiviert
-elf Quelldateien mit Herkunft und SHA-256 sowie den Hash des tatsächlich
-extrahierten gosu-Binaries. Der überprüfte Benutzerwechselpfad liest lokale
-passwd/group-Dateien und ruft die relevanten Netzwerk-, XML-, MIME- und
-`os.Root`-Funktionen nicht auf. Zwei Windows-Befunde sind plattformfremd.
-Dies ist ein Quellabgleich, kein vollständiger unabhängiger Beweis über den
-Binär-Callgraph.
-
-Die Bewertungen sind versionsgebundene Review-Entscheidungen.
-`release-triage.py release-inventory assessments` prüft und exportiert diese
-Entscheidungen; das Skript erzeugt keine pauschale Erreichbarkeitsaussage
-mehr. Fehlende, doppelte oder veraltete Paket-/Advisory-Versionen sowie
-unvollständige Belege führen zu einem Fehler. Ein neues Inventar erfordert
-somit einen erneuten Einzelreview. Offene Upstream-Paketrisiken gelten durch
-diese Dokumentation ausdrücklich nicht als behoben oder vom Benutzer akzeptiert.
-
-Die [Lizenzprüfung](release-inventory/license-gaps.tsv) ordnet alle 70
-fehlenden SPDX-Angaben einem Image-Pfad, einem versionsgenauen
-Upstream-Hinweis, internen Paketmetadaten oder einer dokumentierten Lücke
-zu. Ergänzende Hinweise für PostgreSQL, Go-Module, distlib, js-nacl, ssh2
-und den n8n-Sandbox-Client liegen in [upstream](release-inventory/upstream).
-Für `@getzep/zep-cloud@1.0.6`, `@getzep/zep-js@2.0.2` und
-`dreamopt@0.8.0` enthielten die konkreten npm-Archive und Quell-Tags keine
-versionsgenaue Lizenzattribution. Factory bezieht n8n direkt vom Upstream.
-Die Weitergabe eines eigenen n8n-Image-Abzugs setzt die Klärung dieser drei
+Die [Lizenzprüfung](release-inventory/license-gaps.tsv) ordnet alle 88
+fehlenden SPDX-Angaben zu. Bei dem neu gebauten gosu steht die Go-Hauptmodul-
+Version im SBOM als `UNKNOWN`; Quellarchiv-Lock, Binary-Hash und genaue
+Image-ID binden die Zuordnung zur unveränderten Apache-2.0-Lizenz von gosu 1.20.
+Drei versionsbezogene Attributionslücken im n8n-Upstream bleiben bestehen:
+`@getzep/zep-cloud@1.0.6`, `@getzep/zep-js@2.0.2` und `dreamopt@0.8.0`.
+Die lokalen Build-Rezepte veröffentlichen keine Images. Die Weitergabe
+eines eigenen n8n-Image-Abzugs setzt weiterhin die Klärung dieser drei
 Lücken mit den Rechteinhabern voraus.
 
-`release-triage.py release-inventory advisories` und
-`release-triage.py release-inventory license-gaps` erzeugen die Listen
-aus den archivierten Reports erneut.
-
-
-Nach den Pentest-Korrekturen wurden die fünf Factory-Images erneut aus
-dem Arbeitsstand und einem getrennten Quellbaum mit kanonischen
-Dateimodi gebaut. Die aktuellen IDs stehen im Build-Vergleich.
-Die sieben Images wurden erneut inventarisiert und die 21 Rohberichte
-den jeweiligen Image-IDs zugeordnet. Die
-[Pentest-Nachprüfung](PENTEST-FIXES.md) beschreibt die Prüfungen der
-Dienstidentitäten, Profile, Migration und Sicherheitsgrenzen. Die
-[Einzelbewertungen](release-inventory/assessments.tsv) ergänzen zu jedem
-priorisierten Advisory die Einordnung, Erreichbarkeit und Maßnahme.
+[Pentest-Nachprüfung](PENTEST-FIXES.md) ·
+[Zusammengefasste Prüfergebnisse](release-inventory/pentest-verification.json)

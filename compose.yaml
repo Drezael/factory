@@ -2,7 +2,12 @@ name: ${FACTORY_NAME}
 
 services:
   postgres:
-    image: ${POSTGRES_IMAGE}
+    image: ${FACTORY_POSTGRES_IMAGE}
+    build:
+      context: .
+      dockerfile: security/postgres/Dockerfile
+      args:
+        POSTGRES_IMAGE: ${POSTGRES_IMAGE}
     restart: ${FACTORY_RESTART_POLICY}
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
@@ -43,7 +48,12 @@ services:
       - factory_internal
 
   n8n:
-    image: ${N8N_IMAGE}
+    image: ${FACTORY_N8N_IMAGE}
+    build:
+      context: .
+      dockerfile: security/n8n/Dockerfile
+      args:
+        N8N_IMAGE: ${N8N_IMAGE}
     restart: ${FACTORY_RESTART_POLICY}
     depends_on:
       database-setup:
@@ -92,7 +102,7 @@ services:
   # Automatically register JSON workflows in n8n when the Factory starts.
   # No Docker socket and no public port. Only changed files are imported.
   workflow-sync:
-    image: ${N8N_IMAGE}
+    image: ${FACTORY_N8N_IMAGE}
     restart: ${FACTORY_RESTART_POLICY}
     init: true
     user: "1000:1000"

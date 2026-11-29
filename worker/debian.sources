@@ -1,13 +1,13 @@
 Types: deb
-URIs: https://snapshot.debian.org/archive/debian/20261128T000000Z/
-Suites: bookworm bookworm-updates
+URIs: http://snapshot.debian.org/archive/debian/20261128T000000Z/
+Suites: trixie trixie-updates
 Components: main
 Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
 Check-Valid-Until: no
 
 Types: deb
-URIs: https://snapshot.debian.org/archive/debian-security/20261128T000000Z/
-Suites: bookworm-security
+URIs: http://snapshot.debian.org/archive/debian-security/20261128T000000Z/
+Suites: trixie-security
 Components: main
 Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
 Check-Valid-Until: no

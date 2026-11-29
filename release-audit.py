@@ -8,6 +8,7 @@ import hashlib
 import json
 from pathlib import Path
 import subprocess
+import sys
 
 
 UNKNOWN_LICENSES = {None, '', 'NOASSERTION', 'NONE'}
@@ -137,6 +138,8 @@ def main():
     results = [audit_image(args.inventory, row) for row in rows]
     if args.verify:
         verify_published(args.inventory, results)
+        subprocess.run([sys.executable, str(Path(__file__).with_name("release-security.py")),
+                        str(args.inventory), "--verify"],check=True,stdout=subprocess.DEVNULL)
         if args.rebuilt_prefix:
             verify_rebuilt(args.inventory, results, args.rebuilt_prefix)
         if args.runtime_project:

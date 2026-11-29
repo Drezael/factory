@@ -1,0 +1,4746 @@
+{
+  "CVE-2026-10536": {
+    "source": "https://curl.se/docs/CVE-2026-10536.json",
+    "document": {
+      "schema_version": "1.5.0",
+      "id": "CURL-CVE-2026-10536",
+      "aliases": [
+        "CVE-2026-10536"
+      ],
+      "summary": "HTTP/2 stream-dependency tree UAF",
+      "modified": "2026-10-24T23:17:46.00Z",
+      "database_specific": {
+        "package": "curl",
+        "affects": "lib",
+        "URL": "https://curl.se/docs/CVE-2026-10536.json",
+        "www": "https://curl.se/docs/CVE-2026-10536.html",
+        "issue": "https://hackerone.com/reports/3751697",
+        "CWE": {
+          "id": "CWE-416",
+          "desc": "Use After Free"
+        },
+        "last_affected": "8.20.0",
+        "severity": "Low"
+      },
+      "published": "2026-06-24T08:00:00.00Z",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "7.88.0"
+                },
+                {
+                  "fixed": "8.14.2"
+                },
+                {
+                  "introduced": "8.15.0"
+                },
+                {
+                  "fixed": "8.16.1"
+                },
+                {
+                  "introduced": "8.17.0"
+                },
+                {
+                  "fixed": "8.20.1"
+                },
+                {
+                  "introduced": "8.21.0"
+                },
+                {
+                  "fixed": "8.21.0"
+                }
+              ]
+            },
+            {
+              "type": "GIT",
+              "repo": "https://github.com/curl/curl.git",
+              "events": [
+                {
+                  "introduced": "71b7e0161032927cdfb4e75ea40f65b8898b3956"
+                },
+                {
+                  "fixed": "bfbff7852f050232edd3e5ca5c6bf2021c340f5a"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "8.20.0",
+            "8.19.0",
+            "8.18.0",
+            "8.17.0",
+            "8.16.0",
+            "8.15.0",
+            "8.14.1",
+            "8.14.0",
+            "8.13.0",
+            "8.12.1",
+            "8.12.0",
+            "8.11.1",
+            "8.11.0",
+            "8.10.1",
+            "8.10.0",
+            "8.9.1",
+            "8.9.0",
+            "8.8.0",
+            "8.7.1",
+            "8.7.0",
+            "8.6.0",
+            "8.5.0",
+            "8.4.0",
+            "8.3.0",
+            "8.2.1",
+            "8.2.0",
+            "8.1.2",
+            "8.1.1",
+            "8.1.0",
+            "8.0.1",
+            "8.0.0",
+            "7.88.1",
+            "7.88.0"
+          ]
+        }
+      ],
+      "credits": [
+        {
+          "name": "Joshua Rogers (Aisle Research)",
+          "type": "FINDER"
+        },
+        {
+          "name": "Stefan Eissing",
+          "type": "REMEDIATION_DEVELOPER"
+        }
+      ],
+      "details": "A use-after-free vulnerability exists in libcurl when an application\nconfigures an HTTP/2 stream-dependency tree via `CURLOPT_STREAM_DEPENDS` or\n`CURLOPT_STREAM_DEPENDS_E`, subsequently invokes `curl_easy_reset()`, and\nfinally terminates the handle with `curl_easy_cleanup()`. During this final\ncleanup phase, libcurl attempts to access and modify an internal structure\nthat was already freed during the reset operation."
+    }
+  },
+  "CVE-2026-107928": {
+    "source": "https://curl.se/docs/CVE-2026-107928.json",
+    "document": {
+      "schema_version": "1.5.0",
+      "id": "CURL-CVE-2026-107928",
+      "aliases": [
+        "CVE-2026-107928"
+      ],
+      "summary": "info leak uploading over WebSockets with GnuTLS",
+      "modified": "2026-10-24T23:17:46.00Z",
+      "database_specific": {
+        "package": "curl",
+        "affects": "both",
+        "URL": "https://curl.se/docs/CVE-2026-107928.json",
+        "www": "https://curl.se/docs/CVE-2026-107928.html",
+        "issue": "https://hackerone.com/reports/4099194",
+        "CWE": {
+          "id": "CWE-126",
+          "desc": "Buffer Over-read"
+        },
+        "last_affected": "8.22.0",
+        "severity": "Low"
+      },
+      "published": "2026-10-14T08:00:00.00Z",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "7.86.0"
+                },
+                {
+                  "fixed": "8.14.3"
+                },
+                {
+                  "introduced": "8.15.0"
+                },
+                {
+                  "fixed": "8.16.2"
+                },
+                {
+                  "introduced": "8.17.0"
+                },
+                {
+                  "fixed": "8.20.2"
+                },
+                {
+                  "introduced": "8.21.0"
+                },
+                {
+                  "fixed": "8.23.0"
+                }
+              ]
+            },
+            {
+              "type": "GIT",
+              "repo": "https://github.com/curl/curl.git",
+              "events": [
+                {
+                  "introduced": "664249d095275ec532f55dd1752d80c8c1093a77"
+                },
+                {
+                  "fixed": "64fb3e7a7b116f690966054f281624152d4a7651"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "8.22.0",
+            "8.21.0",
+            "8.20.0",
+            "8.19.0",
+            "8.18.0",
+            "8.17.0",
+            "8.16.0",
+            "8.15.0",
+            "8.14.1",
+            "8.14.0",
+            "8.13.0",
+            "8.12.1",
+            "8.12.0",
+            "8.11.1",
+            "8.11.0",
+            "8.10.1",
+            "8.10.0",
+            "8.9.1",
+            "8.9.0",
+            "8.8.0",
+            "8.7.1",
+            "8.7.0",
+            "8.6.0",
+            "8.5.0",
+            "8.4.0",
+            "8.3.0",
+            "8.2.1",
+            "8.2.0",
+            "8.1.2",
+            "8.1.1",
+            "8.1.0",
+            "8.0.1",
+            "8.0.0",
+            "7.88.1",
+            "7.88.0",
+            "7.87.0",
+            "7.86.0"
+          ]
+        }
+      ],
+      "credits": [
+        {
+          "name": "Luna with Claude",
+          "type": "FINDER"
+        },
+        {
+          "name": "Anthropic",
+          "type": "FINDER"
+        },
+        {
+          "name": "Stefan Eissing",
+          "type": "REMEDIATION_DEVELOPER"
+        }
+      ],
+      "details": "When curl is built with GnuTLS, a malicious WebSocket server can make curl\nsend memory past its send buffer. This is due to an out of bounds read\nfollowing when `gnutls_record_send()` returns a number of bytes sent **greater\nthan the number of bytes it was given to send**. GnuTLS does that after a\nblocked send."
+    }
+  },
+  "CVE-2026-107929": {
+    "source": "https://curl.se/docs/CVE-2026-107929.json",
+    "document": {
+      "schema_version": "1.5.0",
+      "id": "CURL-CVE-2026-107929",
+      "aliases": [
+        "CVE-2026-107929"
+      ],
+      "summary": "local interface connection reuse mixup",
+      "modified": "2026-10-24T23:17:46.00Z",
+      "database_specific": {
+        "package": "curl",
+        "affects": "both",
+        "URL": "https://curl.se/docs/CVE-2026-107929.json",
+        "www": "https://curl.se/docs/CVE-2026-107929.html",
+        "issue": "https://hackerone.com/reports/4099618",
+        "CWE": {
+          "id": "CWE-488",
+          "desc": "Exposure of Data Element to Wrong Session"
+        },
+        "last_affected": "8.22.0",
+        "severity": "Low"
+      },
+      "published": "2026-10-14T08:00:00.00Z",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "8.9.0"
+                },
+                {
+                  "fixed": "8.14.3"
+                },
+                {
+                  "introduced": "8.15.0"
+                },
+                {
+                  "fixed": "8.16.2"
+                },
+                {
+                  "introduced": "8.17.0"
+                },
+                {
+                  "fixed": "8.20.2"
+                },
+                {
+                  "introduced": "8.21.0"
+                },
+                {
+                  "fixed": "8.23.0"
+                }
+              ]
+            },
+            {
+              "type": "GIT",
+              "repo": "https://github.com/curl/curl.git",
+              "events": [
+                {
+                  "introduced": "3060557af702dd59155ea703a0790455c2f49a59"
+                },
+                {
+                  "fixed": "d37d79df1e01066417aff0a9e6bc675edad3edba"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "8.22.0",
+            "8.21.0",
+            "8.20.0",
+            "8.19.0",
+            "8.18.0",
+            "8.17.0",
+            "8.16.0",
+            "8.15.0",
+            "8.14.1",
+            "8.14.0",
+            "8.13.0",
+            "8.12.1",
+            "8.12.0",
+            "8.11.1",
+            "8.11.0",
+            "8.10.1",
+            "8.10.0",
+            "8.9.1",
+            "8.9.0"
+          ]
+        }
+      ],
+      "credits": [
+        {
+          "name": "Maksim Hayder",
+          "type": "FINDER"
+        },
+        {
+          "name": "Stefan Eissing",
+          "type": "REMEDIATION_DEVELOPER"
+        }
+      ],
+      "details": "When `CURLOPT_INTERFACE` (or the command line tool's `--interface` option) is\nset with one of the documented prefixes (`if!`, `host!`, `ifhost!`), that\nbinding is not part of the connection reuse key, so a later transfer asking\nfor a different source can silently reuse an existing connection and go out\nfrom the earlier transfer's source address"
+    }
+  },
+  "CVE-2026-11856": {
+    "source": "https://curl.se/docs/CVE-2026-11856.json",
+    "document": {
+      "schema_version": "1.5.0",
+      "id": "CURL-CVE-2026-11856",
+      "aliases": [
+        "CVE-2026-11856"
+      ],
+      "summary": "cross-origin Digest auth state leak",
+      "modified": "2026-10-24T23:17:46.00Z",
+      "database_specific": {
+        "package": "curl",
+        "affects": "lib",
+        "URL": "https://curl.se/docs/CVE-2026-11856.json",
+        "www": "https://curl.se/docs/CVE-2026-11856.html",
+        "issue": "https://hackerone.com/reports/3793260",
+        "CWE": {
+          "id": "CWE-294",
+          "desc": "Authentication Bypass by Capture-replay"
+        },
+        "last_affected": "8.20.0",
+        "severity": "Medium"
+      },
+      "published": "2026-06-24T08:00:00.00Z",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "7.10.6"
+                },
+                {
+                  "fixed": "8.14.2"
+                },
+                {
+                  "introduced": "8.15.0"
+                },
+                {
+                  "fixed": "8.16.1"
+                },
+                {
+                  "introduced": "8.17.0"
+                },
+                {
+                  "fixed": "8.20.1"
+                },
+                {
+                  "introduced": "8.21.0"
+                },
+                {
+                  "fixed": "8.21.0"
+                }
+              ]
+            },
+            {
+              "type": "GIT",
+              "repo": "https://github.com/curl/curl.git",
+              "events": [
+                {
+                  "introduced": "334d78cd18a7310144383929bdcef34ffbf6159b"
+                },
+                {
+                  "fixed": "5c6b4880357ab3e72967c1c45cae0f96ffabc535"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "8.20.0",
+            "8.19.0",
+            "8.18.0",
+            "8.17.0",
+            "8.16.0",
+            "8.15.0",
+            "8.14.1",
+            "8.14.0",
+            "8.13.0",
+            "8.12.1",
+            "8.12.0",
+            "8.11.1",
+            "8.11.0",
+            "8.10.1",
+            "8.10.0",
+            "8.9.1",
+            "8.9.0",
+            "8.8.0",
+            "8.7.1",
+            "8.7.0",
+            "8.6.0",
+            "8.5.0",
+            "8.4.0",
+            "8.3.0",
+            "8.2.1",
+            "8.2.0",
+            "8.1.2",
+            "8.1.1",
+            "8.1.0",
+            "8.0.1",
+            "8.0.0",
+            "7.88.1",
+            "7.88.0",
+            "7.87.0",
+            "7.86.0",
+            "7.85.0",
+            "7.84.0",
+            "7.83.1",
+            "7.83.0",
+            "7.82.0",
+            "7.81.0",
+            "7.80.0",
+            "7.79.1",
+            "7.79.0",
+            "7.78.0",
+            "7.77.0",
+            "7.76.1",
+            "7.76.0",
+            "7.75.0",
+            "7.74.0",
+            "7.73.0",
+            "7.72.0",
+            "7.71.1",
+            "7.71.0",
+            "7.70.0",
+            "7.69.1",
+            "7.69.0",
+            "7.68.0",
+            "7.67.0",
+            "7.66.0",
+            "7.65.3",
+            "7.65.2",
+            "7.65.1",
+            "7.65.0",
+            "7.64.1",
+            "7.64.0",
+            "7.63.0",
+            "7.62.0",
+            "7.61.1",
+            "7.61.0",
+            "7.60.0",
+            "7.59.0",
+            "7.58.0",
+            "7.57.0",
+            "7.56.1",
+            "7.56.0",
+            "7.55.1",
+            "7.55.0",
+            "7.54.1",
+            "7.54.0",
+            "7.53.1",
+            "7.53.0",
+            "7.52.1",
+            "7.52.0",
+            "7.51.0",
+            "7.50.3",
+            "7.50.2",
+            "7.50.1",
+            "7.50.0",
+            "7.49.1",
+            "7.49.0",
+            "7.48.0",
+            "7.47.1",
+            "7.47.0",
+            "7.46.0",
+            "7.45.0",
+            "7.44.0",
+            "7.43.0",
+            "7.42.1",
+            "7.42.0",
+            "7.41.0",
+            "7.40.0",
+            "7.39.0",
+            "7.38.0",
+            "7.37.1",
+            "7.37.0",
+            "7.36.0",
+            "7.35.0",
+            "7.34.0",
+            "7.33.0",
+            "7.32.0",
+            "7.31.0",
+            "7.30.0",
+            "7.29.0",
+            "7.28.1",
+            "7.28.0",
+            "7.27.0",
+            "7.26.0",
+            "7.25.0",
+            "7.24.0",
+            "7.23.1",
+            "7.23.0",
+            "7.22.0",
+            "7.21.7",
+            "7.21.6",
+            "7.21.5",
+            "7.21.4",
+            "7.21.3",
+            "7.21.2",
+            "7.21.1",
+            "7.21.0",
+            "7.20.1",
+            "7.20.0",
+            "7.19.7",
+            "7.19.6",
+            "7.19.5",
+            "7.19.4",
+            "7.19.3",
+            "7.19.2",
+            "7.19.1",
+            "7.19.0",
+            "7.18.2",
+            "7.18.1",
+            "7.18.0",
+            "7.17.1",
+            "7.17.0",
+            "7.16.4",
+            "7.16.3",
+            "7.16.2",
+            "7.16.1",
+            "7.16.0",
+            "7.15.5",
+            "7.15.4",
+            "7.15.3",
+            "7.15.2",
+            "7.15.1",
+            "7.15.0",
+            "7.14.1",
+            "7.14.0",
+            "7.13.2",
+            "7.13.1",
+            "7.13.0",
+            "7.12.3",
+            "7.12.2",
+            "7.12.1",
+            "7.12.0",
+            "7.11.2",
+            "7.11.1",
+            "7.11.0",
+            "7.10.8",
+            "7.10.7",
+            "7.10.6"
+          ]
+        }
+      ],
+      "credits": [
+        {
+          "name": "jjchuck on hackerone",
+          "type": "FINDER"
+        },
+        {
+          "name": "Daniel Stenberg",
+          "type": "REMEDIATION_DEVELOPER"
+        }
+      ],
+      "details": "Successfully using libcurl to do a transfer to a specific HTTP origin\n(`hostA`) with **Digest** authentication and then changing the origin to a\ndifferent one (`hostB`) for a second transfer, reusing the same handle, makes\nlibcurl wrongly pass on the `Authorization:` header field meant for `hostA`,\nto `hostB`."
+    }
+  },
+  "CVE-2026-12064": {
+    "source": "https://curl.se/docs/CVE-2026-12064.json",
+    "document": {
+      "schema_version": "1.5.0",
+      "id": "CURL-CVE-2026-12064",
+      "aliases": [
+        "CVE-2026-12064"
+      ],
+      "summary": "proto-default skips SSH verification",
+      "modified": "2026-10-24T23:17:46.00Z",
+      "database_specific": {
+        "package": "curl",
+        "affects": "tool",
+        "URL": "https://curl.se/docs/CVE-2026-12064.json",
+        "www": "https://curl.se/docs/CVE-2026-12064.html",
+        "issue": "https://hackerone.com/reports/3797526",
+        "CWE": {
+          "id": "CWE-297",
+          "desc": "Improper Validation of Certificate with Host Mismatch"
+        },
+        "last_affected": "8.20.0",
+        "severity": "Low"
+      },
+      "published": "2026-06-24T08:00:00.00Z",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "7.81.0"
+                },
+                {
+                  "fixed": "8.14.2"
+                },
+                {
+                  "introduced": "8.15.0"
+                },
+                {
+                  "fixed": "8.16.1"
+                },
+                {
+                  "introduced": "8.17.0"
+                },
+                {
+                  "fixed": "8.20.1"
+                },
+                {
+                  "introduced": "8.21.0"
+                },
+                {
+                  "fixed": "8.21.0"
+                }
+              ]
+            },
+            {
+              "type": "GIT",
+              "repo": "https://github.com/curl/curl.git",
+              "events": [
+                {
+                  "introduced": "18270893abdb19f0ca170c118f8a2847dbd304be"
+                },
+                {
+                  "fixed": "ab3bb8cd8be8f9d4acb97da0418abc279182041e"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "8.20.0",
+            "8.19.0",
+            "8.18.0",
+            "8.17.0",
+            "8.16.0",
+            "8.15.0",
+            "8.14.1",
+            "8.14.0",
+            "8.13.0",
+            "8.12.1",
+            "8.12.0",
+            "8.11.1",
+            "8.11.0",
+            "8.10.1",
+            "8.10.0",
+            "8.9.1",
+            "8.9.0",
+            "8.8.0",
+            "8.7.1",
+            "8.7.0",
+            "8.6.0",
+            "8.5.0",
+            "8.4.0",
+            "8.3.0",
+            "8.2.1",
+            "8.2.0",
+            "8.1.2",
+            "8.1.1",
+            "8.1.0",
+            "8.0.1",
+            "8.0.0",
+            "7.88.1",
+            "7.88.0",
+            "7.87.0",
+            "7.86.0",
+            "7.85.0",
+            "7.84.0",
+            "7.83.1",
+            "7.83.0",
+            "7.82.0",
+            "7.81.0"
+          ]
+        }
+      ],
+      "credits": [
+        {
+          "name": "alienowo on hackerone (AntAISecurityLab)",
+          "type": "FINDER"
+        },
+        {
+          "name": "Daniel Stenberg",
+          "type": "REMEDIATION_DEVELOPER"
+        }
+      ],
+      "details": "When a user invokes curl using a schemeless URL combined with\n`--proto-default` sftp (or scp), a disconnect occurs between the tool layer\nand libcurl. The tool layer incorrectly infers the URL scheme, which\nerroneously bypasses the initialization of critical SSH security options like\nCURLOPT_SSH_HOST_PUBLIC_KEY_SHA256 and CURLOPT_SSH_KNOWNHOSTS. Conversely, the\nlibcurl runtime successfully honors CURLOPT_DEFAULT_PROTOCOL and establishes\nthe connection via SFTP/SCP as specified. Because the tool layer skipped the\nsecurity configuration, these SSH host verification options are silently\nomitted, causing curl to connect to an unverified SSH remote host without\nthrowing an error."
+    }
+  },
+  "CVE-2026-13608": {
+    "source": "https://curl.se/docs/CVE-2026-13608.json",
+    "document": {
+      "schema_version": "1.5.0",
+      "id": "CURL-CVE-2026-13608",
+      "aliases": [
+        "CVE-2026-13608"
+      ],
+      "summary": "OpenLDAP SASL authentication bypass",
+      "modified": "2026-10-24T23:17:46.00Z",
+      "database_specific": {
+        "package": "curl",
+        "affects": "both",
+        "URL": "https://curl.se/docs/CVE-2026-13608.json",
+        "www": "https://curl.se/docs/CVE-2026-13608.html",
+        "issue": "https://hackerone.com/reports/3822248",
+        "CWE": {
+          "id": "CWE-923",
+          "desc": "Improper Restriction of Communication Channel to Intended Endpoints"
+        },
+        "last_affected": "8.21.0",
+        "severity": "Low"
+      },
+      "published": "2026-09-02T08:00:00.00Z",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "7.82.0"
+                },
+                {
+                  "fixed": "8.14.2"
+                },
+                {
+                  "introduced": "8.15.0"
+                },
+                {
+                  "fixed": "8.16.1"
+                },
+                {
+                  "introduced": "8.17.0"
+                },
+                {
+                  "fixed": "8.20.1"
+                },
+                {
+                  "introduced": "8.21.0"
+                },
+                {
+                  "fixed": "8.22.0"
+                }
+              ]
+            },
+            {
+              "type": "GIT",
+              "repo": "https://github.com/curl/curl.git",
+              "events": [
+                {
+                  "introduced": "eeca818b1e8d1e61c2d4d833aed56ce4c510a9d4"
+                },
+                {
+                  "fixed": "ea71c3b6b60e563651ea8596a975aef0c8199519"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "8.21.0",
+            "8.20.0",
+            "8.19.0",
+            "8.18.0",
+            "8.17.0",
+            "8.16.0",
+            "8.15.0",
+            "8.14.1",
+            "8.14.0",
+            "8.13.0",
+            "8.12.1",
+            "8.12.0",
+            "8.11.1",
+            "8.11.0",
+            "8.10.1",
+            "8.10.0",
+            "8.9.1",
+            "8.9.0",
+            "8.8.0",
+            "8.7.1",
+            "8.7.0",
+            "8.6.0",
+            "8.5.0",
+            "8.4.0",
+            "8.3.0",
+            "8.2.1",
+            "8.2.0",
+            "8.1.2",
+            "8.1.1",
+            "8.1.0",
+            "8.0.1",
+            "8.0.0",
+            "7.88.1",
+            "7.88.0",
+            "7.87.0",
+            "7.86.0",
+            "7.85.0",
+            "7.84.0",
+            "7.83.1",
+            "7.83.0",
+            "7.82.0"
+          ]
+        }
+      ],
+      "credits": [
+        {
+          "name": "Eunsoo Kim (Autonomous Code Security team at Microsoft)",
+          "type": "FINDER"
+        },
+        {
+          "name": "Eunsoo Kim",
+          "type": "REMEDIATION_DEVELOPER"
+        }
+      ],
+      "details": "A flaw in the libcurl SASL negotiation for LDAP authentication allows an\nincomplete handshake sequence to be misinterpreted as a successful\ncryptographic verification. An attacker executing a Man-in-the-Middle (MITM)\nattack can inject a premature or shortcut response that bypasses complete peer\nvalidation."
+    }
+  },
+  "CVE-2026-18924": {
+    "source": "https://curl.se/docs/CVE-2026-18924.json",
+    "document": {
+      "schema_version": "1.5.0",
+      "id": "CURL-CVE-2026-18924",
+      "aliases": [
+        "CVE-2026-18924"
+      ],
+      "summary": "HTTP/2 server push UAF",
+      "modified": "2026-10-24T23:17:46.00Z",
+      "database_specific": {
+        "package": "curl",
+        "affects": "lib",
+        "URL": "https://curl.se/docs/CVE-2026-18924.json",
+        "www": "https://curl.se/docs/CVE-2026-18924.html",
+        "issue": "https://hackerone.com/reports/3916059",
+        "CWE": {
+          "id": "CWE-416",
+          "desc": "Use After Free"
+        },
+        "last_affected": "8.21.0",
+        "severity": "Low"
+      },
+      "published": "2026-09-02T08:00:00.00Z",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "7.44.0"
+                },
+                {
+                  "fixed": "8.14.2"
+                },
+                {
+                  "introduced": "8.15.0"
+                },
+                {
+                  "fixed": "8.16.1"
+                },
+                {
+                  "introduced": "8.17.0"
+                },
+                {
+                  "fixed": "8.20.1"
+                },
+                {
+                  "introduced": "8.21.0"
+                },
+                {
+                  "fixed": "8.22.0"
+                }
+              ]
+            },
+            {
+              "type": "GIT",
+              "repo": "https://github.com/curl/curl.git",
+              "events": [
+                {
+                  "introduced": "ea7134ac874a66107e54ff93657ac565cf2ec4aa"
+                },
+                {
+                  "fixed": "90325ff0444cbdff368bda5d26d6405a0bb6ee43"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "8.21.0",
+            "8.20.0",
+            "8.19.0",
+            "8.18.0",
+            "8.17.0",
+            "8.16.0",
+            "8.15.0",
+            "8.14.1",
+            "8.14.0",
+            "8.13.0",
+            "8.12.1",
+            "8.12.0",
+            "8.11.1",
+            "8.11.0",
+            "8.10.1",
+            "8.10.0",
+            "8.9.1",
+            "8.9.0",
+            "8.8.0",
+            "8.7.1",
+            "8.7.0",
+            "8.6.0",
+            "8.5.0",
+            "8.4.0",
+            "8.3.0",
+            "8.2.1",
+            "8.2.0",
+            "8.1.2",
+            "8.1.1",
+            "8.1.0",
+            "8.0.1",
+            "8.0.0",
+            "7.88.1",
+            "7.88.0",
+            "7.87.0",
+            "7.86.0",
+            "7.85.0",
+            "7.84.0",
+            "7.83.1",
+            "7.83.0",
+            "7.82.0",
+            "7.81.0",
+            "7.80.0",
+            "7.79.1",
+            "7.79.0",
+            "7.78.0",
+            "7.77.0",
+            "7.76.1",
+            "7.76.0",
+            "7.75.0",
+            "7.74.0",
+            "7.73.0",
+            "7.72.0",
+            "7.71.1",
+            "7.71.0",
+            "7.70.0",
+            "7.69.1",
+            "7.69.0",
+            "7.68.0",
+            "7.67.0",
+            "7.66.0",
+            "7.65.3",
+            "7.65.2",
+            "7.65.1",
+            "7.65.0",
+            "7.64.1",
+            "7.64.0",
+            "7.63.0",
+            "7.62.0",
+            "7.61.1",
+            "7.61.0",
+            "7.60.0",
+            "7.59.0",
+            "7.58.0",
+            "7.57.0",
+            "7.56.1",
+            "7.56.0",
+            "7.55.1",
+            "7.55.0",
+            "7.54.1",
+            "7.54.0",
+            "7.53.1",
+            "7.53.0",
+            "7.52.1",
+            "7.52.0",
+            "7.51.0",
+            "7.50.3",
+            "7.50.2",
+            "7.50.1",
+            "7.50.0",
+            "7.49.1",
+            "7.49.0",
+            "7.48.0",
+            "7.47.1",
+            "7.47.0",
+            "7.46.0",
+            "7.45.0",
+            "7.44.0"
+          ]
+        }
+      ],
+      "credits": [
+        {
+          "name": "Stephan Zeisberg (Security Research Labs)",
+          "type": "FINDER"
+        },
+        {
+          "name": "Daniel Stenberg",
+          "type": "REMEDIATION_DEVELOPER"
+        }
+      ],
+      "details": "A flaw in libcurl's handling of HTTP/2 Server Push streams, when the parent\nhandle is set to share connections with other handles, can lead to\nuse-after-free in the cleanup process."
+    }
+  },
+  "CVE-2026-19931": {
+    "source": "https://curl.se/docs/CVE-2026-19931.json",
+    "document": {
+      "schema_version": "1.5.0",
+      "id": "CURL-CVE-2026-19931",
+      "aliases": [
+        "CVE-2026-19931"
+      ],
+      "summary": "Negotiate ambient user conn reuse",
+      "modified": "2026-10-24T23:17:46.00Z",
+      "database_specific": {
+        "package": "curl",
+        "affects": "both",
+        "URL": "https://curl.se/docs/CVE-2026-19931.json",
+        "www": "https://curl.se/docs/CVE-2026-19931.html",
+        "issue": "https://hackerone.com/reports/3923520",
+        "CWE": {
+          "id": "CWE-488",
+          "desc": "Exposure of Data Element to Wrong Session"
+        },
+        "last_affected": "8.21.0",
+        "severity": "Medium"
+      },
+      "published": "2026-09-02T08:00:00.00Z",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "7.64.1"
+                },
+                {
+                  "fixed": "8.14.2"
+                },
+                {
+                  "introduced": "8.15.0"
+                },
+                {
+                  "fixed": "8.16.1"
+                },
+                {
+                  "introduced": "8.17.0"
+                },
+                {
+                  "fixed": "8.20.1"
+                },
+                {
+                  "introduced": "8.21.0"
+                },
+                {
+                  "fixed": "8.22.0"
+                }
+              ]
+            },
+            {
+              "type": "GIT",
+              "repo": "https://github.com/curl/curl.git",
+              "events": [
+                {
+                  "introduced": "6c6035532383e300c712e4c1cd9fdd749ed5cf59"
+                },
+                {
+                  "fixed": "7103a93b05bc69ea98ed9d05d02fa9eeba533f2f"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "8.21.0",
+            "8.20.0",
+            "8.19.0",
+            "8.18.0",
+            "8.17.0",
+            "8.16.0",
+            "8.15.0",
+            "8.14.1",
+            "8.14.0",
+            "8.13.0",
+            "8.12.1",
+            "8.12.0",
+            "8.11.1",
+            "8.11.0",
+            "8.10.1",
+            "8.10.0",
+            "8.9.1",
+            "8.9.0",
+            "8.8.0",
+            "8.7.1",
+            "8.7.0",
+            "8.6.0",
+            "8.5.0",
+            "8.4.0",
+            "8.3.0",
+            "8.2.1",
+            "8.2.0",
+            "8.1.2",
+            "8.1.1",
+            "8.1.0",
+            "8.0.1",
+            "8.0.0",
+            "7.88.1",
+            "7.88.0",
+            "7.87.0",
+            "7.86.0",
+            "7.85.0",
+            "7.84.0",
+            "7.83.1",
+            "7.83.0",
+            "7.82.0",
+            "7.81.0",
+            "7.80.0",
+            "7.79.1",
+            "7.79.0",
+            "7.78.0",
+            "7.77.0",
+            "7.76.1",
+            "7.76.0",
+            "7.75.0",
+            "7.74.0",
+            "7.73.0",
+            "7.72.0",
+            "7.71.1",
+            "7.71.0",
+            "7.70.0",
+            "7.69.1",
+            "7.69.0",
+            "7.68.0",
+            "7.67.0",
+            "7.66.0",
+            "7.65.3",
+            "7.65.2",
+            "7.65.1",
+            "7.65.0",
+            "7.64.1"
+          ]
+        }
+      ],
+      "credits": [
+        {
+          "name": "Martin Dukek",
+          "type": "FINDER"
+        },
+        {
+          "name": "Stefan Eissing",
+          "type": "REMEDIATION_DEVELOPER"
+        }
+      ],
+      "details": "A flaw in libcurl makes it wrongly reuse an HTTP connection setup for a given\nhostname using Negotiate authentication, when the initial request is done\nusing empty credentials. This can make user B's request get sent over user A's\npreviously authenticated connection."
+    }
+  },
+  "CVE-2026-80229": {
+    "source": "https://curl.se/docs/CVE-2026-80229.json",
+    "document": {
+      "schema_version": "1.5.0",
+      "id": "CURL-CVE-2026-80229",
+      "aliases": [
+        "CVE-2026-80229"
+      ],
+      "summary": "OpenSSL provider use-after-free",
+      "modified": "2026-10-26T08:49:26.00Z",
+      "database_specific": {
+        "package": "curl",
+        "affects": "both",
+        "URL": "https://curl.se/docs/CVE-2026-80229.json",
+        "www": "https://curl.se/docs/CVE-2026-80229.html",
+        "issue": "https://hackerone.com/reports/3969255",
+        "CWE": {
+          "id": "CWE-416",
+          "desc": "Use After Free"
+        },
+        "last_affected": "8.21.0",
+        "severity": "Low"
+      },
+      "published": "2026-09-02T08:00:00.00Z",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "8.14.0"
+                },
+                {
+                  "fixed": "8.14.2"
+                },
+                {
+                  "introduced": "8.15.0"
+                },
+                {
+                  "fixed": "8.16.1"
+                },
+                {
+                  "introduced": "8.17.0"
+                },
+                {
+                  "fixed": "8.20.1"
+                },
+                {
+                  "introduced": "8.21.0"
+                },
+                {
+                  "fixed": "8.22.0"
+                }
+              ]
+            },
+            {
+              "type": "GIT",
+              "repo": "https://github.com/curl/curl.git",
+              "events": [
+                {
+                  "introduced": "f2ce6c46b9dcc46ced0ce43fa95176ea7599a854"
+                },
+                {
+                  "fixed": "7ea37abc6ac0120ba5f6d94be8d196f7cf1506bb"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "8.21.0",
+            "8.20.0",
+            "8.19.0",
+            "8.18.0",
+            "8.17.0",
+            "8.16.0",
+            "8.15.0",
+            "8.14.1",
+            "8.14.0"
+          ]
+        }
+      ],
+      "credits": [
+        {
+          "name": "Stanislav Fort (Aisle Research)",
+          "type": "FINDER"
+        },
+        {
+          "name": "Daniel Stenberg",
+          "type": "REMEDIATION_DEVELOPER"
+        }
+      ],
+      "details": "When performing transfers via libcurl’s multi interface, pooled TLS\nconnections can outlive their originating easy handles. In OpenSSL 3 provider\nconfigurations, libcurl attaches an allocated library context to the easy\nhandle's state and passes it to OpenSSL without acquiring an ownership\nreference; destroying the easy handle prematurely frees this context while the\nactive connection retains a dangling pointer, leading to a heap-use-after-free\nupon subsequent I/O or post-handshake operations."
+    }
+  },
+  "CVE-2026-80230": {
+    "source": "https://curl.se/docs/CVE-2026-80230.json",
+    "document": {
+      "schema_version": "1.5.0",
+      "id": "CURL-CVE-2026-80230",
+      "aliases": [
+        "CVE-2026-80230"
+      ],
+      "summary": "OpenSSL pinning bypass",
+      "modified": "2026-10-24T23:17:46.00Z",
+      "database_specific": {
+        "package": "curl",
+        "affects": "both",
+        "URL": "https://curl.se/docs/CVE-2026-80230.json",
+        "www": "https://curl.se/docs/CVE-2026-80230.html",
+        "issue": "https://hackerone.com/reports/3969300",
+        "CWE": {
+          "id": "CWE-295",
+          "desc": "Improper Certificate Validation"
+        },
+        "last_affected": "8.21.0",
+        "severity": "Low"
+      },
+      "published": "2026-09-02T08:00:00.00Z",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "7.45.0"
+                },
+                {
+                  "fixed": "8.14.2"
+                },
+                {
+                  "introduced": "8.15.0"
+                },
+                {
+                  "fixed": "8.16.1"
+                },
+                {
+                  "introduced": "8.17.0"
+                },
+                {
+                  "fixed": "8.20.1"
+                },
+                {
+                  "introduced": "8.21.0"
+                },
+                {
+                  "fixed": "8.22.0"
+                }
+              ]
+            },
+            {
+              "type": "GIT",
+              "repo": "https://github.com/curl/curl.git",
+              "events": [
+                {
+                  "introduced": "8363656cb4e0c60a11d8531ead0ec43120b50591"
+                },
+                {
+                  "fixed": "5267ed859d545534d0c21675a2b70af5a3b6e3ef"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "8.21.0",
+            "8.20.0",
+            "8.19.0",
+            "8.18.0",
+            "8.17.0",
+            "8.16.0",
+            "8.15.0",
+            "8.14.1",
+            "8.14.0",
+            "8.13.0",
+            "8.12.1",
+            "8.12.0",
+            "8.11.1",
+            "8.11.0",
+            "8.10.1",
+            "8.10.0",
+            "8.9.1",
+            "8.9.0",
+            "8.8.0",
+            "8.7.1",
+            "8.7.0",
+            "8.6.0",
+            "8.5.0",
+            "8.4.0",
+            "8.3.0",
+            "8.2.1",
+            "8.2.0",
+            "8.1.2",
+            "8.1.1",
+            "8.1.0",
+            "8.0.1",
+            "8.0.0",
+            "7.88.1",
+            "7.88.0",
+            "7.87.0",
+            "7.86.0",
+            "7.85.0",
+            "7.84.0",
+            "7.83.1",
+            "7.83.0",
+            "7.82.0",
+            "7.81.0",
+            "7.80.0",
+            "7.79.1",
+            "7.79.0",
+            "7.78.0",
+            "7.77.0",
+            "7.76.1",
+            "7.76.0",
+            "7.75.0",
+            "7.74.0",
+            "7.73.0",
+            "7.72.0",
+            "7.71.1",
+            "7.71.0",
+            "7.70.0",
+            "7.69.1",
+            "7.69.0",
+            "7.68.0",
+            "7.67.0",
+            "7.66.0",
+            "7.65.3",
+            "7.65.2",
+            "7.65.1",
+            "7.65.0",
+            "7.64.1",
+            "7.64.0",
+            "7.63.0",
+            "7.62.0",
+            "7.61.1",
+            "7.61.0",
+            "7.60.0",
+            "7.59.0",
+            "7.58.0",
+            "7.57.0",
+            "7.56.1",
+            "7.56.0",
+            "7.55.1",
+            "7.55.0",
+            "7.54.1",
+            "7.54.0",
+            "7.53.1",
+            "7.53.0",
+            "7.52.1",
+            "7.52.0",
+            "7.51.0",
+            "7.50.3",
+            "7.50.2",
+            "7.50.1",
+            "7.50.0",
+            "7.49.1",
+            "7.49.0",
+            "7.48.0",
+            "7.47.1",
+            "7.47.0",
+            "7.46.0",
+            "7.45.0"
+          ]
+        }
+      ],
+      "credits": [
+        {
+          "name": "Stanislav Fort (Aisle Research)",
+          "type": "FINDER"
+        },
+        {
+          "name": "Daniel Stenberg",
+          "type": "REMEDIATION_DEVELOPER"
+        }
+      ],
+      "details": "When `CURLOPT_PINNEDPUBLICKEY` is configured alongside options that disable\nstandard peer verification (`CURLOPT_SSL_VERIFYPEER = 0` and\n`CURLOPT_SSL_VERIFYHOST = 0`), libcurl fails to enforce public key pinning on\nconnections established without a presented server certificate. Bypassing the\npinning check under these disabled-verification conditions allows\nunauthenticated connections to succeed when they should be rejected."
+    }
+  },
+  "CVE-2026-80255": {
+    "source": "https://curl.se/docs/CVE-2026-80255.json",
+    "document": {
+      "schema_version": "1.5.0",
+      "id": "CURL-CVE-2026-80255",
+      "aliases": [
+        "CVE-2026-80255"
+      ],
+      "summary": "secure cookie attribute bypass with tab",
+      "modified": "2026-10-24T23:17:46.00Z",
+      "database_specific": {
+        "package": "curl",
+        "affects": "both",
+        "URL": "https://curl.se/docs/CVE-2026-80255.json",
+        "www": "https://curl.se/docs/CVE-2026-80255.html",
+        "issue": "https://hackerone.com/reports/3972395",
+        "CWE": {
+          "id": "CWE-201",
+          "desc": "Information Exposure Through Sent Data"
+        },
+        "last_affected": "8.21.0",
+        "severity": "Low"
+      },
+      "published": "2026-09-02T08:00:00.00Z",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "8.13.0"
+                },
+                {
+                  "fixed": "8.14.2"
+                },
+                {
+                  "introduced": "8.15.0"
+                },
+                {
+                  "fixed": "8.16.1"
+                },
+                {
+                  "introduced": "8.17.0"
+                },
+                {
+                  "fixed": "8.20.1"
+                },
+                {
+                  "introduced": "8.21.0"
+                },
+                {
+                  "fixed": "8.22.0"
+                }
+              ]
+            },
+            {
+              "type": "GIT",
+              "repo": "https://github.com/curl/curl.git",
+              "events": [
+                {
+                  "introduced": "1aea05a6c2699e80c75936d58569851555acd603"
+                },
+                {
+                  "fixed": "4f6aa41a0145e930e766775dbe860883d350aa0a"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "8.21.0",
+            "8.20.0",
+            "8.19.0",
+            "8.18.0",
+            "8.17.0",
+            "8.16.0",
+            "8.15.0",
+            "8.14.1",
+            "8.14.0",
+            "8.13.0"
+          ]
+        }
+      ],
+      "credits": [
+        {
+          "name": "Stanislav Fort (Aisle Research)",
+          "type": "FINDER"
+        },
+        {
+          "name": "Daniel Stenberg",
+          "type": "REMEDIATION_DEVELOPER"
+        }
+      ],
+      "details": "A `Set-Cookie:` header using tab (horizontal tab, ASCII code 9) instead of\nspace (ascii code 32) immediately before the `Secure` attribute causes curl to\nstore the cookie without its Secure flag. The cookie might then wrongfully be\nsent over plaintext HTTP on subsequent requests to the same host."
+    }
+  },
+  "CVE-2026-82209": {
+    "source": "https://curl.se/docs/CVE-2026-82209.json",
+    "document": {
+      "schema_version": "1.5.0",
+      "id": "CURL-CVE-2026-82209",
+      "aliases": [
+        "CVE-2026-82209"
+      ],
+      "summary": "domain-scoped PSL domain cookie",
+      "modified": "2026-10-24T23:17:46.00Z",
+      "database_specific": {
+        "package": "curl",
+        "affects": "both",
+        "URL": "https://curl.se/docs/CVE-2026-82209.json",
+        "www": "https://curl.se/docs/CVE-2026-82209.html",
+        "issue": "https://hackerone.com/reports/3972385",
+        "CWE": {
+          "id": "CWE-201",
+          "desc": "Information Exposure Through Sent Data"
+        },
+        "last_affected": "8.21.0",
+        "severity": "Low"
+      },
+      "published": "2026-09-02T08:00:00.00Z",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "7.46.0"
+                },
+                {
+                  "fixed": "8.14.2"
+                },
+                {
+                  "introduced": "8.15.0"
+                },
+                {
+                  "fixed": "8.16.1"
+                },
+                {
+                  "introduced": "8.17.0"
+                },
+                {
+                  "fixed": "8.20.1"
+                },
+                {
+                  "introduced": "8.21.0"
+                },
+                {
+                  "fixed": "8.22.0"
+                }
+              ]
+            },
+            {
+              "type": "GIT",
+              "repo": "https://github.com/curl/curl.git",
+              "events": [
+                {
+                  "introduced": "e77b5b7453c1e8ccd7ec0816890d98e2f392e465"
+                },
+                {
+                  "fixed": "95c1e8915dce64606bd753fd47fc0bd236e31cd6"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "8.21.0",
+            "8.20.0",
+            "8.19.0",
+            "8.18.0",
+            "8.17.0",
+            "8.16.0",
+            "8.15.0",
+            "8.14.1",
+            "8.14.0",
+            "8.13.0",
+            "8.12.1",
+            "8.12.0",
+            "8.11.1",
+            "8.11.0",
+            "8.10.1",
+            "8.10.0",
+            "8.9.1",
+            "8.9.0",
+            "8.8.0",
+            "8.7.1",
+            "8.7.0",
+            "8.6.0",
+            "8.5.0",
+            "8.4.0",
+            "8.3.0",
+            "8.2.1",
+            "8.2.0",
+            "8.1.2",
+            "8.1.1",
+            "8.1.0",
+            "8.0.1",
+            "8.0.0",
+            "7.88.1",
+            "7.88.0",
+            "7.87.0",
+            "7.86.0",
+            "7.85.0",
+            "7.84.0",
+            "7.83.1",
+            "7.83.0",
+            "7.82.0",
+            "7.81.0",
+            "7.80.0",
+            "7.79.1",
+            "7.79.0",
+            "7.78.0",
+            "7.77.0",
+            "7.76.1",
+            "7.76.0",
+            "7.75.0",
+            "7.74.0",
+            "7.73.0",
+            "7.72.0",
+            "7.71.1",
+            "7.71.0",
+            "7.70.0",
+            "7.69.1",
+            "7.69.0",
+            "7.68.0",
+            "7.67.0",
+            "7.66.0",
+            "7.65.3",
+            "7.65.2",
+            "7.65.1",
+            "7.65.0",
+            "7.64.1",
+            "7.64.0",
+            "7.63.0",
+            "7.62.0",
+            "7.61.1",
+            "7.61.0",
+            "7.60.0",
+            "7.59.0",
+            "7.58.0",
+            "7.57.0",
+            "7.56.1",
+            "7.56.0",
+            "7.55.1",
+            "7.55.0",
+            "7.54.1",
+            "7.54.0",
+            "7.53.1",
+            "7.53.0",
+            "7.52.1",
+            "7.52.0",
+            "7.51.0",
+            "7.50.3",
+            "7.50.2",
+            "7.50.1",
+            "7.50.0",
+            "7.49.1",
+            "7.49.0",
+            "7.48.0",
+            "7.47.1",
+            "7.47.0",
+            "7.46.0"
+          ]
+        }
+      ],
+      "credits": [
+        {
+          "name": "Stanislav Fort (Aisle Research)",
+          "type": "FINDER"
+        },
+        {
+          "name": "Daniel Stenberg",
+          "type": "REMEDIATION_DEVELOPER"
+        }
+      ],
+      "details": "When libpsl support is enabled, libcurl fails to enforce the Public Suffix\nList boundary check when processing a `Set-Cookie` header where the `Domain`\nattribute explicitly matches an origin host that is itself a public suffix\n(e.g., `Domain=co.uk` set by `co.uk`).\n\nInstead of coercing it into a strict host-only cookie, libcurl saves the\ncookie with wildcard domain scope (`.co.uk`). Consequently, the cookie is\ninappropriately included in subsequent outbound requests or HTTP redirects to\narbitrary sibling subdomains under the same public suffix (e.g.,\n`attacker.co.uk`)."
+    }
+  },
+  "CVE-2026-86409": {
+    "source": "https://curl.se/docs/CVE-2026-86409.json",
+    "document": {
+      "schema_version": "1.5.0",
+      "id": "CURL-CVE-2026-86409",
+      "aliases": [
+        "CVE-2026-86409"
+      ],
+      "summary": "stale SigV4 headers sent unintended",
+      "modified": "2026-10-24T23:17:46.00Z",
+      "database_specific": {
+        "package": "curl",
+        "affects": "lib",
+        "URL": "https://curl.se/docs/CVE-2026-86409.json",
+        "www": "https://curl.se/docs/CVE-2026-86409.html",
+        "issue": "https://hackerone.com/reports/3973135",
+        "CWE": {
+          "id": "CWE-201",
+          "desc": "Information Exposure Through Sent Data"
+        },
+        "last_affected": "8.21.0",
+        "severity": "Low"
+      },
+      "published": "2026-10-14T08:00:00.00Z",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "7.75.0"
+                },
+                {
+                  "fixed": "8.14.3"
+                },
+                {
+                  "introduced": "8.15.0"
+                },
+                {
+                  "fixed": "8.16.2"
+                },
+                {
+                  "introduced": "8.17.0"
+                },
+                {
+                  "fixed": "8.20.2"
+                },
+                {
+                  "introduced": "8.21.0"
+                },
+                {
+                  "fixed": "8.22.0"
+                }
+              ]
+            },
+            {
+              "type": "GIT",
+              "repo": "https://github.com/curl/curl.git",
+              "events": [
+                {
+                  "introduced": "08e8455dddc5e48e58a12ade3815c01ae3da3b64"
+                },
+                {
+                  "fixed": "c3c70440e8d9938c0bb732595751e8aebc614f24"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "8.21.0",
+            "8.20.0",
+            "8.19.0",
+            "8.18.0",
+            "8.17.0",
+            "8.16.0",
+            "8.15.0",
+            "8.14.1",
+            "8.14.0",
+            "8.13.0",
+            "8.12.1",
+            "8.12.0",
+            "8.11.1",
+            "8.11.0",
+            "8.10.1",
+            "8.10.0",
+            "8.9.1",
+            "8.9.0",
+            "8.8.0",
+            "8.7.1",
+            "8.7.0",
+            "8.6.0",
+            "8.5.0",
+            "8.4.0",
+            "8.3.0",
+            "8.2.1",
+            "8.2.0",
+            "8.1.2",
+            "8.1.1",
+            "8.1.0",
+            "8.0.1",
+            "8.0.0",
+            "7.88.1",
+            "7.88.0",
+            "7.87.0",
+            "7.86.0",
+            "7.85.0",
+            "7.84.0",
+            "7.83.1",
+            "7.83.0",
+            "7.82.0",
+            "7.81.0",
+            "7.80.0",
+            "7.79.1",
+            "7.79.0",
+            "7.78.0",
+            "7.77.0",
+            "7.76.1",
+            "7.76.0",
+            "7.75.0"
+          ]
+        }
+      ],
+      "credits": [
+        {
+          "name": "Stanislav Fort (Aisle Research)",
+          "type": "FINDER"
+        },
+        {
+          "name": "Viktor Szakats",
+          "type": "REMEDIATION_DEVELOPER"
+        }
+      ],
+      "details": "Setting `CURLOPT_AWS_SIGV4` to NULL does not disable SigV4 authentication,\ncontrary to expectations and documentation. A subsequent transfer on the same\nhandle still sends an `Authorization: AWS4-HMAC-SHA256` header to whatever URL\nis set next, leaking state information."
+    }
+  },
+  "CVE-2026-86410": {
+    "source": "https://curl.se/docs/CVE-2026-86410.json",
+    "document": {
+      "schema_version": "1.5.0",
+      "id": "CURL-CVE-2026-86410",
+      "aliases": [
+        "CVE-2026-86410"
+      ],
+      "summary": "redirect to SFTP or SCP bypasses host verification",
+      "modified": "2026-11-10T09:44:16.00Z",
+      "database_specific": {
+        "package": "curl",
+        "affects": "tool",
+        "URL": "https://curl.se/docs/CVE-2026-86410.json",
+        "www": "https://curl.se/docs/CVE-2026-86410.html",
+        "issue": "https://hackerone.com/reports/3973176",
+        "CWE": {
+          "id": "CWE-297",
+          "desc": "Improper Validation of Certificate with Host Mismatch"
+        },
+        "last_affected": "8.22.0",
+        "severity": "Low"
+      },
+      "published": "2026-10-14T08:00:00.00Z",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "7.81.0"
+                },
+                {
+                  "fixed": "8.14.3"
+                },
+                {
+                  "introduced": "8.15.0"
+                },
+                {
+                  "fixed": "8.16.2"
+                },
+                {
+                  "introduced": "8.17.0"
+                },
+                {
+                  "fixed": "8.20.2"
+                },
+                {
+                  "introduced": "8.21.0"
+                },
+                {
+                  "fixed": "8.23.0"
+                }
+              ]
+            },
+            {
+              "type": "GIT",
+              "repo": "https://github.com/curl/curl.git",
+              "events": [
+                {
+                  "introduced": "18270893abdb19f0ca170c118f8a2847dbd304be"
+                },
+                {
+                  "fixed": "6ae9befb2fb6bdfdb5fc11fdf76bbe519fe1f52c"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "8.22.0",
+            "8.21.0",
+            "8.20.0",
+            "8.19.0",
+            "8.18.0",
+            "8.17.0",
+            "8.16.0",
+            "8.15.0",
+            "8.14.1",
+            "8.14.0",
+            "8.13.0",
+            "8.12.1",
+            "8.12.0",
+            "8.11.1",
+            "8.11.0",
+            "8.10.1",
+            "8.10.0",
+            "8.9.1",
+            "8.9.0",
+            "8.8.0",
+            "8.7.1",
+            "8.7.0",
+            "8.6.0",
+            "8.5.0",
+            "8.4.0",
+            "8.3.0",
+            "8.2.1",
+            "8.2.0",
+            "8.1.2",
+            "8.1.1",
+            "8.1.0",
+            "8.0.1",
+            "8.0.0",
+            "7.88.1",
+            "7.88.0",
+            "7.87.0",
+            "7.86.0",
+            "7.85.0",
+            "7.84.0",
+            "7.83.1",
+            "7.83.0",
+            "7.82.0",
+            "7.81.0"
+          ]
+        }
+      ],
+      "credits": [
+        {
+          "name": "Stanislav Fort (Aisle Research)",
+          "type": "FINDER"
+        },
+        {
+          "name": "Daniel Stenberg",
+          "type": "REMEDIATION_DEVELOPER"
+        }
+      ],
+      "details": "A flaw in the curl command line tool's logic makes it only set SSH host\nverification options when interacting directly using SFTP or SCP, and not as a\nresult of following a redirect."
+    }
+  },
+  "CVE-2026-86414": {
+    "source": "https://curl.se/docs/CVE-2026-86414.json",
+    "document": {
+      "schema_version": "1.5.0",
+      "id": "CURL-CVE-2026-86414",
+      "aliases": [
+        "CVE-2026-86414"
+      ],
+      "summary": "leaking host credentials to HTTP proxy",
+      "modified": "2026-10-24T23:17:46.00Z",
+      "database_specific": {
+        "package": "curl",
+        "affects": "both",
+        "URL": "https://curl.se/docs/CVE-2026-86414.json",
+        "www": "https://curl.se/docs/CVE-2026-86414.html",
+        "issue": "https://hackerone.com/reports/3993566",
+        "CWE": {
+          "id": "CWE-201",
+          "desc": "Information Exposure Through Sent Data"
+        },
+        "last_affected": "8.22.0",
+        "severity": "Low"
+      },
+      "published": "2026-10-14T08:00:00.00Z",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "7.10.8"
+                },
+                {
+                  "fixed": "8.14.3"
+                },
+                {
+                  "introduced": "8.15.0"
+                },
+                {
+                  "fixed": "8.16.2"
+                },
+                {
+                  "introduced": "8.17.0"
+                },
+                {
+                  "fixed": "8.20.2"
+                },
+                {
+                  "introduced": "8.21.0"
+                },
+                {
+                  "fixed": "8.23.0"
+                }
+              ]
+            },
+            {
+              "type": "GIT",
+              "repo": "https://github.com/curl/curl.git",
+              "events": [
+                {
+                  "introduced": "52ceab5e41a01b4d1227876d51a3680a3ce5a841"
+                },
+                {
+                  "fixed": "2956af6c7451029fb12c12f8166dff211f930d52"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "8.22.0",
+            "8.21.0",
+            "8.20.0",
+            "8.19.0",
+            "8.18.0",
+            "8.17.0",
+            "8.16.0",
+            "8.15.0",
+            "8.14.1",
+            "8.14.0",
+            "8.13.0",
+            "8.12.1",
+            "8.12.0",
+            "8.11.1",
+            "8.11.0",
+            "8.10.1",
+            "8.10.0",
+            "8.9.1",
+            "8.9.0",
+            "8.8.0",
+            "8.7.1",
+            "8.7.0",
+            "8.6.0",
+            "8.5.0",
+            "8.4.0",
+            "8.3.0",
+            "8.2.1",
+            "8.2.0",
+            "8.1.2",
+            "8.1.1",
+            "8.1.0",
+            "8.0.1",
+            "8.0.0",
+            "7.88.1",
+            "7.88.0",
+            "7.87.0",
+            "7.86.0",
+            "7.85.0",
+            "7.84.0",
+            "7.83.1",
+            "7.83.0",
+            "7.82.0",
+            "7.81.0",
+            "7.80.0",
+            "7.79.1",
+            "7.79.0",
+            "7.78.0",
+            "7.77.0",
+            "7.76.1",
+            "7.76.0",
+            "7.75.0",
+            "7.74.0",
+            "7.73.0",
+            "7.72.0",
+            "7.71.1",
+            "7.71.0",
+            "7.70.0",
+            "7.69.1",
+            "7.69.0",
+            "7.68.0",
+            "7.67.0",
+            "7.66.0",
+            "7.65.3",
+            "7.65.2",
+            "7.65.1",
+            "7.65.0",
+            "7.64.1",
+            "7.64.0",
+            "7.63.0",
+            "7.62.0",
+            "7.61.1",
+            "7.61.0",
+            "7.60.0",
+            "7.59.0",
+            "7.58.0",
+            "7.57.0",
+            "7.56.1",
+            "7.56.0",
+            "7.55.1",
+            "7.55.0",
+            "7.54.1",
+            "7.54.0",
+            "7.53.1",
+            "7.53.0",
+            "7.52.1",
+            "7.52.0",
+            "7.51.0",
+            "7.50.3",
+            "7.50.2",
+            "7.50.1",
+            "7.50.0",
+            "7.49.1",
+            "7.49.0",
+            "7.48.0",
+            "7.47.1",
+            "7.47.0",
+            "7.46.0",
+            "7.45.0",
+            "7.44.0",
+            "7.43.0",
+            "7.42.1",
+            "7.42.0",
+            "7.41.0",
+            "7.40.0",
+            "7.39.0",
+            "7.38.0",
+            "7.37.1",
+            "7.37.0",
+            "7.36.0",
+            "7.35.0",
+            "7.34.0",
+            "7.33.0",
+            "7.32.0",
+            "7.31.0",
+            "7.30.0",
+            "7.29.0",
+            "7.28.1",
+            "7.28.0",
+            "7.27.0",
+            "7.26.0",
+            "7.25.0",
+            "7.24.0",
+            "7.23.1",
+            "7.23.0",
+            "7.22.0",
+            "7.21.7",
+            "7.21.6",
+            "7.21.5",
+            "7.21.4",
+            "7.21.3",
+            "7.21.2",
+            "7.21.1",
+            "7.21.0",
+            "7.20.1",
+            "7.20.0",
+            "7.19.7",
+            "7.19.6",
+            "7.19.5",
+            "7.19.4",
+            "7.19.3",
+            "7.19.2",
+            "7.19.1",
+            "7.19.0",
+            "7.18.2",
+            "7.18.1",
+            "7.18.0",
+            "7.17.1",
+            "7.17.0",
+            "7.16.4",
+            "7.16.3",
+            "7.16.2",
+            "7.16.1",
+            "7.16.0",
+            "7.15.5",
+            "7.15.4",
+            "7.15.3",
+            "7.15.2",
+            "7.15.1",
+            "7.15.0",
+            "7.14.1",
+            "7.14.0",
+            "7.13.2",
+            "7.13.1",
+            "7.13.0",
+            "7.12.3",
+            "7.12.2",
+            "7.12.1",
+            "7.12.0",
+            "7.11.2",
+            "7.11.1",
+            "7.11.0",
+            "7.10.8"
+          ]
+        }
+      ],
+      "credits": [
+        {
+          "name": "Stanislav Fort (Aisle Research)",
+          "type": "FINDER"
+        },
+        {
+          "name": "Stefan Eissing",
+          "type": "REMEDIATION_DEVELOPER"
+        }
+      ],
+      "details": "An HTTP proxy can trick libcurl into sending the origin's credentials (Basic\npassword, or a Negotiate/Kerberos ticket) to the proxy itself, by answering\nthe `CONNECT` tunnel request with 401 `WWW-Authenticate:` instead of the\nexpected 407 `Proxy-Authenticate:`."
+    }
+  },
+  "CVE-2026-87862": {
+    "source": "https://curl.se/docs/CVE-2026-87862.json",
+    "document": {
+      "schema_version": "1.5.0",
+      "id": "CURL-CVE-2026-87862",
+      "aliases": [
+        "CVE-2026-87862"
+      ],
+      "summary": "HSTS cache import drops longer-lived child",
+      "modified": "2026-10-24T23:17:46.00Z",
+      "database_specific": {
+        "package": "curl",
+        "affects": "both",
+        "URL": "https://curl.se/docs/CVE-2026-87862.json",
+        "www": "https://curl.se/docs/CVE-2026-87862.html",
+        "issue": "https://hackerone.com/reports/3972357",
+        "CWE": {
+          "id": "CWE-201",
+          "desc": "Information Exposure Through Sent Data"
+        },
+        "last_affected": "8.22.0",
+        "severity": "Low"
+      },
+      "published": "2026-10-14T08:00:00.00Z",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "8.11.0"
+                },
+                {
+                  "fixed": "8.14.3"
+                },
+                {
+                  "introduced": "8.15.0"
+                },
+                {
+                  "fixed": "8.16.2"
+                },
+                {
+                  "introduced": "8.17.0"
+                },
+                {
+                  "fixed": "8.20.2"
+                },
+                {
+                  "introduced": "8.21.0"
+                },
+                {
+                  "fixed": "8.23.0"
+                }
+              ]
+            },
+            {
+              "type": "GIT",
+              "repo": "https://github.com/curl/curl.git",
+              "events": [
+                {
+                  "introduced": "a94973805df96269bf3f3bf0a20ccb9887313316"
+                },
+                {
+                  "fixed": "a1614c3bcf1593eb524b37792124357d97a5429c"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "8.22.0",
+            "8.21.0",
+            "8.20.0",
+            "8.19.0",
+            "8.18.0",
+            "8.17.0",
+            "8.16.0",
+            "8.15.0",
+            "8.14.1",
+            "8.14.0",
+            "8.13.0",
+            "8.12.1",
+            "8.12.0",
+            "8.11.1",
+            "8.11.0"
+          ]
+        }
+      ],
+      "credits": [
+        {
+          "name": "Stanislav Fort (Aisle Research)",
+          "type": "FINDER"
+        },
+        {
+          "name": "Daniel Stenberg",
+          "type": "REMEDIATION_DEVELOPER"
+        }
+      ],
+      "details": "Importing a `includeSubDomains` parent HSTS entry before a longer-lived child\nentry, silently drops the child. Consequently, when the parent expires, the\nchild's valid HSTS policy is lost, causing curl to issue unencrypted HTTP\nrequests rather than upgrading to HTTPS."
+    }
+  },
+  "CVE-2026-87863": {
+    "source": "https://curl.se/docs/CVE-2026-87863.json",
+    "document": {
+      "schema_version": "1.5.0",
+      "id": "CURL-CVE-2026-87863",
+      "aliases": [
+        "CVE-2026-87863"
+      ],
+      "summary": "HSTS response erases persisted entries",
+      "modified": "2026-10-24T23:17:46.00Z",
+      "database_specific": {
+        "package": "curl",
+        "affects": "both",
+        "URL": "https://curl.se/docs/CVE-2026-87863.json",
+        "www": "https://curl.se/docs/CVE-2026-87863.html",
+        "issue": "https://hackerone.com/reports/3972373",
+        "CWE": {
+          "id": "CWE-201",
+          "desc": "Information Exposure Through Sent Data"
+        },
+        "last_affected": "8.22.0",
+        "severity": "Low"
+      },
+      "published": "2026-10-14T08:00:00.00Z",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "8.2.0"
+                },
+                {
+                  "fixed": "8.14.3"
+                },
+                {
+                  "introduced": "8.15.0"
+                },
+                {
+                  "fixed": "8.16.2"
+                },
+                {
+                  "introduced": "8.17.0"
+                },
+                {
+                  "fixed": "8.20.2"
+                },
+                {
+                  "introduced": "8.21.0"
+                },
+                {
+                  "fixed": "8.23.0"
+                }
+              ]
+            },
+            {
+              "type": "GIT",
+              "repo": "https://github.com/curl/curl.git",
+              "events": [
+                {
+                  "introduced": "0c667188e0c6cda615a036b8a2b4125f2c404dde"
+                },
+                {
+                  "fixed": "08d50a791b3197a3d0a4fc2f778e243f5501c67e"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "8.22.0",
+            "8.21.0",
+            "8.20.0",
+            "8.19.0",
+            "8.18.0",
+            "8.17.0",
+            "8.16.0",
+            "8.15.0",
+            "8.14.1",
+            "8.14.0",
+            "8.13.0",
+            "8.12.1",
+            "8.12.0",
+            "8.11.1",
+            "8.11.0",
+            "8.10.1",
+            "8.10.0",
+            "8.9.1",
+            "8.9.0",
+            "8.8.0",
+            "8.7.1",
+            "8.7.0",
+            "8.6.0",
+            "8.5.0",
+            "8.4.0",
+            "8.3.0",
+            "8.2.1",
+            "8.2.0"
+          ]
+        }
+      ],
+      "credits": [
+        {
+          "name": "Stanislav Fort (Aisle Research)",
+          "type": "FINDER"
+        },
+        {
+          "name": "Daniel Stenberg",
+          "type": "REMEDIATION_DEVELOPER"
+        }
+      ],
+      "details": "An authenticated HTTPS origin can supply an HSTS `max-age` value that the\nparser accepts, but time serialization later fails to process. On 64-bit\nsystems, extreme max-age values compute an absolute expiry within standard\ntime integer limits that exceeds calendar time structure bounds. During cache\nsaves, the original HSTS file is truncated before writing a temporary\nreplacement; when serialization fails, the temporary file is deleted, leaving\nan empty or partial cache. Because the save error is silently ignored during\ncleanup, curl exits successfully despite the data loss."
+    }
+  },
+  "CVE-2026-87864": {
+    "source": "https://curl.se/docs/CVE-2026-87864.json",
+    "document": {
+      "schema_version": "1.5.0",
+      "id": "CURL-CVE-2026-87864",
+      "aliases": [
+        "CVE-2026-87864"
+      ],
+      "summary": "IMAP APPEND plus CRLF conversion command injection",
+      "modified": "2026-10-24T23:17:46.00Z",
+      "database_specific": {
+        "package": "curl",
+        "affects": "both",
+        "URL": "https://curl.se/docs/CVE-2026-87864.json",
+        "www": "https://curl.se/docs/CVE-2026-87864.html",
+        "issue": "https://hackerone.com/reports/3972403",
+        "CWE": {
+          "id": "CWE-130",
+          "desc": "Improper Handling of Length Parameter Inconsistency"
+        },
+        "last_affected": "8.21.0",
+        "severity": "Low"
+      },
+      "published": "2026-10-14T08:00:00.00Z",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "7.30.0"
+                },
+                {
+                  "fixed": "8.14.3"
+                },
+                {
+                  "introduced": "8.15.0"
+                },
+                {
+                  "fixed": "8.16.2"
+                },
+                {
+                  "introduced": "8.17.0"
+                },
+                {
+                  "fixed": "8.20.2"
+                },
+                {
+                  "introduced": "8.21.0"
+                },
+                {
+                  "fixed": "8.22.0"
+                }
+              ]
+            },
+            {
+              "type": "GIT",
+              "repo": "https://github.com/curl/curl.git",
+              "events": [
+                {
+                  "introduced": "f8c8c76d39ac2fa825481ba42ab2247cd122f963"
+                },
+                {
+                  "fixed": "3b547de301342b347fb3c6ea6ae7979070793a66"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "8.21.0",
+            "8.20.0",
+            "8.19.0",
+            "8.18.0",
+            "8.17.0",
+            "8.16.0",
+            "8.15.0",
+            "8.14.1",
+            "8.14.0",
+            "8.13.0",
+            "8.12.1",
+            "8.12.0",
+            "8.11.1",
+            "8.11.0",
+            "8.10.1",
+            "8.10.0",
+            "8.9.1",
+            "8.9.0",
+            "8.8.0",
+            "8.7.1",
+            "8.7.0",
+            "8.6.0",
+            "8.5.0",
+            "8.4.0",
+            "8.3.0",
+            "8.2.1",
+            "8.2.0",
+            "8.1.2",
+            "8.1.1",
+            "8.1.0",
+            "8.0.1",
+            "8.0.0",
+            "7.88.1",
+            "7.88.0",
+            "7.87.0",
+            "7.86.0",
+            "7.85.0",
+            "7.84.0",
+            "7.83.1",
+            "7.83.0",
+            "7.82.0",
+            "7.81.0",
+            "7.80.0",
+            "7.79.1",
+            "7.79.0",
+            "7.78.0",
+            "7.77.0",
+            "7.76.1",
+            "7.76.0",
+            "7.75.0",
+            "7.74.0",
+            "7.73.0",
+            "7.72.0",
+            "7.71.1",
+            "7.71.0",
+            "7.70.0",
+            "7.69.1",
+            "7.69.0",
+            "7.68.0",
+            "7.67.0",
+            "7.66.0",
+            "7.65.3",
+            "7.65.2",
+            "7.65.1",
+            "7.65.0",
+            "7.64.1",
+            "7.64.0",
+            "7.63.0",
+            "7.62.0",
+            "7.61.1",
+            "7.61.0",
+            "7.60.0",
+            "7.59.0",
+            "7.58.0",
+            "7.57.0",
+            "7.56.1",
+            "7.56.0",
+            "7.55.1",
+            "7.55.0",
+            "7.54.1",
+            "7.54.0",
+            "7.53.1",
+            "7.53.0",
+            "7.52.1",
+            "7.52.0",
+            "7.51.0",
+            "7.50.3",
+            "7.50.2",
+            "7.50.1",
+            "7.50.0",
+            "7.49.1",
+            "7.49.0",
+            "7.48.0",
+            "7.47.1",
+            "7.47.0",
+            "7.46.0",
+            "7.45.0",
+            "7.44.0",
+            "7.43.0",
+            "7.42.1",
+            "7.42.0",
+            "7.41.0",
+            "7.40.0",
+            "7.39.0",
+            "7.38.0",
+            "7.37.1",
+            "7.37.0",
+            "7.36.0",
+            "7.35.0",
+            "7.34.0",
+            "7.33.0",
+            "7.32.0",
+            "7.31.0",
+            "7.30.0"
+          ]
+        }
+      ],
+      "credits": [
+        {
+          "name": "Stanislav Fort (Aisle Research)",
+          "type": "FINDER"
+        },
+        {
+          "name": "Stefan Eissing",
+          "type": "REMEDIATION_DEVELOPER"
+        }
+      ],
+      "details": "Enabling `CURLOPT_CRLF` causes curl to advertise the raw input byte count in\nthe `IMAP APPEND {N}` literal while transmitting line-ending expanded data.\nThe server reads only $N$ bytes for the payload, causing the remaining\noverflow bytes to be interpreted and executed as pipelined IMAP commands\nwithin the authenticated session."
+    }
+  },
+  "CVE-2026-87865": {
+    "source": "https://curl.se/docs/CVE-2026-87865.json",
+    "document": {
+      "schema_version": "1.5.0",
+      "id": "CURL-CVE-2026-87865",
+      "aliases": [
+        "CVE-2026-87865"
+      ],
+      "summary": "knownhost callback mismatches key as missing",
+      "modified": "2026-10-24T23:17:46.00Z",
+      "database_specific": {
+        "package": "curl",
+        "affects": "lib",
+        "URL": "https://curl.se/docs/CVE-2026-87865.json",
+        "www": "https://curl.se/docs/CVE-2026-87865.html",
+        "issue": "https://hackerone.com/reports/3975408",
+        "CWE": {
+          "id": "CWE-295",
+          "desc": "Improper Certificate Validation"
+        },
+        "last_affected": "8.22.0",
+        "severity": "Low"
+      },
+      "published": "2026-10-14T08:00:00.00Z",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "7.69.1"
+                },
+                {
+                  "fixed": "8.14.3"
+                },
+                {
+                  "introduced": "8.15.0"
+                },
+                {
+                  "fixed": "8.16.2"
+                },
+                {
+                  "introduced": "8.17.0"
+                },
+                {
+                  "fixed": "8.20.2"
+                },
+                {
+                  "introduced": "8.21.0"
+                },
+                {
+                  "fixed": "8.23.0"
+                }
+              ]
+            },
+            {
+              "type": "GIT",
+              "repo": "https://github.com/curl/curl.git",
+              "events": [
+                {
+                  "introduced": "e96fe70cabcb3a5a009821dbb453dc0160ddc3f5"
+                },
+                {
+                  "fixed": "323c184b6bdf5b1988a10c0a61560666e1588149"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "8.22.0",
+            "8.21.0",
+            "8.20.0",
+            "8.19.0",
+            "8.18.0",
+            "8.17.0",
+            "8.16.0",
+            "8.15.0",
+            "8.14.1",
+            "8.14.0",
+            "8.13.0",
+            "8.12.1",
+            "8.12.0",
+            "8.11.1",
+            "8.11.0",
+            "8.10.1",
+            "8.10.0",
+            "8.9.1",
+            "8.9.0",
+            "8.8.0",
+            "8.7.1",
+            "8.7.0",
+            "8.6.0",
+            "8.5.0",
+            "8.4.0",
+            "8.3.0",
+            "8.2.1",
+            "8.2.0",
+            "8.1.2",
+            "8.1.1",
+            "8.1.0",
+            "8.0.1",
+            "8.0.0",
+            "7.88.1",
+            "7.88.0",
+            "7.87.0",
+            "7.86.0",
+            "7.85.0",
+            "7.84.0",
+            "7.83.1",
+            "7.83.0",
+            "7.82.0",
+            "7.81.0",
+            "7.80.0",
+            "7.79.1",
+            "7.79.0",
+            "7.78.0",
+            "7.77.0",
+            "7.76.1",
+            "7.76.0",
+            "7.75.0",
+            "7.74.0",
+            "7.73.0",
+            "7.72.0",
+            "7.71.1",
+            "7.71.0",
+            "7.70.0",
+            "7.69.1"
+          ]
+        }
+      ],
+      "credits": [
+        {
+          "name": "Bobbeh Rhino",
+          "type": "FINDER"
+        },
+        {
+          "name": "Bobbeh Rhino",
+          "type": "REMEDIATION_DEVELOPER"
+        }
+      ],
+      "details": "When libcurl uses libssh2 with a hashed `known_hosts` file, an unrelated\ninitial entry can cause host key validation to report a key *mismatch* as a\n*missing* key to the `CURLOPT_SSH_KEYFUNCTION` callback."
+    }
+  },
+  "CVE-2026-8926": {
+    "source": "https://curl.se/docs/CVE-2026-8926.json",
+    "document": {
+      "schema_version": "1.5.0",
+      "id": "CURL-CVE-2026-8926",
+      "aliases": [
+        "CVE-2026-8926"
+      ],
+      "summary": "password leak with netrc and user in URL",
+      "modified": "2026-10-24T23:17:46.00Z",
+      "database_specific": {
+        "package": "curl",
+        "affects": "both",
+        "URL": "https://curl.se/docs/CVE-2026-8926.json",
+        "www": "https://curl.se/docs/CVE-2026-8926.html",
+        "issue": "https://hackerone.com/reports/3735184",
+        "CWE": {
+          "id": "CWE-522",
+          "desc": "Insufficiently Protected Credentials"
+        },
+        "last_affected": "8.20.0",
+        "severity": "Low"
+      },
+      "published": "2026-06-24T08:00:00.00Z",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "8.11.1"
+                },
+                {
+                  "fixed": "8.14.2"
+                },
+                {
+                  "introduced": "8.15.0"
+                },
+                {
+                  "fixed": "8.16.1"
+                },
+                {
+                  "introduced": "8.17.0"
+                },
+                {
+                  "fixed": "8.20.1"
+                },
+                {
+                  "introduced": "8.21.0"
+                },
+                {
+                  "fixed": "8.21.0"
+                }
+              ]
+            },
+            {
+              "type": "GIT",
+              "repo": "https://github.com/curl/curl.git",
+              "events": [
+                {
+                  "introduced": "e9b9bbac22c26cf67316fa8e6c6b9e831af31949"
+                },
+                {
+                  "fixed": "4ae1d7cc2643e4773a136395f12bc02fc6867854"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "8.20.0",
+            "8.19.0",
+            "8.18.0",
+            "8.17.0",
+            "8.16.0",
+            "8.15.0",
+            "8.14.1",
+            "8.14.0",
+            "8.13.0",
+            "8.12.1",
+            "8.12.0",
+            "8.11.1"
+          ]
+        }
+      ],
+      "credits": [
+        {
+          "name": "Joshua Rogers (Aisle Research)",
+          "type": "FINDER"
+        },
+        {
+          "name": "Stefan Eissing",
+          "type": "REMEDIATION_DEVELOPER"
+        }
+      ],
+      "details": "When asking curl to use a `.netrc` file to find credentials and at the same\ntime specifying a URL with a username (without a password), like\n`https://user@example.com/`, curl could wrongly get and use the password for\n*another* user set in the `.netrc` file for that host if such a one exists and\nthere is no match for the specified user."
+    }
+  },
+  "CVE-2026-8932": {
+    "source": "https://curl.se/docs/CVE-2026-8932.json",
+    "document": {
+      "schema_version": "1.5.0",
+      "id": "CURL-CVE-2026-8932",
+      "aliases": [
+        "CVE-2026-8932"
+      ],
+      "summary": "incomplete mTLS config matching in conn reuse",
+      "modified": "2026-10-24T23:17:46.00Z",
+      "database_specific": {
+        "package": "curl",
+        "affects": "lib",
+        "URL": "https://curl.se/docs/CVE-2026-8932.json",
+        "www": "https://curl.se/docs/CVE-2026-8932.html",
+        "issue": "https://hackerone.com/reports/3733910",
+        "CWE": {
+          "id": "CWE-305",
+          "desc": "Authentication Bypass by Primary Weakness"
+        },
+        "last_affected": "8.20.0",
+        "severity": "Low"
+      },
+      "published": "2026-06-24T08:00:00.00Z",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "7.7"
+                },
+                {
+                  "fixed": "8.14.2"
+                },
+                {
+                  "introduced": "8.15.0"
+                },
+                {
+                  "fixed": "8.16.1"
+                },
+                {
+                  "introduced": "8.17.0"
+                },
+                {
+                  "fixed": "8.20.1"
+                },
+                {
+                  "introduced": "8.21.0"
+                },
+                {
+                  "fixed": "8.21.0"
+                }
+              ]
+            },
+            {
+              "type": "GIT",
+              "repo": "https://github.com/curl/curl.git",
+              "events": [
+                {
+                  "introduced": "a1d6ad26100bc493c7b04f1301b1634b7f5aa8b4"
+                },
+                {
+                  "fixed": "7541ae569d82fb308a5e2d94916027da4fa3ba3e"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "8.20.0",
+            "8.19.0",
+            "8.18.0",
+            "8.17.0",
+            "8.16.0",
+            "8.15.0",
+            "8.14.1",
+            "8.14.0",
+            "8.13.0",
+            "8.12.1",
+            "8.12.0",
+            "8.11.1",
+            "8.11.0",
+            "8.10.1",
+            "8.10.0",
+            "8.9.1",
+            "8.9.0",
+            "8.8.0",
+            "8.7.1",
+            "8.7.0",
+            "8.6.0",
+            "8.5.0",
+            "8.4.0",
+            "8.3.0",
+            "8.2.1",
+            "8.2.0",
+            "8.1.2",
+            "8.1.1",
+            "8.1.0",
+            "8.0.1",
+            "8.0.0",
+            "7.88.1",
+            "7.88.0",
+            "7.87.0",
+            "7.86.0",
+            "7.85.0",
+            "7.84.0",
+            "7.83.1",
+            "7.83.0",
+            "7.82.0",
+            "7.81.0",
+            "7.80.0",
+            "7.79.1",
+            "7.79.0",
+            "7.78.0",
+            "7.77.0",
+            "7.76.1",
+            "7.76.0",
+            "7.75.0",
+            "7.74.0",
+            "7.73.0",
+            "7.72.0",
+            "7.71.1",
+            "7.71.0",
+            "7.70.0",
+            "7.69.1",
+            "7.69.0",
+            "7.68.0",
+            "7.67.0",
+            "7.66.0",
+            "7.65.3",
+            "7.65.2",
+            "7.65.1",
+            "7.65.0",
+            "7.64.1",
+            "7.64.0",
+            "7.63.0",
+            "7.62.0",
+            "7.61.1",
+            "7.61.0",
+            "7.60.0",
+            "7.59.0",
+            "7.58.0",
+            "7.57.0",
+            "7.56.1",
+            "7.56.0",
+            "7.55.1",
+            "7.55.0",
+            "7.54.1",
+            "7.54.0",
+            "7.53.1",
+            "7.53.0",
+            "7.52.1",
+            "7.52.0",
+            "7.51.0",
+            "7.50.3",
+            "7.50.2",
+            "7.50.1",
+            "7.50.0",
+            "7.49.1",
+            "7.49.0",
+            "7.48.0",
+            "7.47.1",
+            "7.47.0",
+            "7.46.0",
+            "7.45.0",
+            "7.44.0",
+            "7.43.0",
+            "7.42.1",
+            "7.42.0",
+            "7.41.0",
+            "7.40.0",
+            "7.39.0",
+            "7.38.0",
+            "7.37.1",
+            "7.37.0",
+            "7.36.0",
+            "7.35.0",
+            "7.34.0",
+            "7.33.0",
+            "7.32.0",
+            "7.31.0",
+            "7.30.0",
+            "7.29.0",
+            "7.28.1",
+            "7.28.0",
+            "7.27.0",
+            "7.26.0",
+            "7.25.0",
+            "7.24.0",
+            "7.23.1",
+            "7.23.0",
+            "7.22.0",
+            "7.21.7",
+            "7.21.6",
+            "7.21.5",
+            "7.21.4",
+            "7.21.3",
+            "7.21.2",
+            "7.21.1",
+            "7.21.0",
+            "7.20.1",
+            "7.20.0",
+            "7.19.7",
+            "7.19.6",
+            "7.19.5",
+            "7.19.4",
+            "7.19.3",
+            "7.19.2",
+            "7.19.1",
+            "7.19.0",
+            "7.18.2",
+            "7.18.1",
+            "7.18.0",
+            "7.17.1",
+            "7.17.0",
+            "7.16.4",
+            "7.16.3",
+            "7.16.2",
+            "7.16.1",
+            "7.16.0",
+            "7.15.5",
+            "7.15.4",
+            "7.15.3",
+            "7.15.2",
+            "7.15.1",
+            "7.15.0",
+            "7.14.1",
+            "7.14.0",
+            "7.13.2",
+            "7.13.1",
+            "7.13.0",
+            "7.12.3",
+            "7.12.2",
+            "7.12.1",
+            "7.12.0",
+            "7.11.2",
+            "7.11.1",
+            "7.11.0",
+            "7.10.8",
+            "7.10.7",
+            "7.10.6",
+            "7.10.5",
+            "7.10.4",
+            "7.10.3",
+            "7.10.2",
+            "7.10.1",
+            "7.10",
+            "7.9.8",
+            "7.9.7",
+            "7.9.6",
+            "7.9.5",
+            "7.9.4",
+            "7.9.3",
+            "7.9.2",
+            "7.9.1",
+            "7.9",
+            "7.8.1",
+            "7.8",
+            "7.7.3",
+            "7.7.2",
+            "7.7.1",
+            "7.7"
+          ]
+        }
+      ],
+      "credits": [
+        {
+          "name": "Joshua Rogers (Aisle Research)",
+          "type": "FINDER"
+        },
+        {
+          "name": "Joshua Rogers (Aisle Research)",
+          "type": "REMEDIATION_DEVELOPER"
+        }
+      ],
+      "details": "libcurl would reuse a previously created connection even when some mTLS config\nrelated option had been changed that should have prohibited reuse.\n\nlibcurl keeps previously used connections in a connection pool for subsequent\ntransfers to reuse if one of them matches the setup. However, some TLS\nsettings related to client certificates were left out from the configuration\nmatch checks, making them match too easily. In particular options related to\nthe private key."
+    }
+  },
+  "CVE-2026-9079": {
+    "source": "https://curl.se/docs/CVE-2026-9079.json",
+    "document": {
+      "schema_version": "1.5.0",
+      "id": "CURL-CVE-2026-9079",
+      "aliases": [
+        "CVE-2026-9079"
+      ],
+      "summary": "stale proxy password leak",
+      "modified": "2026-10-24T23:17:46.00Z",
+      "database_specific": {
+        "package": "curl",
+        "affects": "lib",
+        "URL": "https://curl.se/docs/CVE-2026-9079.json",
+        "www": "https://curl.se/docs/CVE-2026-9079.html",
+        "issue": "https://hackerone.com/reports/3750295",
+        "CWE": {
+          "id": "CWE-522",
+          "desc": "Insufficiently Protected Credentials"
+        },
+        "last_affected": "8.20.0",
+        "severity": "Medium"
+      },
+      "published": "2026-06-24T08:00:00.00Z",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "8.8.0"
+                },
+                {
+                  "fixed": "8.14.2"
+                },
+                {
+                  "introduced": "8.15.0"
+                },
+                {
+                  "fixed": "8.16.1"
+                },
+                {
+                  "introduced": "8.17.0"
+                },
+                {
+                  "fixed": "8.20.1"
+                },
+                {
+                  "introduced": "8.21.0"
+                },
+                {
+                  "fixed": "8.21.0"
+                }
+              ]
+            },
+            {
+              "type": "GIT",
+              "repo": "https://github.com/curl/curl.git",
+              "events": [
+                {
+                  "introduced": "d5e83eb745762f48d8fafadc5df5dd3ae8d8941e"
+                },
+                {
+                  "fixed": "88c7e16cceec816a2df45c899d49b1e85513f193"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "8.20.0",
+            "8.19.0",
+            "8.18.0",
+            "8.17.0",
+            "8.16.0",
+            "8.15.0",
+            "8.14.1",
+            "8.14.0",
+            "8.13.0",
+            "8.12.1",
+            "8.12.0",
+            "8.11.1",
+            "8.11.0",
+            "8.10.1",
+            "8.10.0",
+            "8.9.1",
+            "8.9.0",
+            "8.8.0"
+          ]
+        }
+      ],
+      "credits": [
+        {
+          "name": "Guannan Wang",
+          "type": "FINDER"
+        },
+        {
+          "name": "Zhanpeng Liu",
+          "type": "FINDER"
+        },
+        {
+          "name": "Jiashuo Liang",
+          "type": "FINDER"
+        },
+        {
+          "name": "Guancheng Li",
+          "type": "FINDER"
+        },
+        {
+          "name": "Daniel Stenberg",
+          "type": "REMEDIATION_DEVELOPER"
+        }
+      ],
+      "details": "libcurl had a flaw that when instructed to clear proxy authentication\ncredentials which made it not do so, leaving the old credentials around to get\nused for subsequent transfers that should not know nor use them."
+    }
+  },
+  "CVE-2026-9080": {
+    "source": "https://curl.se/docs/CVE-2026-9080.json",
+    "document": {
+      "schema_version": "1.5.0",
+      "id": "CURL-CVE-2026-9080",
+      "aliases": [
+        "CVE-2026-9080"
+      ],
+      "summary": "UAF after pause in socket callback",
+      "modified": "2026-10-24T23:17:46.00Z",
+      "database_specific": {
+        "package": "curl",
+        "affects": "lib",
+        "URL": "https://curl.se/docs/CVE-2026-9080.json",
+        "www": "https://curl.se/docs/CVE-2026-9080.html",
+        "issue": "https://hackerone.com/reports/3749204",
+        "CWE": {
+          "id": "CWE-416",
+          "desc": "Use After Free"
+        },
+        "last_affected": "8.20.0",
+        "severity": "Low"
+      },
+      "published": "2026-06-24T08:00:00.00Z",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "8.13.0"
+                },
+                {
+                  "fixed": "8.14.2"
+                },
+                {
+                  "introduced": "8.15.0"
+                },
+                {
+                  "fixed": "8.16.1"
+                },
+                {
+                  "introduced": "8.17.0"
+                },
+                {
+                  "fixed": "8.20.1"
+                },
+                {
+                  "introduced": "8.21.0"
+                },
+                {
+                  "fixed": "8.21.0"
+                }
+              ]
+            },
+            {
+              "type": "GIT",
+              "repo": "https://github.com/curl/curl.git",
+              "events": [
+                {
+                  "introduced": "cfc657a48dbafb4194676d4c9d841388b3a22210"
+                },
+                {
+                  "fixed": "5ab34cba42e4ee4282fe8bab43f311d51b9bf9bd"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "8.20.0",
+            "8.19.0",
+            "8.18.0",
+            "8.17.0",
+            "8.16.0",
+            "8.15.0",
+            "8.14.1",
+            "8.14.0",
+            "8.13.0"
+          ]
+        }
+      ],
+      "credits": [
+        {
+          "name": "Joshua Rogers (Aisle Research)",
+          "type": "FINDER"
+        },
+        {
+          "name": "Joshua Rogers (Aisle Research)",
+          "type": "REMEDIATION_DEVELOPER"
+        },
+        {
+          "name": "Daniel Stenberg",
+          "type": "REMEDIATION_DEVELOPER"
+        }
+      ],
+      "details": "Calling `curl_easy_pause()` within the event-based `CURLMOPT_SOCKETFUNCTION`\ncallback triggers a use-after-free vulnerability, where libcurl attempts to\nstore a flag using a dangling struct pointer immediately after that pointer's\nmemory has been freed."
+    }
+  },
+  "CVE-2026-92386": {
+    "source": "https://curl.se/docs/CVE-2026-92386.json",
+    "document": {
+      "schema_version": "1.5.0",
+      "id": "CURL-CVE-2026-92386",
+      "aliases": [
+        "CVE-2026-92386"
+      ],
+      "summary": "server-set cookie aborts cookie jar load",
+      "modified": "2026-10-24T23:17:46.00Z",
+      "database_specific": {
+        "package": "curl",
+        "affects": "both",
+        "URL": "https://curl.se/docs/CVE-2026-92386.json",
+        "www": "https://curl.se/docs/CVE-2026-92386.html",
+        "issue": "https://hackerone.com/reports/4021979",
+        "CWE": {
+          "id": "CWE-1284",
+          "desc": "Improper Validation of Specified Quantity in Input"
+        },
+        "last_affected": "8.22.0",
+        "severity": "Low"
+      },
+      "published": "2026-10-14T08:00:00.00Z",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "8.7.0"
+                },
+                {
+                  "fixed": "8.14.3"
+                },
+                {
+                  "introduced": "8.15.0"
+                },
+                {
+                  "fixed": "8.16.2"
+                },
+                {
+                  "introduced": "8.17.0"
+                },
+                {
+                  "fixed": "8.20.2"
+                },
+                {
+                  "introduced": "8.21.0"
+                },
+                {
+                  "fixed": "8.23.0"
+                }
+              ]
+            },
+            {
+              "type": "GIT",
+              "repo": "https://github.com/curl/curl.git",
+              "events": [
+                {
+                  "introduced": "142ac257b3242459b284020c59f1902b9687a954"
+                },
+                {
+                  "fixed": "445aa87e13f91c94bc742f54343a2eac924e1765"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "8.22.0",
+            "8.21.0",
+            "8.20.0",
+            "8.19.0",
+            "8.18.0",
+            "8.17.0",
+            "8.16.0",
+            "8.15.0",
+            "8.14.1",
+            "8.14.0",
+            "8.13.0",
+            "8.12.1",
+            "8.12.0",
+            "8.11.1",
+            "8.11.0",
+            "8.10.1",
+            "8.10.0",
+            "8.9.1",
+            "8.9.0",
+            "8.8.0",
+            "8.7.1",
+            "8.7.0"
+          ]
+        }
+      ],
+      "credits": [
+        {
+          "name": "Joshua Rogers (Aisle Research)",
+          "type": "FINDER"
+        },
+        {
+          "name": "Daniel Stenberg",
+          "type": "REMEDIATION_DEVELOPER"
+        }
+      ],
+      "details": "When writing a long cookie name and value to a Netscape cookie jar, a remote\nHTTP server can make `curl` write a record that exceeds its line-length\nparsing limit. Consequently, any subsequent `curl` invocation reading from\nthat same cookie jar using `--cookie` silently aborts parsing prematurely upon\nencountering the too long line, ignoring all subsequent valid cookies in the\nfile."
+    }
+  },
+  "CVE-2026-92387": {
+    "source": "https://curl.se/docs/CVE-2026-92387.json",
+    "document": {
+      "schema_version": "1.5.0",
+      "id": "CURL-CVE-2026-92387",
+      "aliases": [
+        "CVE-2026-92387"
+      ],
+      "summary": "never-ending loop via server response omission",
+      "modified": "2026-10-24T23:29:53.00Z",
+      "database_specific": {
+        "package": "curl",
+        "affects": "both",
+        "URL": "https://curl.se/docs/CVE-2026-92387.json",
+        "www": "https://curl.se/docs/CVE-2026-92387.html",
+        "issue": "https://hackerone.com/reports/4022003",
+        "CWE": {
+          "id": "CWE-835",
+          "desc": "Loop with Unreachable Exit Condition ('Infinite Loop')"
+        },
+        "last_affected": "8.22.0",
+        "severity": "Low"
+      },
+      "published": "2026-10-14T08:00:00.00Z",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "8.10.0"
+                },
+                {
+                  "fixed": "8.14.3"
+                },
+                {
+                  "introduced": "8.15.0"
+                },
+                {
+                  "fixed": "8.16.2"
+                },
+                {
+                  "introduced": "8.17.0"
+                },
+                {
+                  "fixed": "8.20.2"
+                },
+                {
+                  "introduced": "8.21.0"
+                },
+                {
+                  "fixed": "8.23.0"
+                }
+              ]
+            },
+            {
+              "type": "GIT",
+              "repo": "https://github.com/curl/curl.git",
+              "events": [
+                {
+                  "introduced": "a5598b6fcb9ec6b57a7770939a0ffb004456f333"
+                },
+                {
+                  "fixed": "753735af87f5c30cb6f60a70342f8bc4bc5fd5db"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "8.22.0",
+            "8.21.0",
+            "8.20.0",
+            "8.19.0",
+            "8.18.0",
+            "8.17.0",
+            "8.16.0",
+            "8.15.0",
+            "8.14.1",
+            "8.14.0",
+            "8.13.0",
+            "8.12.1",
+            "8.12.0",
+            "8.11.1",
+            "8.11.0",
+            "8.10.1",
+            "8.10.0"
+          ]
+        }
+      ],
+      "credits": [
+        {
+          "name": "Joshua Rogers (Aisle Research)",
+          "type": "FINDER"
+        },
+        {
+          "name": "Daniel Stenberg",
+          "type": "REMEDIATION_DEVELOPER"
+        }
+      ],
+      "details": "By permanently omitting the final control-response line, a malicious FTP,\nIMAP, POP3, or SMTP server can exploit libcurl and completely bypass its\nconfigured transfer timeout mechanism, indefinitely blocking all concurrent\ntransfers bound to the same multi-handle."
+    }
+  },
+  "CVE-2026-92388": {
+    "source": "https://curl.se/docs/CVE-2026-92388.json",
+    "document": {
+      "schema_version": "1.5.0",
+      "id": "CURL-CVE-2026-92388",
+      "aliases": [
+        "CVE-2026-92388"
+      ],
+      "summary": "FTP wildcard write callback mixup",
+      "modified": "2026-10-24T23:17:46.00Z",
+      "database_specific": {
+        "package": "curl",
+        "affects": "lib",
+        "URL": "https://curl.se/docs/CVE-2026-92388.json",
+        "www": "https://curl.se/docs/CVE-2026-92388.html",
+        "issue": "https://hackerone.com/reports/4022070",
+        "CWE": {
+          "id": "CWE-416",
+          "desc": "Use After Free"
+        },
+        "last_affected": "8.22.0",
+        "severity": "Low"
+      },
+      "published": "2026-10-14T08:00:00.00Z",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "7.21.0"
+                },
+                {
+                  "fixed": "8.14.3"
+                },
+                {
+                  "introduced": "8.15.0"
+                },
+                {
+                  "fixed": "8.16.2"
+                },
+                {
+                  "introduced": "8.17.0"
+                },
+                {
+                  "fixed": "8.20.2"
+                },
+                {
+                  "introduced": "8.21.0"
+                },
+                {
+                  "fixed": "8.23.0"
+                }
+              ]
+            },
+            {
+              "type": "GIT",
+              "repo": "https://github.com/curl/curl.git",
+              "events": [
+                {
+                  "introduced": "0825cd80a62c21725fb3615f1fdd3aa6cc5f0f34"
+                },
+                {
+                  "fixed": "ba8f8a7f27a5c5e19e4ef212b90b35a93559163e"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "8.22.0",
+            "8.21.0",
+            "8.20.0",
+            "8.19.0",
+            "8.18.0",
+            "8.17.0",
+            "8.16.0",
+            "8.15.0",
+            "8.14.1",
+            "8.14.0",
+            "8.13.0",
+            "8.12.1",
+            "8.12.0",
+            "8.11.1",
+            "8.11.0",
+            "8.10.1",
+            "8.10.0",
+            "8.9.1",
+            "8.9.0",
+            "8.8.0",
+            "8.7.1",
+            "8.7.0",
+            "8.6.0",
+            "8.5.0",
+            "8.4.0",
+            "8.3.0",
+            "8.2.1",
+            "8.2.0",
+            "8.1.2",
+            "8.1.1",
+            "8.1.0",
+            "8.0.1",
+            "8.0.0",
+            "7.88.1",
+            "7.88.0",
+            "7.87.0",
+            "7.86.0",
+            "7.85.0",
+            "7.84.0",
+            "7.83.1",
+            "7.83.0",
+            "7.82.0",
+            "7.81.0",
+            "7.80.0",
+            "7.79.1",
+            "7.79.0",
+            "7.78.0",
+            "7.77.0",
+            "7.76.1",
+            "7.76.0",
+            "7.75.0",
+            "7.74.0",
+            "7.73.0",
+            "7.72.0",
+            "7.71.1",
+            "7.71.0",
+            "7.70.0",
+            "7.69.1",
+            "7.69.0",
+            "7.68.0",
+            "7.67.0",
+            "7.66.0",
+            "7.65.3",
+            "7.65.2",
+            "7.65.1",
+            "7.65.0",
+            "7.64.1",
+            "7.64.0",
+            "7.63.0",
+            "7.62.0",
+            "7.61.1",
+            "7.61.0",
+            "7.60.0",
+            "7.59.0",
+            "7.58.0",
+            "7.57.0",
+            "7.56.1",
+            "7.56.0",
+            "7.55.1",
+            "7.55.0",
+            "7.54.1",
+            "7.54.0",
+            "7.53.1",
+            "7.53.0",
+            "7.52.1",
+            "7.52.0",
+            "7.51.0",
+            "7.50.3",
+            "7.50.2",
+            "7.50.1",
+            "7.50.0",
+            "7.49.1",
+            "7.49.0",
+            "7.48.0",
+            "7.47.1",
+            "7.47.0",
+            "7.46.0",
+            "7.45.0",
+            "7.44.0",
+            "7.43.0",
+            "7.42.1",
+            "7.42.0",
+            "7.41.0",
+            "7.40.0",
+            "7.39.0",
+            "7.38.0",
+            "7.37.1",
+            "7.37.0",
+            "7.36.0",
+            "7.35.0",
+            "7.34.0",
+            "7.33.0",
+            "7.32.0",
+            "7.31.0",
+            "7.30.0",
+            "7.29.0",
+            "7.28.1",
+            "7.28.0",
+            "7.27.0",
+            "7.26.0",
+            "7.25.0",
+            "7.24.0",
+            "7.23.1",
+            "7.23.0",
+            "7.22.0",
+            "7.21.7",
+            "7.21.6",
+            "7.21.5",
+            "7.21.4",
+            "7.21.3",
+            "7.21.2",
+            "7.21.1",
+            "7.21.0"
+          ]
+        }
+      ],
+      "credits": [
+        {
+          "name": "Joshua Rogers (Aisle Research)",
+          "type": "FINDER"
+        },
+        {
+          "name": "Daniel Stenberg",
+          "type": "REMEDIATION_DEVELOPER"
+        }
+      ],
+      "details": "When an FTP wildcard `LIST` operation fails, libcurl omits the restoration\npath meant for successful listings, leaving the write callback set to the\ninternal listing parser and the write callback data pointing directly to the\neasy handle. Subsequent reuse of this handle triggers an immediate crash, and\ncloning it via `curl_easy_duphandle()` copies this corrupted state into the\nduplicate. If the original handle is subsequently freed, executing a transfer\non the cloned handle causes a heap use-after-free read against the dangling\nhandle reference; alternatively, reusing the original or cloned handle while\nchanging only `CURLOPT_WRITEDATA` (and omitting `CURLOPT_WRITEFUNCTION`)\nresults in type confusion, forcing the internal parser to interpret incoming\nserver response bytes into memory at the application-supplied write data\npointer."
+    }
+  },
+  "CVE-2026-92389": {
+    "source": "https://curl.se/docs/CVE-2026-92389.json",
+    "document": {
+      "schema_version": "1.5.0",
+      "id": "CURL-CVE-2026-92389",
+      "aliases": [
+        "CVE-2026-92389"
+      ],
+      "summary": "TFTP direction confusion",
+      "modified": "2026-10-24T23:17:46.00Z",
+      "database_specific": {
+        "package": "curl",
+        "affects": "lib",
+        "URL": "https://curl.se/docs/CVE-2026-92389.json",
+        "www": "https://curl.se/docs/CVE-2026-92389.html",
+        "issue": "https://hackerone.com/reports/4022568",
+        "CWE": {
+          "id": "CWE-200",
+          "desc": "Exposure of Sensitive Information to an Unauthorized Actor"
+        },
+        "last_affected": "8.22.0",
+        "severity": "Low"
+      },
+      "published": "2026-10-14T08:00:00.00Z",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "7.15.0"
+                },
+                {
+                  "fixed": "8.14.3"
+                },
+                {
+                  "introduced": "8.15.0"
+                },
+                {
+                  "fixed": "8.16.2"
+                },
+                {
+                  "introduced": "8.17.0"
+                },
+                {
+                  "fixed": "8.20.2"
+                },
+                {
+                  "introduced": "8.21.0"
+                },
+                {
+                  "fixed": "8.23.0"
+                }
+              ]
+            },
+            {
+              "type": "GIT",
+              "repo": "https://github.com/curl/curl.git",
+              "events": [
+                {
+                  "introduced": "56d9624b566ac15ffb4b4b6eef220a5000b767e0"
+                },
+                {
+                  "fixed": "63dd390fab905a239a97e2700532929343ebc4e9"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "8.22.0",
+            "8.21.0",
+            "8.20.0",
+            "8.19.0",
+            "8.18.0",
+            "8.17.0",
+            "8.16.0",
+            "8.15.0",
+            "8.14.1",
+            "8.14.0",
+            "8.13.0",
+            "8.12.1",
+            "8.12.0",
+            "8.11.1",
+            "8.11.0",
+            "8.10.1",
+            "8.10.0",
+            "8.9.1",
+            "8.9.0",
+            "8.8.0",
+            "8.7.1",
+            "8.7.0",
+            "8.6.0",
+            "8.5.0",
+            "8.4.0",
+            "8.3.0",
+            "8.2.1",
+            "8.2.0",
+            "8.1.2",
+            "8.1.1",
+            "8.1.0",
+            "8.0.1",
+            "8.0.0",
+            "7.88.1",
+            "7.88.0",
+            "7.87.0",
+            "7.86.0",
+            "7.85.0",
+            "7.84.0",
+            "7.83.1",
+            "7.83.0",
+            "7.82.0",
+            "7.81.0",
+            "7.80.0",
+            "7.79.1",
+            "7.79.0",
+            "7.78.0",
+            "7.77.0",
+            "7.76.1",
+            "7.76.0",
+            "7.75.0",
+            "7.74.0",
+            "7.73.0",
+            "7.72.0",
+            "7.71.1",
+            "7.71.0",
+            "7.70.0",
+            "7.69.1",
+            "7.69.0",
+            "7.68.0",
+            "7.67.0",
+            "7.66.0",
+            "7.65.3",
+            "7.65.2",
+            "7.65.1",
+            "7.65.0",
+            "7.64.1",
+            "7.64.0",
+            "7.63.0",
+            "7.62.0",
+            "7.61.1",
+            "7.61.0",
+            "7.60.0",
+            "7.59.0",
+            "7.58.0",
+            "7.57.0",
+            "7.56.1",
+            "7.56.0",
+            "7.55.1",
+            "7.55.0",
+            "7.54.1",
+            "7.54.0",
+            "7.53.1",
+            "7.53.0",
+            "7.52.1",
+            "7.52.0",
+            "7.51.0",
+            "7.50.3",
+            "7.50.2",
+            "7.50.1",
+            "7.50.0",
+            "7.49.1",
+            "7.49.0",
+            "7.48.0",
+            "7.47.1",
+            "7.47.0",
+            "7.46.0",
+            "7.45.0",
+            "7.44.0",
+            "7.43.0",
+            "7.42.1",
+            "7.42.0",
+            "7.41.0",
+            "7.40.0",
+            "7.39.0",
+            "7.38.0",
+            "7.37.1",
+            "7.37.0",
+            "7.36.0",
+            "7.35.0",
+            "7.34.0",
+            "7.33.0",
+            "7.32.0",
+            "7.31.0",
+            "7.30.0",
+            "7.29.0",
+            "7.28.1",
+            "7.28.0",
+            "7.27.0",
+            "7.26.0",
+            "7.25.0",
+            "7.24.0",
+            "7.23.1",
+            "7.23.0",
+            "7.22.0",
+            "7.21.7",
+            "7.21.6",
+            "7.21.5",
+            "7.21.4",
+            "7.21.3",
+            "7.21.2",
+            "7.21.1",
+            "7.21.0",
+            "7.20.1",
+            "7.20.0",
+            "7.19.7",
+            "7.19.6",
+            "7.19.5",
+            "7.19.4",
+            "7.19.3",
+            "7.19.2",
+            "7.19.1",
+            "7.19.0",
+            "7.18.2",
+            "7.18.1",
+            "7.18.0",
+            "7.17.1",
+            "7.17.0",
+            "7.16.4",
+            "7.16.3",
+            "7.16.2",
+            "7.16.1",
+            "7.16.0",
+            "7.15.5",
+            "7.15.4",
+            "7.15.3",
+            "7.15.2",
+            "7.15.1",
+            "7.15.0"
+          ]
+        }
+      ],
+      "credits": [
+        {
+          "name": "Joshua Rogers (Aisle Research)",
+          "type": "FINDER"
+        },
+        {
+          "name": "Daniel Stenberg",
+          "type": "REMEDIATION_DEVELOPER"
+        }
+      ],
+      "details": "libcurl's TFTP state machine fails to validate state transitions against the\nrequested transfer direction, accepting opening server responses for both\nreads and writes interchangeably. A malicious TFTP server can respond to a\ndownload request in a way that forces the client into transmit mode, prompting\nlibcurl to consume and transmit data from the handle's persistent\n`CURLOPT_READDATA` pointer - including data remaining from unrelated prior\noperations, such as an HTTP POST request executed on a reused handle."
+    }
+  },
+  "CVE-2026-92390": {
+    "source": "https://curl.se/docs/CVE-2026-92390.json",
+    "document": {
+      "schema_version": "1.5.0",
+      "id": "CURL-CVE-2026-92390",
+      "aliases": [
+        "CVE-2026-92390"
+      ],
+      "summary": "-J no-clobber guarantee bypassed with 103 early hints",
+      "modified": "2026-10-24T23:17:46.00Z",
+      "database_specific": {
+        "package": "curl",
+        "affects": "tool",
+        "URL": "https://curl.se/docs/CVE-2026-92390.json",
+        "www": "https://curl.se/docs/CVE-2026-92390.html",
+        "issue": "https://hackerone.com/reports/4023192",
+        "CWE": {
+          "id": "CWE-73",
+          "desc": "External Control of File Name or Path"
+        },
+        "last_affected": "8.22.0",
+        "severity": "Low"
+      },
+      "published": "2026-10-14T08:00:00.00Z",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "7.20.0"
+                },
+                {
+                  "fixed": "8.14.3"
+                },
+                {
+                  "introduced": "8.15.0"
+                },
+                {
+                  "fixed": "8.16.2"
+                },
+                {
+                  "introduced": "8.17.0"
+                },
+                {
+                  "fixed": "8.20.2"
+                },
+                {
+                  "introduced": "8.21.0"
+                },
+                {
+                  "fixed": "8.23.0"
+                }
+              ]
+            },
+            {
+              "type": "GIT",
+              "repo": "https://github.com/curl/curl.git",
+              "events": [
+                {
+                  "introduced": "80675818e0417be8c991513b328c5507e93b47e5"
+                },
+                {
+                  "fixed": "c24a69d8cd368de4e25e3540bf0b7b000a31d5a7"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "8.22.0",
+            "8.21.0",
+            "8.20.0",
+            "8.19.0",
+            "8.18.0",
+            "8.17.0",
+            "8.16.0",
+            "8.15.0",
+            "8.14.1",
+            "8.14.0",
+            "8.13.0",
+            "8.12.1",
+            "8.12.0",
+            "8.11.1",
+            "8.11.0",
+            "8.10.1",
+            "8.10.0",
+            "8.9.1",
+            "8.9.0",
+            "8.8.0",
+            "8.7.1",
+            "8.7.0",
+            "8.6.0",
+            "8.5.0",
+            "8.4.0",
+            "8.3.0",
+            "8.2.1",
+            "8.2.0",
+            "8.1.2",
+            "8.1.1",
+            "8.1.0",
+            "8.0.1",
+            "8.0.0",
+            "7.88.1",
+            "7.88.0",
+            "7.87.0",
+            "7.86.0",
+            "7.85.0",
+            "7.84.0",
+            "7.83.1",
+            "7.83.0",
+            "7.82.0",
+            "7.81.0",
+            "7.80.0",
+            "7.79.1",
+            "7.79.0",
+            "7.78.0",
+            "7.77.0",
+            "7.76.1",
+            "7.76.0",
+            "7.75.0",
+            "7.74.0",
+            "7.73.0",
+            "7.72.0",
+            "7.71.1",
+            "7.71.0",
+            "7.70.0",
+            "7.69.1",
+            "7.69.0",
+            "7.68.0",
+            "7.67.0",
+            "7.66.0",
+            "7.65.3",
+            "7.65.2",
+            "7.65.1",
+            "7.65.0",
+            "7.64.1",
+            "7.64.0",
+            "7.63.0",
+            "7.62.0",
+            "7.61.1",
+            "7.61.0",
+            "7.60.0",
+            "7.59.0",
+            "7.58.0",
+            "7.57.0",
+            "7.56.1",
+            "7.56.0",
+            "7.55.1",
+            "7.55.0",
+            "7.54.1",
+            "7.54.0",
+            "7.53.1",
+            "7.53.0",
+            "7.52.1",
+            "7.52.0",
+            "7.51.0",
+            "7.50.3",
+            "7.50.2",
+            "7.50.1",
+            "7.50.0",
+            "7.49.1",
+            "7.49.0",
+            "7.48.0",
+            "7.47.1",
+            "7.47.0",
+            "7.46.0",
+            "7.45.0",
+            "7.44.0",
+            "7.43.0",
+            "7.42.1",
+            "7.42.0",
+            "7.41.0",
+            "7.40.0",
+            "7.39.0",
+            "7.38.0",
+            "7.37.1",
+            "7.37.0",
+            "7.36.0",
+            "7.35.0",
+            "7.34.0",
+            "7.33.0",
+            "7.32.0",
+            "7.31.0",
+            "7.30.0",
+            "7.29.0",
+            "7.28.1",
+            "7.28.0",
+            "7.27.0",
+            "7.26.0",
+            "7.25.0",
+            "7.24.0",
+            "7.23.1",
+            "7.23.0",
+            "7.22.0",
+            "7.21.7",
+            "7.21.6",
+            "7.21.5",
+            "7.21.4",
+            "7.21.3",
+            "7.21.2",
+            "7.21.1",
+            "7.21.0",
+            "7.20.1",
+            "7.20.0"
+          ]
+        }
+      ],
+      "credits": [
+        {
+          "name": "Joshua Rogers (Aisle Research)",
+          "type": "FINDER"
+        },
+        {
+          "name": "Joshua Rogers (Aisle Research)",
+          "type": "REMEDIATION_DEVELOPER"
+        }
+      ],
+      "details": "When invoked with `--remote-header-name` (`-J`), curl fails to preserve its\ndocumented anti-clobbering protection if an intermediate 103 Early Hints\nresponse precedes the final HTTP response, or if an `ETag` header is processed\nbefore `Content-Disposition` under `--etag-save`. This flaw allows an HTTP(S)\nserver to overwrite an existing local file specified in the\n`Content-Disposition` header despite the presence of the `-J` non-overwrite\nconstraint."
+    }
+  },
+  "CVE-2026-92391": {
+    "source": "https://curl.se/docs/CVE-2026-92391.json",
+    "document": {
+      "schema_version": "1.5.0",
+      "id": "CURL-CVE-2026-92391",
+      "aliases": [
+        "CVE-2026-92391"
+      ],
+      "summary": "curl_mime_free stack overflow by recursion",
+      "modified": "2026-10-24T23:17:46.00Z",
+      "database_specific": {
+        "package": "curl",
+        "affects": "lib",
+        "URL": "https://curl.se/docs/CVE-2026-92391.json",
+        "www": "https://curl.se/docs/CVE-2026-92391.html",
+        "issue": "https://hackerone.com/reports/4024222",
+        "CWE": {
+          "id": "CWE-674",
+          "desc": "Uncontrolled Recursion"
+        },
+        "last_affected": "8.22.0",
+        "severity": "Low"
+      },
+      "published": "2026-10-14T08:00:00.00Z",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "7.56.0"
+                },
+                {
+                  "fixed": "8.14.3"
+                },
+                {
+                  "introduced": "8.15.0"
+                },
+                {
+                  "fixed": "8.16.2"
+                },
+                {
+                  "introduced": "8.17.0"
+                },
+                {
+                  "fixed": "8.20.2"
+                },
+                {
+                  "introduced": "8.21.0"
+                },
+                {
+                  "fixed": "8.23.0"
+                }
+              ]
+            },
+            {
+              "type": "GIT",
+              "repo": "https://github.com/curl/curl.git",
+              "events": [
+                {
+                  "introduced": "ce0881edee3c78609eae49665fb70264d8786d29"
+                },
+                {
+                  "fixed": "d7546809d5bd548b69ec49fca26565c8f6f0d344"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "8.22.0",
+            "8.21.0",
+            "8.20.0",
+            "8.19.0",
+            "8.18.0",
+            "8.17.0",
+            "8.16.0",
+            "8.15.0",
+            "8.14.1",
+            "8.14.0",
+            "8.13.0",
+            "8.12.1",
+            "8.12.0",
+            "8.11.1",
+            "8.11.0",
+            "8.10.1",
+            "8.10.0",
+            "8.9.1",
+            "8.9.0",
+            "8.8.0",
+            "8.7.1",
+            "8.7.0",
+            "8.6.0",
+            "8.5.0",
+            "8.4.0",
+            "8.3.0",
+            "8.2.1",
+            "8.2.0",
+            "8.1.2",
+            "8.1.1",
+            "8.1.0",
+            "8.0.1",
+            "8.0.0",
+            "7.88.1",
+            "7.88.0",
+            "7.87.0",
+            "7.86.0",
+            "7.85.0",
+            "7.84.0",
+            "7.83.1",
+            "7.83.0",
+            "7.82.0",
+            "7.81.0",
+            "7.80.0",
+            "7.79.1",
+            "7.79.0",
+            "7.78.0",
+            "7.77.0",
+            "7.76.1",
+            "7.76.0",
+            "7.75.0",
+            "7.74.0",
+            "7.73.0",
+            "7.72.0",
+            "7.71.1",
+            "7.71.0",
+            "7.70.0",
+            "7.69.1",
+            "7.69.0",
+            "7.68.0",
+            "7.67.0",
+            "7.66.0",
+            "7.65.3",
+            "7.65.2",
+            "7.65.1",
+            "7.65.0",
+            "7.64.1",
+            "7.64.0",
+            "7.63.0",
+            "7.62.0",
+            "7.61.1",
+            "7.61.0",
+            "7.60.0",
+            "7.59.0",
+            "7.58.0",
+            "7.57.0",
+            "7.56.1",
+            "7.56.0"
+          ]
+        }
+      ],
+      "credits": [
+        {
+          "name": "Joshua Rogers (Aisle Research)",
+          "type": "FINDER"
+        },
+        {
+          "name": "Daniel Stenberg",
+          "type": "REMEDIATION_DEVELOPER"
+        }
+      ],
+      "details": "A deeply nested multipart MIME structure constructed via the public API causes\na stack overflow in libcurl during normal cleanup operations. An excessive\nrecursion depth within `curl_mime_free` leads to unbounded stack frame\nallocation during structure traversal, ultimately crashing the host process."
+    }
+  },
+  "CVE-2026-94266": {
+    "source": "https://curl.se/docs/CVE-2026-94266.json",
+    "document": {
+      "schema_version": "1.5.0",
+      "id": "CURL-CVE-2026-94266",
+      "aliases": [
+        "CVE-2026-94266"
+      ],
+      "summary": "password leak in CURLINFO_EFFECTIVE_URL",
+      "modified": "2026-10-24T23:17:46.00Z",
+      "database_specific": {
+        "package": "curl",
+        "affects": "both",
+        "URL": "https://curl.se/docs/CVE-2026-94266.json",
+        "www": "https://curl.se/docs/CVE-2026-94266.html",
+        "issue": "https://hackerone.com/reports/4041053",
+        "CWE": {
+          "id": "CWE-522",
+          "desc": "Insufficiently Protected Credentials"
+        },
+        "last_affected": "8.22.0",
+        "severity": "Low"
+      },
+      "published": "2026-10-14T08:00:00.00Z",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "7.62.0"
+                },
+                {
+                  "fixed": "8.14.3"
+                },
+                {
+                  "introduced": "8.15.0"
+                },
+                {
+                  "fixed": "8.16.2"
+                },
+                {
+                  "introduced": "8.17.0"
+                },
+                {
+                  "fixed": "8.20.2"
+                },
+                {
+                  "introduced": "8.21.0"
+                },
+                {
+                  "fixed": "8.23.0"
+                }
+              ]
+            },
+            {
+              "type": "GIT",
+              "repo": "https://github.com/curl/curl.git",
+              "events": [
+                {
+                  "introduced": "46e164069d1a5230e4e64cbd2ff46c46cce056bb"
+                },
+                {
+                  "fixed": "7a6bd027d0de2b6857472d35da090ef60cc29f19"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "8.22.0",
+            "8.21.0",
+            "8.20.0",
+            "8.19.0",
+            "8.18.0",
+            "8.17.0",
+            "8.16.0",
+            "8.15.0",
+            "8.14.1",
+            "8.14.0",
+            "8.13.0",
+            "8.12.1",
+            "8.12.0",
+            "8.11.1",
+            "8.11.0",
+            "8.10.1",
+            "8.10.0",
+            "8.9.1",
+            "8.9.0",
+            "8.8.0",
+            "8.7.1",
+            "8.7.0",
+            "8.6.0",
+            "8.5.0",
+            "8.4.0",
+            "8.3.0",
+            "8.2.1",
+            "8.2.0",
+            "8.1.2",
+            "8.1.1",
+            "8.1.0",
+            "8.0.1",
+            "8.0.0",
+            "7.88.1",
+            "7.88.0",
+            "7.87.0",
+            "7.86.0",
+            "7.85.0",
+            "7.84.0",
+            "7.83.1",
+            "7.83.0",
+            "7.82.0",
+            "7.81.0",
+            "7.80.0",
+            "7.79.1",
+            "7.79.0",
+            "7.78.0",
+            "7.77.0",
+            "7.76.1",
+            "7.76.0",
+            "7.75.0",
+            "7.74.0",
+            "7.73.0",
+            "7.72.0",
+            "7.71.1",
+            "7.71.0",
+            "7.70.0",
+            "7.69.1",
+            "7.69.0",
+            "7.68.0",
+            "7.67.0",
+            "7.66.0",
+            "7.65.3",
+            "7.65.2",
+            "7.65.1",
+            "7.65.0",
+            "7.64.1",
+            "7.64.0",
+            "7.63.0",
+            "7.62.0"
+          ]
+        }
+      ],
+      "credits": [
+        {
+          "name": "Joshua Rogers (Aisle Research)",
+          "type": "FINDER"
+        },
+        {
+          "name": "Daniel Stenberg",
+          "type": "REMEDIATION_DEVELOPER"
+        }
+      ],
+      "details": "libcurl could accidentally return a URL for `curl_easy_getinfo()`'s\n`CURLINFO_EFFECTIVE_URL` option containing credentials, even though neither\nthe URL provided to libcurl nor the redirected URL did."
+    }
+  },
+  "CVE-2026-9545": {
+    "source": "https://curl.se/docs/CVE-2026-9545.json",
+    "document": {
+      "schema_version": "1.5.0",
+      "id": "CURL-CVE-2026-9545",
+      "aliases": [
+        "CVE-2026-9545"
+      ],
+      "summary": "exposing HTTP/3 early data",
+      "modified": "2026-10-24T23:17:46.00Z",
+      "database_specific": {
+        "package": "curl",
+        "affects": "both",
+        "URL": "https://curl.se/docs/CVE-2026-9545.json",
+        "www": "https://curl.se/docs/CVE-2026-9545.html",
+        "issue": "https://hackerone.com/reports/3752888",
+        "CWE": {
+          "id": "CWE-200",
+          "desc": "Exposure of Sensitive Information to an Unauthorized Actor"
+        },
+        "last_affected": "8.20.0",
+        "severity": "Low"
+      },
+      "published": "2026-06-24T08:00:00.00Z",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "8.11.0"
+                },
+                {
+                  "fixed": "8.14.2"
+                },
+                {
+                  "introduced": "8.15.0"
+                },
+                {
+                  "fixed": "8.16.1"
+                },
+                {
+                  "introduced": "8.17.0"
+                },
+                {
+                  "fixed": "8.20.1"
+                },
+                {
+                  "introduced": "8.21.0"
+                },
+                {
+                  "fixed": "8.21.0"
+                }
+              ]
+            },
+            {
+              "type": "GIT",
+              "repo": "https://github.com/curl/curl.git",
+              "events": [
+                {
+                  "introduced": "962097b8dd44ed5b9e7984bc1cdffdbdd566857f"
+                },
+                {
+                  "fixed": "7b9613fa9b1a5e04301a3920eef58e8138dad05e"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "8.20.0",
+            "8.19.0",
+            "8.18.0",
+            "8.17.0",
+            "8.16.0",
+            "8.15.0",
+            "8.14.1",
+            "8.14.0",
+            "8.13.0",
+            "8.12.1",
+            "8.12.0",
+            "8.11.1",
+            "8.11.0"
+          ]
+        }
+      ],
+      "credits": [
+        {
+          "name": "Eunsoo Kim (Autonomous Code Security team at Microsoft)",
+          "type": "FINDER"
+        },
+        {
+          "name": "Stefan Eissing",
+          "type": "REMEDIATION_DEVELOPER"
+        }
+      ],
+      "details": "In this scenario, libcurl first uses a proper HTTP/3 server for the initial\ntransfers, and when it makes a second transfer to the same site it has been\nreplaced by the attacker's impostor machine - without a valid certificate.\n\nWhen libcurl returns to the hostname the second time with a cached SSL session\n(`CURLOPT_SSL_SESSIONID_CACHE` is not disabled) and early data enabled (the\n`CURLSSLOPT_EARLYDATA` bit is set in `CURLOPT_SSL_OPTIONS`), libcurl might\nsend off the second request's bytes on that new connection *before* enforcing\nthe certificate verification failure. Potentially leaking sensitive\ninformation."
+    }
+  }
+}

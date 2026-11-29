@@ -185,7 +185,7 @@ repair_env() {
         set_env_value "$key" "$pinned" ;;
       POSTGRES_IMAGE:postgres:17-alpine|POSTGRES_IMAGE:postgres:17-alpine@sha256:266d3c257594e195b309ae9d1805e54c788f1d7b375f56bf6c367aac6c917e7b)
         set_env_value "$key" "$pinned" ;;
-      N8N_IMAGE:docker.n8n.io/n8nio/n8n:2.48.5|N8N_IMAGE:docker.n8n.io/n8nio/n8n:2.48.5@sha256:c0ea1246a81a34ce8e2b3cfb1f718b97de64b0a1b3747ad24d6d431826bb71ad)
+      N8N_IMAGE:docker.n8n.io/n8nio/n8n:2.50.2@sha256:a21f11aaec37ebda09d7dfcb5d4b7a87cc972dedd3556aff424c71ef49d052cd|N8N_IMAGE:docker.n8n.io/n8nio/n8n:2.48.5|N8N_IMAGE:docker.n8n.io/n8nio/n8n:2.48.5@sha256:c0ea1246a81a34ce8e2b3cfb1f718b97de64b0a1b3747ad24d6d431826bb71ad)
         set_env_value "$key" "$pinned" ;;
       N8N_IMAGE:*|POSTGRES_IMAGE:*)
         if [[ "$current" == "${pinned%@sha256:*}" ]]; then
@@ -324,7 +324,7 @@ prepare_n8n_data() {
   # Both n8n main and workflow-sync run as UID 1000, each with its own bind
   # directory. Do not run importer as root or give it the Docker socket.
   local image dir
-  image=$(env_value N8N_IMAGE)
+  image=$(env_value FACTORY_N8N_IMAGE)
   for dir in "$FACTORY_N8N_DATA_DIR" "$FACTORY_N8N_SYNC_DATA_DIR"; do
     docker run --rm --network none --user 0:0 \
       --mount "type=bind,source=$dir,target=/factory-data" \
@@ -708,14 +708,15 @@ case "${1:-help}" in
     fi
     prepare_workspace_permissions
     factory_compose --profile agent-images config --quiet
-    prepare_n8n_data
     if [[ ${2:-} != --release-images ]]; then
       for provider in "${providers[@]}"; do ensure_image "$provider"; done
+      factory_compose build n8n postgres
     fi
+    prepare_n8n_data
     # Quiesce database clients and back up an existing cluster before role migration.
     if [[ -n "$(factory_compose ps -aq postgres)" || -f "$FACTORY_POSTGRES_DATA_DIR/PG_VERSION" ]]; then
       factory_compose stop n8n workflow-sync github-registry
-      factory_compose up -d --wait --no-deps postgres
+      factory_compose up -d --wait --no-deps "${start_options[@]}" postgres
       mkdir -p backups
       backup_file="backups/pre-service-migration-$(date +%Y%m%d-%H%M%S).sql"
       (umask 077; factory_compose exec -T postgres sh -c 'exec pg_dumpall -U "$POSTGRES_USER"' > "$backup_file")

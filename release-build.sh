@@ -27,6 +27,8 @@ for provider in codex claude gemini; do
 done
 build registry github-registry/Dockerfile ./github-registry
 build manager manager/Dockerfile ./manager
+build n8n security/n8n/Dockerfile .
+build postgres security/postgres/Dockerfile .
 failed=0
 for pid in "${pids[@]}"; do
   wait "$pid" || failed=1

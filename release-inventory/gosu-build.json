@@ -1,8 +1,8 @@
 {
-  "image": "postgres:17.12-alpine3.24@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73",
+  "image": "factory-audit-postgres:locked",
   "binary": "/usr/local/bin/gosu",
-  "binary_sha256": "b1892636c281590f34bc63c1118f058cd9de66c4ea463772e3909672d8b302ac",
-  "review": "Source-level review of gosu 1.20 and moby/sys/user v0.4.1 Linux user/group parsing. main invokes SetupUser, exec.LookPath, syscall.Exec. SetupUser reads local passwd/group files and calls unix.Getuid/Getgid/Setgroups/Setgid/Setuid. No HTTP/TLS/XML/mail/ASN.1/MIME functions, net.LookupCNAME or os.Root operations are called. Windows-only advisories cannot execute on linux/amd64. This is not a complete independent binary call-graph proof.",
+  "binary_sha256": "56ec213e0e459df8a1129d8754c6decbdebe25f9734283a6fba26ed46779482c",
+  "review": "gosu 1.20 rebuilt from the hash-locked official source with Go 1.27.4, CGO_ENABLED=0, -trimpath and an empty build ID. Old Go 1.24.6 stdlib is absent from the release image. SPDX reports UNKNOWN for the main module because the Go toolchain does not retain a tagged main module version; the source archive lock and exact binary/image hashes bind its attribution.",
   "files": [
     {
       "source": "https://raw.githubusercontent.com/tianon/gosu/1.20/main.go",
@@ -59,5 +59,9 @@
       "sha256": "867bf963d79697e1998c321bafd3c1db60c423e5d326e64cccae71254c6fb4f5",
       "text": "package user\n\nimport (\n\t\"errors\"\n\t\"fmt\"\n\t\"io\"\n\t\"os\"\n)\n\n// maxUserFileBytes caps how much data is read from any user-database file.\n// User database files are expected to be relatively small. 10 MiB provides\n// generous headroom while bounding memory usage.\nconst maxUserFileBytes = 10 << 20\n\n// openUserFile attempts to open a user-database file with a limitedFile\n// capped at maxUserFileBytes. It produces an error if the given path is\n// a non-regular file.\nfunc openUserFile(path string) (*limitedFile, error) {\n\tf, err := os.Open(path)\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\n\tinfo, err := f.Stat()\n\tif err != nil {\n\t\t_ = f.Close()\n\t\treturn nil, err\n\t}\n\tif !info.Mode().IsRegular() {\n\t\t_ = f.Close()\n\t\treturn nil, &os.PathError{\n\t\t\tOp:   \"open\",\n\t\t\tPath: path,\n\t\t\tErr:  errors.New(\"not a regular file\"),\n\t\t}\n\t}\n\n\treturn &limitedFile{\n\t\tFile: f,\n\t\t// Allow one byte past the cap so an overflow surfaces as an\n\t\t// error rather than a silent EOF that the parser would treat as\n\t\t// a clean end-of-file (and miss any entries past the cap).\n\t\tLimitedReader: &io.LimitedReader{R: f, N: maxUserFileBytes + 1},\n\t\tname:          path,\n\t}, nil\n}\n\ntype limitedFile struct {\n\t*os.File\n\t*io.LimitedReader\n\tname string\n}\n\nfunc (l *limitedFile) Read(p []byte) (int, error) {\n\tn, err := l.LimitedReader.Read(p)\n\tif l.LimitedReader.N == 0 {\n\t\treturn n, &os.PathError{\n\t\t\tOp:   \"read\",\n\t\t\tPath: l.name,\n\t\t\tErr:  fmt.Errorf(\"file exceeds %d bytes\", maxUserFileBytes),\n\t\t}\n\t}\n\treturn n, err\n}\n"
     }
-  ]
+  ],
+  "image_id": "sha256:04dc87672e64970acce242f6963b6fcaef3fcf7f5ba5a8f004dd22c213c58f41",
+  "source_version": "1.20",
+  "go_version": "go1.27.4",
+  "source_archive_lock": "207a2045e890d3ca3326027c5f585733085960b401a49dbc00e3bb628c054cf8 https://github.com/tianon/gosu/archive/refs/tags/1.20.tar.gz"
 }
