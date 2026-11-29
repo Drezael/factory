@@ -210,6 +210,10 @@ class MergeGateTests(unittest.TestCase):
         self.board.all_cards.return_value=[{'issue':{'number':42},'item_id':'ITEM42','status':'Review'}]
         self.board.board=self.conf['kanban']
         self.board.current_status.return_value='Review'
+        self.board.current_card.return_value={
+            'status':'Review','version':'2026-11-18T19:00:00Z',
+            'issue':{'number':42,'repository':{'nameWithOwner':'acme/backend'}},
+        }
         self.pull={'state':'open','head':{'sha':D},'base':{'ref':'main','sha':B},
                    'mergeable':True,'mergeable_state':'clean','title':'Feature'}
         self.row=('acme/backend',42)
@@ -228,7 +232,7 @@ class MergeGateTests(unittest.TestCase):
             self.calls.append(sql)
             cursor.fetchall.return_value=rows if 'SELECT repository,issue_number FROM' in sql else []
             if 'SELECT pr_number' in sql:
-                cursor.fetchone.return_value=(99,'main',D,D,'pass',False,None,None,C)
+                cursor.fetchone.return_value=(99,'main',D,D,'pass',False,None,None,C,None)
             elif 'SELECT node_id,content_hash' in sql:
                 cursor.fetchone.return_value=None
             else:
@@ -272,7 +276,8 @@ class MergeGateTests(unittest.TestCase):
 
     def test_ci_failed_creates_review_child_and_reverts_development(self):
         tracking={'branch':'factory/issue-42','base_branch':'main','pr_number':99,
-                  'head_sha':D,'reviewed_sha':D,'review_verdict':'pass','retry_count':0}
+                  'head_sha':D,'reviewed_sha':D,'review_verdict':'pass','retry_count':0,
+                  'reviewed_basis':C,'review_generation':2}
         with patch.dict(pipeline.os.environ,{'FACTORY_GITHUB_AUTOMERGE_ENABLED':'true'}),\
              patch.object(self.co,'_configs',return_value=(self.github,{'acme/backend':self.conf})),\
              patch.object(self.co,'board',return_value=self.board),\
@@ -282,12 +287,12 @@ class MergeGateTests(unittest.TestCase):
              patch.object(self.co,'_defect_once',return_value=177) as created,\
              patch.object(pipeline,'publish_status') as status,\
              patch.object(self.co,'_track',return_value=tracking),\
-             patch.object(self.co,'_save_track') as saved,\
              patch.object(self.co,'_post_once'):
             result=self.co.merge_ready()
         self.assertEqual(result['merged'],[])
         self.board.set_status.assert_called_with('ITEM42','in_progress')
         self.assertEqual(status.call_args.args[3],'failure')
-        self.assertEqual(saved.call_args.args[2]['review_verdict'],'fail')
+        self.assertTrue(any("SET ci_rework=%s::jsonb,review_verdict='fail',retry_count=%s" in sql
+                            for sql in self.calls))
         created.assert_called_once()
         self.github.request.assert_not_called()

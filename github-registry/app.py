@@ -56,6 +56,13 @@ class GitHubStatusError(RegistryError):
         self.status_code = status_code
 
 
+class GitHubGraphQLError(RegistryError):
+    def __init__(self, error):
+        self.error_type=error.get('type')
+        self.path=error.get('path')
+        super().__init__('GitHub GraphQL failed: '+str(error.get('message','unknown'))[:140])
+
+
 def now_utc():
     return datetime.now(timezone.utc)
 
@@ -374,8 +381,7 @@ class GitHubClient:
     def graphql(self, query, variables):
         data=self.request('POST','graphql',{'query':query,'variables':variables})
         if data.get('errors'):
-            raise RegistryError('GitHub Projects GraphQL failed: ' +
-                                str(data['errors'][0].get('message','unknown'))[:140])
+            raise GitHubGraphQLError(data['errors'][0])
         return data.get('data') or {}
 
     def issue(self, slug, number):
@@ -465,12 +471,16 @@ CREATE TABLE IF NOT EXISTS factory_registry.pr_tracking (
   PRIMARY KEY(repository, issue_number)
 );
 ALTER TABLE factory_registry.issue_runs ADD COLUMN IF NOT EXISTS dispatch JSONB;
+ALTER TABLE factory_registry.issue_runs ADD COLUMN IF NOT EXISTS dispatch_error TEXT;
+ALTER TABLE factory_registry.issue_runs ADD COLUMN IF NOT EXISTS dispatch_attempts INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE factory_registry.issue_runs ADD COLUMN IF NOT EXISTS next_dispatch_at TIMESTAMPTZ;
 ALTER TABLE factory_registry.issue_runs ADD COLUMN IF NOT EXISTS publication JSONB;
 ALTER TABLE factory_registry.issue_runs ADD COLUMN IF NOT EXISTS completion_board_target TEXT;
 ALTER TABLE factory_registry.issue_runs ADD COLUMN IF NOT EXISTS preserve_workspace BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE factory_registry.issue_runs ADD COLUMN IF NOT EXISTS workspace_acknowledged BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE factory_registry.pr_tracking ADD COLUMN IF NOT EXISTS review_generation BIGINT NOT NULL DEFAULT 0;
 ALTER TABLE factory_registry.pr_tracking ADD COLUMN IF NOT EXISTS reviewed_basis TEXT;
+ALTER TABLE factory_registry.pr_tracking ADD COLUMN IF NOT EXISTS ci_rework JSONB;
 ALTER TABLE factory_registry.pr_tracking ADD COLUMN IF NOT EXISTS merge_pending BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE factory_registry.pr_tracking ADD COLUMN IF NOT EXISTS merge_sha TEXT;
 ALTER TABLE factory_registry.pr_tracking ADD COLUMN IF NOT EXISTS finalized_at TIMESTAMPTZ;
@@ -487,6 +497,7 @@ CREATE TABLE IF NOT EXISTS factory_registry.active_plans (
   revision TEXT NOT NULL REFERENCES factory_registry.issue_runs(id),
   PRIMARY KEY(repository,issue_number)
 );
+ALTER TABLE factory_registry.active_plans ADD COLUMN IF NOT EXISTS feature_tasks JSONB;
 CREATE TABLE IF NOT EXISTS factory_registry.review_defects (
   repository TEXT NOT NULL,
   issue_number INTEGER NOT NULL,

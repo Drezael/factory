@@ -39,7 +39,24 @@ nicht zuverlässig setzen.
 Fehlende oder archivierte Kanban-Karten beenden das betroffene Queue-Event.
 Andere Events bleiben ausführbar. Vorübergehende API-Fehler werden pro Event
 mit Backoff erneut geprüft. Das Event-Feld `claim_error` zeigt den Fehler oder
-den Grund für die Beendigung.
+den Grund für die Beendigung. Nach dem Claim ist ein fehlendes Issue oder
+eine fehlende Kanban-Karte ein terminaler Dispatch-Fehler. Der Run-Status
+zeigt bei vorübergehenden Fehlern die letzte Ursache und den nächsten
+Versuch. Die Wartezeit wächst auf bis zu einer Stunde. Wenn noch kein
+Worker-Auftrag gespeichert wurde, endet der Run nach acht Fehlern.
+Ein möglicherweise bereits gestarteter Auftrag bleibt für den Wiederanlauf
+erhalten.
+
+Nach einem CI-Fehler speichert die Registry den geplanten Kanban-Übergang.
+Ein GitHub-Fehler kann anschließend erneut versucht werden. Ändert sich
+die Freigabe, der PR-Head oder die Merge-Basis, stoppt der Übergang.
+Bei einem bereits vor dem Upgrade steckengebliebenen CI-Fehler ist eine
+erneute Freigabe über **Bereit** erforderlich.
+
+Eine Featuregruppe wird erst abgeschlossen, wenn alle verknüpften Aufgaben
+auf sichtbaren, eindeutigen Karten als **Erledigt** geführt werden. Neue
+Planrevisionen speichern zusätzlich die vollständige Aufgabenliste. Fehlende,
+archivierte oder manipulierte Zuordnungen werden im Registry-Log gemeldet.
 
 ## Grundregel
 

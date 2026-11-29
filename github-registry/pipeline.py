@@ -460,6 +460,10 @@ class DispatchRejected(ValueError):
     pass
 
 
+class DispatchTargetUnavailable(DispatchRejected):
+    pass
+
+
 class PipelineCoordinator(lifecycle.Coordinator):
     @contextmanager
     def _run_lock(self, key):
@@ -504,11 +508,20 @@ class PipelineCoordinator(lifecycle.Coordinator):
                  ORDER BY created_at DESC,id DESC LIMIT 1))''',(repo.lower(),parent,repo.lower(),parent))
             return cur.fetchone()[0]
 
-    def _activate_plan(self,repo,parent,revision):
+    def _activate_plan(self,repo,parent,revision,feature_tasks):
         with self.app.database() as conn,conn.cursor() as cur:
-            cur.execute('''INSERT INTO factory_registry.active_plans(repository,issue_number,revision)
-                VALUES (%s,%s,%s) ON CONFLICT(repository,issue_number) DO UPDATE
-                SET revision=EXCLUDED.revision''',(repo.lower(),parent,revision))
+            cur.execute('''INSERT INTO factory_registry.active_plans(repository,issue_number,revision,feature_tasks)
+                VALUES (%s,%s,%s,%s::jsonb) ON CONFLICT(repository,issue_number) DO UPDATE
+                SET revision=EXCLUDED.revision,feature_tasks=EXCLUDED.feature_tasks''',
+                (repo.lower(),parent,revision,json.dumps(feature_tasks)))
+
+    def _feature_tasks(self,repo,feature,marker):
+        with self.app.database() as conn,conn.cursor() as cur:
+            cur.execute('''SELECT feature_tasks FROM factory_registry.active_plans
+                WHERE repository=%s AND issue_number=%s AND revision=%s''',
+                (repo.lower(),marker['parent'],marker['revision']))
+            row=cur.fetchone()
+        return row[0].get(str(feature),[]) if row and row[0] is not None else None
 
     def _review_track(self,repo,number,track,sha,*,policy_blocked=False,force=False):
         if not SHA.fullmatch(str(sha)):
@@ -519,7 +532,7 @@ class PipelineCoordinator(lifecycle.Coordinator):
         with self.app.database() as conn,conn.cursor() as cur:
             cur.execute('''UPDATE factory_registry.pr_tracking
                 SET head_sha=%s,reviewed_sha=NULL,reviewed_basis=NULL,review_verdict=%s,
-                    review_generation=review_generation+1,updated_at=NOW()
+                    review_generation=review_generation+1,ci_rework=NULL,updated_at=NOW()
                 WHERE repository=%s AND issue_number=%s AND pr_number=%s AND head_sha=%s
                   AND review_generation=%s AND merge_sha IS NULL AND NOT merge_pending''',
                 (sha,'policy_blocked' if policy_blocked else None,repo,number,track['pr_number'],
@@ -566,6 +579,9 @@ class PipelineCoordinator(lifecycle.Coordinator):
                 pr_number=EXCLUDED.pr_number,head_sha=EXCLUDED.head_sha,
                 reviewed_sha=EXCLUDED.reviewed_sha,review_verdict=EXCLUDED.review_verdict,
                 reviewed_basis=EXCLUDED.reviewed_basis,retry_count=EXCLUDED.retry_count,
+                ci_rework=CASE WHEN pr_tracking.pr_number IS DISTINCT FROM EXCLUDED.pr_number
+                                  OR pr_tracking.head_sha IS DISTINCT FROM EXCLUDED.head_sha
+                               THEN NULL ELSE pr_tracking.ci_rework END,
                 merge_pending=CASE WHEN pr_tracking.pr_number IS DISTINCT FROM EXCLUDED.pr_number THEN FALSE ELSE pr_tracking.merge_pending END,
                 merge_sha=CASE WHEN pr_tracking.pr_number IS DISTINCT FROM EXCLUDED.pr_number THEN NULL ELSE pr_tracking.merge_sha END,
                 finalized_at=CASE WHEN pr_tracking.pr_number IS DISTINCT FROM EXCLUDED.pr_number THEN NULL ELSE pr_tracking.finalized_at END,
@@ -582,7 +598,9 @@ class PipelineCoordinator(lifecycle.Coordinator):
         if config.get('planning',{}).get('enabled'):
             # GitHub Status is the sole business state. Automatic release does
             # not use a worker; it checks that the plan and all dependencies are Done.
-            planner.release_tasks(gh,board,trusted=lambda issue: self._trusted_child(config["repository"],issue))
+            repo=config['repository']
+            planner.release_tasks(gh,board,trusted=lambda issue: self._trusted_child(repo,issue),
+                                  planned_tasks=lambda feature,marker: self._feature_tasks(repo,feature,marker))
         intake_statuses=({statuses['development_intake'],statuses['bug_intake'],statuses['feature_intake']}
                          if config.get('intake',{}).get('enabled') and
                             config['intake'].get('auto_plan_on_create',True) else set())
@@ -646,6 +664,7 @@ class PipelineCoordinator(lifecycle.Coordinator):
                        (status IN ('completed','failed') AND job_id IS NOT NULL
                         AND dispatch IS NOT NULL AND NOT workspace_acknowledged AND NOT preserve_workspace))
                   AND lower(repository)=ANY(%s) AND updated_at < NOW() - INTERVAL '90 seconds'
+                  AND (status<>'claimed' OR next_dispatch_at IS NULL OR next_dispatch_at<=NOW())
                 ORDER BY updated_at FOR UPDATE SKIP LOCKED LIMIT 1
             ) UPDATE factory_registry.issue_runs r SET updated_at=NOW() FROM stale
               WHERE r.id=stale.id RETURNING r.id,r.repository,r.issue_number,r.stage''',(list(configs),))
@@ -829,11 +848,12 @@ class PipelineCoordinator(lifecycle.Coordinator):
     def read_run(self,run_id):
         base=super().read_run(run_id)
         with self.app.database() as conn,conn.cursor() as cur:
-            cur.execute('''SELECT stage,dispatch,publication,created_at,completion_board_target,preserve_workspace
-                FROM factory_registry.issue_runs WHERE id=%s''',(run_id,))
+            cur.execute('''SELECT stage,dispatch,publication,created_at,completion_board_target,preserve_workspace,
+                dispatch_error,next_dispatch_at FROM factory_registry.issue_runs WHERE id=%s''',(run_id,))
             row=cur.fetchone()
-        keys=('stage','dispatch','publication','created_at','completion_board_target','preserve_workspace')
-        base.update(zip(keys,row or ('analysis',None,None,None,None,False)))
+        keys=('stage','dispatch','publication','created_at','completion_board_target','preserve_workspace',
+              'dispatch_error','next_dispatch_at')
+        base.update(zip(keys,row or ('analysis',None,None,None,None,False,None,None)))
         return base
 
     def start(self,run_id):
@@ -848,6 +868,38 @@ class PipelineCoordinator(lifecycle.Coordinator):
             if run.get('job_id'):
                 return {'run_id':run_id,'status':run['state'],'job_id':run['job_id'],'already_started':True}
             raise self.app.RegistryError('Run cannot be started again')
+        try:
+            return self._start_claimed(run)
+        except DispatchRejected as exc:
+            self._fail_dispatch(run_id,str(exc))
+            # The target may be deleted or archived. Recording a terminal run
+            # must never depend on a GitHub comment or board mutation.
+            if not isinstance(exc,DispatchTargetUnavailable) and run.get('event',{}).get('board_item_id'):
+                try:
+                    self._post_once(self.client(),run['repository'],run['issue_number'],
+                                    f'<!-- factory:dispatch-rejected run={run_id} -->',str(exc))
+                except (self.app.RegistryError,RuntimeError) as notice:
+                    LOG.warning('Could not report rejected dispatch %s: %s',run_id,type(notice).__name__)
+            raise self.app.RegistryError(str(exc)) from exc
+        except lifecycle.ManagerHTTPError as exc:
+            if exc.status in (400,401,403,409,410,413):
+                self._fail_dispatch(run_id,str(exc))
+                try:
+                    board=self.board(self.client(),run['event'])
+                    if self._completion_card(board,run)['status']==run['event']['kanban']['columns'][self._worker_status(run)]:
+                        board.set_status(run['event']['board_item_id'],'failed')
+                except (self.app.RegistryError,RuntimeError) as notice:
+                    LOG.warning('Could not mark failed dispatch %s on board: %s',run_id,type(notice).__name__)
+            else:
+                self._defer_dispatch(run_id,str(exc))
+            raise
+        except (self.app.RegistryError,RuntimeError) as exc:
+            status=getattr(exc,'status_code',None)
+            self._defer_dispatch(run_id,f'GitHub HTTP {status}' if status else str(exc))
+            raise
+
+    def _start_claimed(self,run):
+        run_id=run['run_id']
         dispatch=run.get('dispatch')
         if dispatch:
             try:
@@ -860,46 +912,51 @@ class PipelineCoordinator(lifecycle.Coordinator):
                     return self._mark_running(run_id,run['stage'],previous['job_id'])
         _, current=self._configs()
         config=current.get(run['repository'].lower())
-        try:
-            if config is None:
-                raise DispatchRejected('Repository removed from registry: worker start refused')
-            if run['stage'] not in ('developer','reviewer','planner'):
-                raise DispatchRejected('Retired runner stage; please queue a new run')
-            dispatch=self._dispatch_request(run,config,dispatch)
-            response=lifecycle._manager('POST','/jobs',
-                                        {key:value for key,value in dispatch.items()
-                                         if key not in ('publication_target','publication_branch','publication_base','review_target','board_approval')})
-        except DispatchRejected as exc:
-            self._fail_dispatch(run_id)
-            if config is not None and 'board_item_id' in run.get('event',{}):
-                event=run['event']
-                self._post_once(self.client(),run['repository'],run['issue_number'],
-                                f'<!-- factory:dispatch-rejected run={run_id} -->',str(exc))
-            raise self.app.RegistryError(str(exc)) from exc
-        except lifecycle.ManagerHTTPError as exc:
-            if exc.status in (400,401,403,409,410,413):
-                event=run['event']
-                board=self.board(self.client(),event)
-                board.set_status(event['board_item_id'],'failed')
-                self._fail_dispatch(run_id)
-            raise
+        if config is None:
+            raise DispatchTargetUnavailable('Repository removed from registry: worker start refused')
+        if run['stage'] not in ('developer','reviewer','planner'):
+            raise DispatchRejected('Retired runner stage; please queue a new run')
+        dispatch=self._dispatch_request(run,config,dispatch)
+        run['dispatch']=dispatch
+        response=lifecycle._manager('POST','/jobs',
+                                    {key:value for key,value in dispatch.items()
+                                     if key not in ('publication_target','publication_branch','publication_base','review_target','board_approval')})
         return self._mark_running(run_id,run['stage'],response['job_id'])
 
-    def _fail_dispatch(self,run_id):
+    def _fail_dispatch(self,run_id,reason):
         with self.app.database() as conn,conn.cursor() as cur:
-            cur.execute("UPDATE factory_registry.issue_runs SET status='failed',updated_at=NOW() WHERE id=%s",(run_id,))
+            cur.execute("""UPDATE factory_registry.issue_runs SET status='failed',dispatch_error=%s,
+                next_dispatch_at=NULL,updated_at=NOW() WHERE id=%s AND status='claimed'""",(reason[:300],run_id))
+        LOG.warning('Dispatch %s failed: %s',run_id,reason)
+
+    def _defer_dispatch(self,run_id,reason):
+        with self.app.database() as conn,conn.cursor() as cur:
+            cur.execute('''UPDATE factory_registry.issue_runs
+                SET dispatch_attempts=LEAST(dispatch_attempts+1,7),dispatch_error=%s,updated_at=NOW(),
+                    status=CASE WHEN dispatch IS NULL AND dispatch_attempts>=7 THEN 'failed' ELSE status END,
+                    next_dispatch_at=CASE WHEN dispatch IS NULL AND dispatch_attempts>=7 THEN NULL
+                       ELSE NOW()+make_interval(secs=>LEAST(3600,90*(1 << dispatch_attempts))) END
+                WHERE id=%s AND status='claimed' RETURNING status''',(reason[:300],run_id))
+            row=cur.fetchone()
+        if row:
+            LOG.warning('Dispatch %s %s: %s',run_id,'failed' if row[0]=='failed' else 'deferred',reason)
 
     def _mark_running(self,run_id,stage,job_id):
         with self.app.database() as conn,conn.cursor() as cur:
-            cur.execute("UPDATE factory_registry.issue_runs SET status='running',job_id=%s,updated_at=NOW() WHERE id=%s",
-                        (job_id,run_id))
+            cur.execute("""UPDATE factory_registry.issue_runs SET status='running',job_id=%s,updated_at=NOW(),
+                dispatch_error=NULL,dispatch_attempts=0,next_dispatch_at=NULL WHERE id=%s""",(job_id,run_id))
         return {'run_id':run_id,'stage':stage,'status':'running','job_id':job_id}
 
     def _dispatch_request(self,run,config,dispatch):
         run_id=run['run_id']
         event=run['event'];gh=self.client();repo=run['repository'];number=run['issue_number']
         track=self._track(repo,number)
-        live=gh.issue(repo,number)
+        try:
+            live=gh.issue(repo,number)
+        except self.app.RegistryError as exc:
+            if getattr(exc,'status_code',None) in (404,410):
+                raise DispatchTargetUnavailable('Issue no longer exists or is inaccessible') from exc
+            raise
         if live.get('state')!='open' or not config['agent']['auto_execute']:
             raise DispatchRejected('Issue is closed or automation is disabled')
         if self.app.ignored_issue(live,config):
@@ -917,7 +974,7 @@ class PipelineCoordinator(lifecycle.Coordinator):
         try:
             initial=self._job_card(board,run)
         except lifecycle.ProjectItemUnavailable as exc:
-            raise DispatchRejected(str(exc)) from exc
+            raise DispatchTargetUnavailable(str(exc)) from exc
         current_status=initial['status']
         move_card=current_status!=event['kanban']['columns'][expected]
         if move_card and (not current_status or current_status!=event.get('claim_status')):
@@ -1041,7 +1098,7 @@ class PipelineCoordinator(lifecycle.Coordinator):
                 board.set_status(run['event']['board_item_id'],expected)
                 approval=self._board_approval(self._job_card(board,run))
         except lifecycle.ProjectItemUnavailable as exc:
-            raise DispatchRejected(str(exc)) from exc
+            raise DispatchTargetUnavailable(str(exc)) from exc
         if approval['status']!=run['event']['kanban']['columns'][expected]:
             raise DispatchRejected('Kanban approval changed before starting worker')
         dispatch['board_approval']=approval
@@ -1127,7 +1184,11 @@ class PipelineCoordinator(lifecycle.Coordinator):
         with self.app.database() as conn,conn.cursor() as cur:
             cur.execute("UPDATE factory_registry.issue_runs SET updated_at=NOW() WHERE id=%s AND status='running'",(run_id,))
         try:
-            return super().status(run_id)
+            status=super().status(run_id)
+            if status['state'] in ('claimed','failed'):
+                run=self.read_run(run_id)
+                status.update(dispatch_error=run.get('dispatch_error'),next_dispatch_at=run.get('next_dispatch_at'))
+            return status
         except lifecycle.ManagerHTTPError as exc:
             if exc.status!=404:
                 raise
@@ -1169,7 +1230,12 @@ class PipelineCoordinator(lifecycle.Coordinator):
         newstate='failed';outcome='failed'
         try:
             self._completion_card(board,run)
-            live_issue=gh.issue(repo,number)
+            try:
+                live_issue=gh.issue(repo,number)
+            except self.app.RegistryError as exc:
+                if getattr(exc,'status_code',None) in (404,410):
+                    raise CompletionPaused('Issue no longer exists or is inaccessible') from exc
+                raise
             if self.app.ignored_issue(live_issue,event) or (
                     live_issue.get('state')!='open' and run.get('completion_board_target')!='done'):
                 raise CompletionPaused('Issue is closed or has a configured hold label')
@@ -1210,7 +1276,7 @@ class PipelineCoordinator(lifecycle.Coordinator):
                 summaries += [f'- #{n} `{k}`' for k,n in posted['tasks'].items()]
                 self._post_once(gh,repo,number,marker,'\n'.join(summaries)[:5900])
                 self._completion_card(board,run)
-                self._activate_plan(repo,number,run_id)
+                self._activate_plan(repo,number,run_id,posted['feature_tasks'])
                 self._complete_card(board,run,'done')
                 # Keep original Planning Issue history in GitHub, but close it
                 # only after all sub-Issues are created and recorded.
@@ -1334,7 +1400,7 @@ class PipelineCoordinator(lifecycle.Coordinator):
         merged=[];waiting=[]
         with self.app.database() as conn,conn.cursor() as cur:
             cur.execute("""SELECT repository,issue_number FROM factory_registry.pr_tracking
-                WHERE finalized_at IS NULL AND (merge_pending OR merge_sha IS NOT NULL OR
+                WHERE finalized_at IS NULL AND (ci_rework IS NOT NULL OR merge_pending OR merge_sha IS NOT NULL OR
                     (review_verdict='pass' AND reviewed_sha=head_sha))""")
             rows=cur.fetchall()
         for repo,num in rows:
@@ -1356,16 +1422,18 @@ class PipelineCoordinator(lifecycle.Coordinator):
     def _merge_one(self,gh,conf,repo,num):
         with self.app.database() as conn,conn.cursor() as cur:
             cur.execute("""SELECT pr_number,base_branch,head_sha,reviewed_sha,review_verdict,
-                                  merge_pending,merge_sha,finalized_at,reviewed_basis
+                                  merge_pending,merge_sha,finalized_at,reviewed_basis,ci_rework
                            FROM factory_registry.pr_tracking WHERE repository=%s AND issue_number=%s""",
                         (repo,num))
             row=cur.fetchone()
         if not row:
             return None,None
-        pr_num,base,sha,reviewed,verdict,intent,merge_sha,finalized,reviewed_basis=row
-        if finalized or (not intent and not merge_sha and (verdict!='pass' or sha!=reviewed)):
+        pr_num,base,sha,reviewed,verdict,intent,merge_sha,finalized,reviewed_basis,ci_rework=row
+        if finalized or (not ci_rework and not intent and not merge_sha and (verdict!='pass' or sha!=reviewed)):
             return None,None
         board=self.board(gh,conf)
+        if ci_rework:
+            return None,self._resume_ci_rework(gh,conf,board,repo,num,ci_rework)
         card=next((card for card in board.all_cards() if card['issue']['number']==num),None)
         pull=read(gh,f'{repo_path(repo)}/pulls/{pr_num}')
         if pull['head']['sha']!=sha or pull['base']['ref']!=base:
@@ -1401,25 +1469,7 @@ class PipelineCoordinator(lifecycle.Coordinator):
         if check_result=='pending':
             return None,{'reason':'CI pending','checks':statuses}
         if check_result=='failure':
-            issue=gh.issue(repo,num)
-            if (issue.get('state')!='open' or self.app.ignored_issue(issue,conf) or
-                    board.current_status(card['item_id'])!=conf['kanban']['columns']['review']):
-                return None,{'reason':'Issue closed, on hold, or no longer approved for merge'}
-            findings=[{'title':'GitHub CI check failed','detail':f'{name}: {state}','path':''}
-                      for name,state in statuses.items() if state in ('failure','error')]
-            child=self._defect_once(gh,repo,num,pr_num,sha,findings)
-            publish_status(gh,repo,sha,'failure',f'CI failed: defect #{child}')
-            track=self._track(repo,num)
-            track['review_verdict']='fail'
-            track['retry_count']+=1
-            self._post_once(gh,repo,num,f'<!-- factory:ci-failed sha={sha} -->',
-                            f'### CI fehlgeschlagen\n\nFehler-Issue #{child}. Zurueck zur automatischen Entwicklung.')
-            self._save_track(repo,num,track)
-            self._set_merge(repo,num,sha,pending=False)
-            if board.current_status(card['item_id'])==conf['kanban']['columns']['review']:
-                board.set_status(card['item_id'],
-                    'failed' if track['retry_count']>=conf['pipeline']['max_review_cycles'] else 'in_progress')
-            return None,{'reason':'CI failed; defect created'}
+            return None,self._begin_ci_rework(gh,conf,board,card,repo,num,pr_num,pull,reviewed_basis,statuses)
         if pull.get('mergeable') is not True or pull.get('mergeable_state') not in ('clean','unstable'):
             return None,{'reason':'GitHub mergeability pending/blocked'}
         latest=read(gh,f'{repo_path(repo)}/pulls/{pr_num}')
@@ -1442,6 +1492,102 @@ class PipelineCoordinator(lifecycle.Coordinator):
         merge_sha=response.get('sha')
         self._confirm_merge(repo,num,sha,merge_sha)
         return self._finalize_merge(gh,board,card,repo,num,pr_num,sha,merge_sha)
+
+    def _begin_ci_rework(self,gh,conf,board,card,repo,num,pr_number,pull,basis,statuses):
+        issue=gh.issue(repo,num)
+        try:
+            current=board.current_card(card['item_id'])
+        except lifecycle.ProjectItemUnavailable:
+            return {'reason':'Kanban card unavailable'}
+        if (issue.get('state')!='open' or self.app.ignored_issue(issue,conf)
+                or current['status']!=conf['kanban']['columns']['review']):
+            return {'reason':'Issue closed, on hold, or no longer approved for merge'}
+        track=self._track(repo,num)
+        sha=pull['head']['sha']
+        if (not track or track['pr_number']!=pr_number or track['head_sha']!=sha or track['review_verdict']!='pass'
+                or track['reviewed_sha']!=sha or track.get('reviewed_basis')!=basis):
+            return {'reason':'Review changed during CI checks'}
+        if pull['base']['ref']!=track['base_branch']:
+            return {'reason':'PR base changed during CI checks'}
+        retries=track['retry_count']+1
+        target='failed' if retries>=conf['pipeline']['max_review_cycles'] else 'in_progress'
+        rework={
+            'pr':track['pr_number'],'sha':sha,'base':track['base_branch'],'basis':basis,
+            'generation':track['review_generation'],'retry_count':retries,
+            'item_id':card['item_id'],'approval':self._board_approval(current),
+            'target':target,'target_status':conf['kanban']['columns'][target],
+            'findings':[{'title':'GitHub CI check failed','detail':f'{name}: {state}','path':''}
+                        for name,state in sorted(statuses.items()) if state in ('failure','error')],
+        }
+        with self.app.database() as conn,conn.cursor() as cur:
+            cur.execute('''UPDATE factory_registry.pr_tracking
+                SET ci_rework=%s::jsonb,review_verdict='fail',retry_count=%s,merge_pending=FALSE,updated_at=NOW()
+                WHERE repository=%s AND issue_number=%s AND pr_number=%s AND head_sha=%s AND reviewed_sha=%s
+                  AND review_generation=%s AND reviewed_basis=%s AND retry_count=%s
+                  AND review_verdict='pass' AND ci_rework IS NULL AND merge_sha IS NULL''',
+                (json.dumps(rework),retries,repo,num,rework['pr'],sha,sha,rework['generation'],basis,retries-1))
+            if cur.rowcount!=1:
+                return {'reason':'Review changed during CI checks'}
+        return self._resume_ci_rework(gh,conf,board,repo,num,rework)
+
+    def _update_ci_rework(self,repo,num,rework,*,clear=False):
+        with self.app.database() as conn,conn.cursor() as cur:
+            cur.execute('''UPDATE factory_registry.pr_tracking SET ci_rework=%s::jsonb,updated_at=NOW()
+                WHERE repository=%s AND issue_number=%s AND pr_number=%s AND head_sha=%s
+                  AND review_generation=%s AND ci_rework IS NOT NULL''',
+                (None if clear else json.dumps(rework),repo,num,rework['pr'],rework['sha'],rework['generation']))
+            return cur.rowcount==1
+
+    def _ci_rework_card(self,gh,conf,board,repo,num,rework):
+        pull=read(gh,f'{repo_path(repo)}/pulls/{rework["pr"]}')
+        if (pull['state']!='open' or pull['head']['sha']!=rework['sha']
+                or pull['base']['ref']!=rework['base'] or pull['base']['ref']!=conf['pipeline']['base_branch']
+                or self._pull_basis(gh,repo,pull)!=rework['basis']):
+            return None
+        try:
+            issue=gh.issue(repo,num)
+            card=board.current_card(rework['item_id'])
+        except lifecycle.ProjectItemUnavailable:
+            return None
+        except self.app.RegistryError as exc:
+            if getattr(exc,'status_code',None)==404:
+                return None
+            raise
+        reference=card['issue']
+        if (issue.get('state')!='open' or self.app.ignored_issue(issue,conf)
+                or reference.get('number')!=num
+                or (reference.get('repository') or {}).get('nameWithOwner','').lower()!=repo.lower()
+                or conf['kanban']['columns'].get(rework['target'])!=rework['target_status']):
+            return None
+        approval=self._board_approval(card)
+        if approval==rework['approval'] or (rework.get('reported') and card['status']==rework['target_status']):
+            return card
+        return None
+
+    def _resume_ci_rework(self,gh,conf,board,repo,num,rework):
+        card=self._ci_rework_card(gh,conf,board,repo,num,rework)
+        if not card:
+            self._update_ci_rework(repo,num,rework,clear=True)
+            LOG.info('CI rework paused for %s#%s at %s',repo,num,rework['sha'])
+            return {'reason':'CI rework paused: PR or Kanban approval changed'}
+        if not rework.get('reported'):
+            sha=rework['sha']
+            child=self._defect_once(gh,repo,num,rework['pr'],sha,rework['findings'])
+            publish_status(gh,repo,sha,'failure',f'CI failed: defect #{child}')
+            self._post_once(gh,repo,num,f'<!-- factory:ci-failed sha={sha} -->',
+                            f'### CI fehlgeschlagen\n\nFehler-Issue #{child}. Zurueck zur automatischen Entwicklung.')
+            rework={**rework,'reported':True}
+            if not self._update_ci_rework(repo,num,rework):
+                return {'reason':'CI rework superseded'}
+            card=self._ci_rework_card(gh,conf,board,repo,num,rework)
+            if not card:
+                self._update_ci_rework(repo,num,rework,clear=True)
+                LOG.info('CI rework paused before board update for %s#%s',repo,num)
+                return {'reason':'CI rework paused: PR or Kanban approval changed'}
+        if card['status']!=rework['target_status']:
+            board.set_status(rework['item_id'],rework['target'])
+        self._update_ci_rework(repo,num,rework,clear=True)
+        return {'reason':'CI failed; defect created'}
 
     def _finalize_merge(self,gh,board,card,repo,num,pr_num,sha,merge_sha):
         self._finish_merge(gh,board,card,repo,num,pr_num,sha)

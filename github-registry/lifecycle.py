@@ -195,7 +195,12 @@ class ProjectBoard:
             }
           }
         } }'''
-        item = self.client.graphql(query, {'id':item_id,'name':self.board['status_field']}).get('node')
+        try:
+            item = self.client.graphql(query, {'id':item_id,'name':self.board['status_field']}).get('node')
+        except Exception as exc:
+            if getattr(exc,'error_type',None)=='NOT_FOUND' and getattr(exc,'path',None)==['node']:
+                raise ProjectItemUnavailable('GitHub Project item no longer exists') from exc
+            raise
         if not item or item.get('id') != item_id or item.get('isArchived'):
             raise ProjectItemUnavailable('GitHub Project item no longer exists or is archived')
         status=item.get('fieldValueByName') or {}

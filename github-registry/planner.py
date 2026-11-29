@@ -8,10 +8,12 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import re
 
 MARKER = re.compile(r'<!-- factory:plan-parent=(\d+) kind=(feature|task) key=([a-z0-9-]{1,50})(?: deps=([a-z0-9,-]*))?(?: source=(development|bug|feature))? -->')
 REVISION = re.compile(r'\A<!-- factory:plan-revision=([0-9a-f]{24}) -->\n')
+LOG = logging.getLogger('factory.github-planner')
 MAX_FEATURES = 12
 MAX_TASKS = 40
 MAX_PER_FEATURE = 12
@@ -155,7 +157,7 @@ def publish_plan(gh, repo, parent, plan, board, *, work_type=None, record_child=
     identity=gh.identity().lower()
     if not identity:
         raise RuntimeError('Missing GitHub publisher identity')
-    feature_numbers={};task_numbers={};new_numbers=[]
+    feature_numbers={};task_numbers={};new_numbers=[];feature_tasks={}
 
     def get_or_create(title, body):
         if revision:
@@ -184,27 +186,67 @@ def publish_plan(gh, repo, parent, plan, board, *, work_type=None, record_child=
         _link_child(gh,endpoint,parent,found)
     for feature in plan['features']:
         feature_number=feature_numbers[feature['key']]
+        feature_tasks[feature_number]=[]
         for task in feature['tasks']:
             found=get_or_create(f'[{task_label}] {task["title"]}',
                 _body_for(parent,'task',task['key'],f'#{feature_number} {feature["title"]}',
                           task,task['depends_on'],source_type=work_type))
             task_numbers[task['key']]=found['number']
+            feature_tasks[feature_number].append(found['number'])
             _link_child(gh,endpoint,feature_number,found)
-    return {'features':feature_numbers,'tasks':task_numbers,'created_numbers':new_numbers}
+    return {'features':feature_numbers,'tasks':task_numbers,'created_numbers':new_numbers,'feature_tasks':feature_tasks}
 
 
 def task_key(marker, key):
     return marker['parent'], marker['revision'], key
 
 
-def release_tasks(gh,board,*,trusted=None):
+def _feature_ready(gh,endpoint,number,marker,cards,visible_tasks,trusted,expected,done_status):
+    native=list(gh.pages(f'{endpoint}/{number}/sub_issues',query={'per_page':100}))
+    native_numbers=[task.get('number') for task in native]
+    if not native or len(native_numbers)!=len(set(native_numbers)) or None in native_numbers:
+        raise ValueError('Native task membership is missing or ambiguous')
+    members=set(native_numbers)
+    if (expected is not None and (len(expected)!=len(members) or set(expected)!=members)
+            or not visible_tasks.issubset(members)):
+        raise ValueError('Native task membership differs from the published plan')
+
+    keys=set()
+    ready=True
+    for task in native:
+        child=parse_child(task)
+        if (not child or child['kind']!='task' or task_key(child,None)!=task_key(marker,None)
+                or not _belongs_to_feature(task,number) or (trusted and not trusted(task))
+                or child['key'] in keys):
+            raise ValueError(f'Task #{task["number"]} has invalid plan provenance')
+        keys.add(child['key'])
+        matches=cards.get(task['number'],[])
+        if len(matches)!=1 or not matches[0].get('status'):
+            raise ValueError(f'Task #{task["number"]} has a missing, archived or ambiguous board status')
+        board_task=matches[0]['issue']
+        if (board_task.get('node_id')!=task.get('node_id') or
+                (trusted and not trusted(board_task))):
+            raise ValueError(f'Task #{task["number"]} does not match its board card')
+        if matches[0]['status']!=done_status:
+            ready=False
+    return ready
+
+
+def _belongs_to_feature(issue,number):
+    return bool(re.search(r'^(?:Feature|Fixbereich|Entwicklungsbereich): #'+str(number)+r'\b',
+                          str(issue.get('body') or ''),re.MULTILINE))
+
+
+def release_tasks(gh,board,*,trusted=None,planned_tasks=None):
     """Promote unblocked Backlog task cards after their plan is Done.
 
     This is GitHub-only state orchestration; no AI worker is spawned.
     """
     cards=board.all_cards()
     columns=board.board['columns']
-    by_number={x['issue']['number']:x for x in cards}
+    by_number={}
+    for card in cards:
+        by_number.setdefault(card['issue']['number'],[]).append(card)
     task_by_key={}
     tasks=[]
     for card in cards:
@@ -218,8 +260,8 @@ def release_tasks(gh,board,*,trusted=None):
         if (card['status']!=columns['backlog'] or card['issue'].get('state')!='open'
                 or task_by_key.get(task_key(marker,marker['key'])) is None):
             continue
-        plan_card=by_number.get(marker['parent'])
-        if not plan_card or plan_card['status']!=columns['done']:
+        plan_cards=by_number.get(marker['parent'],[])
+        if len(plan_cards)!=1 or plan_cards[0]['status']!=columns['done']:
             continue
         deps=[task_by_key.get(task_key(marker,key)) for key in marker['depends_on']]
         if any(x is None or x['status']!=columns['done'] for x in deps):
@@ -234,19 +276,23 @@ def release_tasks(gh,board,*,trusted=None):
                 or (trusted is not None and not trusted(feature_card['issue']))):
             continue
         number=feature_card['issue']['number']
-        feature_tasks=[]
-        for child, child_marker in tasks:
-            if task_key(child_marker,None)!=task_key(marker,None):
-                continue
-            if re.search(r'^(?:Feature|Fixbereich|Entwicklungsbereich): #' + str(number) + r'\b',
-                         str(child['issue'].get('body') or ''), re.MULTILINE):
-                feature_tasks.append(child)
-        if feature_tasks and all(item['status']==columns['done'] for item in feature_tasks):
-            board.set_status(feature_card['item_id'],'done')
+        visible_tasks={card['issue']['number'] for card,child in tasks
+                       if task_key(child,None)==task_key(marker,None)
+                       and _belongs_to_feature(card['issue'],number)}
+        from urllib.parse import quote
+        endpoint='repos/'+'/'.join(quote(x,safe='') for x in board.config['repository'].split('/'))+'/issues'
+        try:
+            if len(by_number[number])!=1:
+                raise ValueError('Feature has ambiguous board cards')
+            expected=planned_tasks(number,marker) if planned_tasks else None
+            ready=_feature_ready(gh,endpoint,number,marker,by_number,visible_tasks,trusted,expected,columns['done'])
+        except Exception as exc:
+            LOG.warning('Feature #%s in %s cannot be completed: %s',number,board.config['repository'],exc)
+            continue
+        if ready:
             if feature_card['issue'].get('state')=='open':
-                from urllib.parse import quote
-                path='repos/'+'/'.join(quote(x,safe='') for x in board.config['repository'].split('/'))
-                gh.request('PATCH',f'{path}/issues/{number}',{'state':'closed','state_reason':'completed'})
+                gh.request('PATCH',f'{endpoint}/{number}',{'state':'closed','state_reason':'completed'})
+            board.set_status(feature_card['item_id'],'done')
     return released
 
 

@@ -183,7 +183,7 @@ class RemovalTests(unittest.TestCase):
 
     def test_claimed_run_rechecks_allowlist_before_worker_spawn(self):
         db=FakeDB()
-        run={'state':'claimed','stage':'developer','repository':'team/app',
+        run={'run_id':'a'*24,'state':'claimed','stage':'developer','repository':'team/app',
              'issue_number':1, 'job_id':None}
         with patch.object(app.COORD,'read_run',return_value=run), \
              patch.object(app.COORD,'_configs',return_value=(Mock(),{})), \
