@@ -40,23 +40,58 @@ Referenzen. [Build-Vergleich](release-inventory/reproducibility.tsv) ·
 
 Alle 21 komprimierten Berichte wurden dekodiert und den Image-IDs
 zugeordnet. Die Auswertung enthält Paket- und Lizenzmetadaten, SHA-256 der
-Berichte und die Grype-Datenbank vom 29. November 2026. Die drei Worker
-enthalten die Node-Lizenz unter `usr/local/LICENSE` und die
-Setuptools-Attribution unter `usr/share/doc/python3-setuptools/copyright`,
-auch wenn Syft für diese Pakete keine SPDX-Lizenz ausweist. [Auswertung](release-inventory/audit.json)
+Berichte und die Grype-Datenbank vom 29. November 2026. Die Advisory-Liste
+fasst Mehrfachtreffer nach Quellpaket, Version und Advisory zusammen. Sie
+nennt die enthaltenen Binärpakete und Images. Die zweite Liste hält den
+Abgleich der verbleibenden kritischen Treffer und der hohen Treffer mit
+Fixversion gegen die jeweils zuständige Quelle fest.
+[Auswertung](release-inventory/audit.json) ·
+[Advisory-Liste](release-inventory/advisories.tsv) ·
+[Quellenabgleich](release-inventory/advisory-sources.tsv)
 
 | Image | Kritische Grype-Treffer | Einordnung |
 | --- | ---: | --- |
-| Codex, Claude, Gemini | je 29 | Mehrere betroffene Binary-Pakete teilen ein Debian-Quellpaket. Betroffen sind curl, glibc und SQLite. Grype führt die kritischen Treffer als `wont-fix`, für 14 hohe Treffer pro Worker sind Fixversionen erfasst (zehn npm, vier Debian). |
-| GitHub Registry | 0 | Der Bericht enthält Treffer niedrigerer Schweregrade. |
-| Agent Manager | 1 | Alpine ordnet den Treffer zlib zu und nennt eine Fixversion. Er betrifft die Basis des Managers. |
-| n8n | 1 | NVD-CPE-Zuordnung zu GraphicsMagick. Die Anwendbarkeit hängt davon ab, wie n8n dieses Paket nutzt. |
-| PostgreSQL | 4 | Ein Alpine-zlib-Treffer und drei Go-Standardbibliotheks-Treffer aus dem Hilfsprogramm-Umfeld. Grype meldet Fixversionen und hat die Go-Treffer auf Modulebene zugeordnet. |
+| Codex, Claude, Gemini | je 29 | Zehn Advisories betreffen curl, glibc und SQLite. Der Debian-Tracker führt die installierten Bookworm-Versionen als betroffen und dokumentiert die Behandlung für Bookworm. Die gepinnten Worker enthalten das PAM-Update auf `1.5.2-6+deb12u3`. Die verbleibenden hohen Treffer mit Fixversion betreffen Abhängigkeiten der gebündelten npm-Installation. |
+| GitHub Registry | 0 | Der Bericht enthält hohe Treffer aus der Debian-Basis ohne vom Scanner ausgewiesenen Fix für diese Distribution. |
+| Agent Manager | 0 | Die per SHA-256 gepinnten und von Alpine signierten APKs aktualisieren zlib auf `1.4-r0`, OpenSSL auf `3.5.9-r1` und Kerberos auf `1.22.3-r0`. Der zlib-Treffer und die 17 zuvor gemeldeten hohen Treffer mit Fixversion entfallen. |
+| n8n | 1 | Der NVD-CPE-Treffer zu GraphicsMagick ist durch den Upstream-Quellstand widerlegt. Das Alpine-Paket `1.3.47-r0` basiert auf dem Originaltarball `1.3.47`. Dessen Changelog dokumentiert die Korrektur zum selben OSS-Fuzz-Fall 406320404, den der CVE-Eintrag nennt. |
+| PostgreSQL | 3 | In `17.12-alpine3.24` ist zlib `1.4-r0` enthalten. Die verbleibenden Modulmeldungen beziehen sich auf die in `/usr/local/bin/gosu` erkannte Go-Standardbibliothek. `GO-2026-6604` betrifft Windows. `GO-2026-6612` und `GO-2026-4337` betreffen HTTP/2-Server und TLS-Konfiguration, die der geprüfte `gosu`-Startpfad zum Benutzerwechsel und `exec` nicht aufruft. |
 
-Die Schweregrade stammen aus den jeweils angegebenen Advisory-Quellen.
-Verwendung eines betroffenen Codepfads und Verfügbarkeit eines korrigierten
-Image-Digests müssen für die Distribution gesondert bewertet werden.
+[Debian PAM](https://security-tracker.debian.org/tracker/CVE-2025-6020) ·
+[Alpine-Sicherheitsdaten](https://secdb.alpinelinux.org/v3.24/main.json) ·
+[GraphicsMagick-CVE](https://www.cve.org/CVERecord?id=CVE-2025-32460) ·
+[GraphicsMagick-Quellarchiv](https://distfiles.alpinelinux.org/distfiles/v3.24/GraphicsMagick-1.3.47.tar.xz) ·
+[Alpine GraphicsMagick APKBUILD](https://github.com/alpinelinux/aports/blob/3.24-stable/community/graphicsmagick/APKBUILD) ·
+[gosu-Quellcode](https://github.com/tianon/gosu/tree/1.20) ·
+[Go TLS](https://pkg.go.dev/vuln/GO-2026-4337) ·
+[Go HTTP/2](https://pkg.go.dev/vuln/GO-2026-6612) ·
+[Go Windows](https://pkg.go.dev/vuln/GO-2026-6604)
 
-Das PostgreSQL-Image enthält keinen vom Export erfassten Lizenztext. Der
-versionsgenaue [Copyright-Hinweis für PostgreSQL 17.11](release-inventory/upstream/postgresql-17.11.COPYRIGHT)
-stammt aus dem Upstream-Release und ist separat beigefügt.
+Die übrigen hohen Treffer mit Herstellerfix betreffen npm in den
+Worker-Images, npm und Alpine-Bibliotheken im gepinnten n8n-Image sowie
+Alpine-Bibliotheken und die Go-Version des `gosu`-Hilfsprogramms im
+PostgreSQL-Image. Die betroffenen Worker-Pakete liegen unter
+`/usr/local/lib/node_modules/npm` und werden mit der Node-Basis ausgeliefert.
+Sie sind relevant für npm-Aufrufe im jeweiligen Worker. n8n enthält
+unter anderem betroffene Bibliotheken für die Verarbeitung von
+HTTP-Anfragen und für Workflow-Ausgaben. Dort bestimmt die Verwendung des
+betroffenen Pakets im Dienst oder Workflow die Erreichbarkeit. Im
+PostgreSQL-Image beziehen sich Go-Treffer auf das Startprogramm und
+Alpine-Treffer auf die Bibliotheken des Images. Bei npm dokumentiert
+`observation` die betroffenen Versionszweige und die jeweils ersten
+korrigierten Versionen.
+
+Die [Lizenzprüfung](release-inventory/license-gaps.tsv) ordnet alle 74
+fehlenden SPDX-Angaben einem Image-Pfad, einem versionsgenauen
+Upstream-Hinweis, internen Paketmetadaten oder einer dokumentierten Lücke
+zu. Ergänzende Hinweise für PostgreSQL, Go-Module, distlib, js-nacl, ssh2
+und den n8n-Sandbox-Client liegen in [upstream](release-inventory/upstream).
+Für `@getzep/zep-cloud@1.0.6`, `@getzep/zep-js@2.0.2` und
+`dreamopt@0.8.0` enthielten die konkreten npm-Archive und Quell-Tags keine
+versionsgenaue Lizenzattribution. Factory bezieht n8n direkt vom Upstream.
+Die Weitergabe eines eigenen n8n-Image-Abzugs setzt die Klärung dieser drei
+Lücken mit den Rechteinhabern voraus.
+
+`release-triage.py release-inventory advisories` und
+`release-triage.py release-inventory license-gaps` erzeugen die Listen
+aus den archivierten Reports erneut.

@@ -7,6 +7,7 @@ import gzip
 import hashlib
 import json
 from pathlib import Path
+import subprocess
 
 
 UNKNOWN_LICENSES = {None, '', 'NOASSERTION', 'NONE'}
@@ -63,14 +64,37 @@ def audit_image(root, row):
     return results
 
 
+def verify_published(root, results):
+    published = json.loads((root / 'audit.json').read_text())
+    if published != results:
+        raise ValueError('Published audit does not match the decoded reports')
+    image_ids = {row['image_id'] for row in results}
+    expected_reports = {
+        f'{image_id.removeprefix("sha256:")}.{kind}.json.gz'
+        for image_id in image_ids for kind in ('spdx', 'notices', 'vulnerabilities')
+    }
+    if {p.name for p in root.glob('*.json.gz')} != expected_reports:
+        raise ValueError('Unexpected or missing gzip reports in the inventory')
+    for row in results:
+        document, = json.loads(subprocess.check_output(['docker', 'image', 'inspect', row['image']]))
+        platform = f'{document["Os"]}/{document["Architecture"]}'
+        if (document['Id'], platform, document['RootFS']['Layers']) != (
+                row['image_id'], row['platform'], row['diff_ids']):
+            raise ValueError(f"Published inventory differs from the loaded image {row['image']}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('inventory', type=Path)
+    parser.add_argument('--verify', action='store_true', help='check the published report and loaded Docker images')
     args = parser.parse_args()
     with (args.inventory / 'images.tsv').open(newline='', encoding='utf-8') as manifest:
         rows = list(csv.DictReader(manifest, delimiter='\t'))
     results = [audit_image(args.inventory, row) for row in rows]
-    print(json.dumps(results, indent=2, sort_keys=True))
+    if args.verify:
+        verify_published(args.inventory, results)
+    else:
+        print(json.dumps(results, indent=2, sort_keys=True))
 
 
 if __name__ == '__main__':

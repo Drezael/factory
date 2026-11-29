@@ -1,5 +1,24 @@
 FROM python:3.12-alpine@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89
 ARG SOURCE_DATE_EPOCH=1795824000
+ARG TARGETARCH
+# Alpine 3.24 security updates, using signed APKs and known hashes for each target.
+RUN --mount=type=bind,source=alpine-security.lock,target=/tmp/alpine-security.lock \
+    set -eu; \
+    case "$TARGETARCH" in \
+      amd64) arch=x86_64 ;; \
+      arm64) arch=aarch64 ;; \
+      *) exit 2 ;; \
+    esac; \
+    directory=$(mktemp -d); \
+    while read -r package amd64_hash arm64_hash; do \
+      digest=$amd64_hash; \
+      if [ "$arch" = aarch64 ]; then digest=$arm64_hash; fi; \
+      wget -q -O "$directory/$package" "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/$arch/$package"; \
+      printf '%s  %s\n' "$digest" "$directory/$package" | sha256sum -c -; \
+    done < /tmp/alpine-security.lock; \
+    apk add --no-network --no-cache "$directory"/*.apk; \
+    rm -rf "$directory"; \
+    rm -f /var/log/apk.log
 WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1

@@ -662,53 +662,74 @@ class PipelineCoordinator(lifecycle.Coordinator):
         if os.getenv('FACTORY_GITHUB_AUTORUN_ENABLED','false').lower()!='true':
             return {'claimed':False,'reason':'FACTORY_GITHUB_AUTORUN_ENABLED=false'}
         gh,configs=self._configs()
+        # Reserve the turn in a short transaction. No queue or GitHub work
+        # holds the shared scheduler lock.
         with self.app.database() as conn,conn.cursor() as cur:
-            # Recover n8n executions interrupted after claim, start, or finish.
-            cur.execute('''WITH stale AS (
+            cur.execute('''UPDATE factory_registry.runner_schedule
+                SET slot=mod(slot+1,3) WHERE id=TRUE RETURNING slot''')
+            slot=cur.fetchone()[0]
+        # Prefer fresh work immediately after operational recovery, then
+        # revisit a dependency wait. Empty slots fall through in that order.
+        order=(('waiting','recovery','fresh'),
+               ('recovery','fresh','waiting'),
+               ('fresh','recovery','waiting'))
+        with self.app.database() as conn,conn.cursor() as cur:
+            for kind in order[slot]:
+                if kind=='fresh':
+                    result=self._claim_pending(conn,cur,gh,configs)
+                else:
+                    result=self._recover_due(cur,configs,waiting=kind=='waiting')
+                if result:
+                    return result
+        return {'claimed':False,'reason':'No eligible work in the current registry allowlist'}
+
+    def _recover_due(self,cur,configs,*,waiting):
+        # Keep durable in-flight/ACK recovery separate from dependency waits.
+        cur.execute('''WITH stale AS (
                 SELECT id FROM factory_registry.issue_runs
                 WHERE (status IN ('claimed','running') OR
                        (status IN ('completed','failed') AND job_id IS NOT NULL
                         AND dispatch IS NOT NULL AND NOT workspace_acknowledged AND NOT preserve_workspace))
+                  AND waiting_for_prerequisites=%s
                   AND lower(repository)=ANY(%s) AND updated_at < NOW() - INTERVAL '90 seconds'
                   AND (status<>'claimed' OR next_dispatch_at IS NULL OR next_dispatch_at<=NOW())
-                ORDER BY updated_at FOR UPDATE SKIP LOCKED LIMIT 1
+                ORDER BY updated_at,id FOR UPDATE SKIP LOCKED LIMIT 1
             ) UPDATE factory_registry.issue_runs r SET updated_at=NOW() FROM stale
-              WHERE r.id=stale.id RETURNING r.id,r.repository,r.issue_number,r.stage''',(list(configs),))
-            recovered=cur.fetchall()
-            if recovered:
-                run_id,repo,number,stage=recovered[0]
-                return {'claimed':True,'run_id':run_id,'repository':repo,'issue_number':number,'stage':stage}
-            enabled=[repo for repo,conf in configs.items() if conf['agent']['auto_execute']]
-            cur.execute('''SELECT id,payload FROM factory_registry.issue_events
+              WHERE r.id=stale.id RETURNING r.id,r.repository,r.issue_number,r.stage''',(waiting,list(configs)))
+        recovered=cur.fetchone()
+        if recovered:
+            run_id,repo,number,stage=recovered
+            return {'claimed':True,'run_id':run_id,'repository':repo,'issue_number':number,'stage':stage}
+
+    def _claim_pending(self,conn,cur,gh,configs):
+        enabled=[repo for repo,conf in configs.items() if conf['agent']['auto_execute']]
+        cur.execute('''SELECT id,payload FROM factory_registry.issue_events
                 WHERE status='pending' AND next_claim_at<=NOW() AND lower(repository)=ANY(%s)
                   AND payload->>'board_item_id' IS NOT NULL
                 ORDER BY CASE payload->>'work_type' WHEN 'development' THEN 0 WHEN 'bug' THEN 1 WHEN 'feature' THEN 2 ELSE 3 END,
                 id FOR UPDATE SKIP LOCKED LIMIT 100''',(enabled,))
-            quota={}
-            for event_id,payload in cur.fetchall():
-                # Every examined pending event yields its place until its next retry.
-                cur.execute('''UPDATE factory_registry.issue_events
-                    SET next_claim_at=NOW()+make_interval(secs=>LEAST(21600,60*(1 << LEAST(claim_deferrals,9)))),
-                        claim_deferrals=LEAST(claim_deferrals+1,10) WHERE id=%s''',(event_id,))
-                try:
-                    with conn.transaction():
-                        result=self._claim_candidate(cur,gh,configs,quota,event_id,payload)
-                except (InvalidClaimEvent,lifecycle.ProjectItemUnavailable) as exc:
-                    cur.execute("""UPDATE factory_registry.issue_events
-                        SET status='acknowledged',acknowledged_at=NOW(),claim_error=%s WHERE id=%s""",
-                        (str(exc),event_id))
-                    LOG.warning('Queue event %s retired: %s',event_id,exc)
-                    continue
-                except (self.app.RegistryError,RuntimeError,ValueError,KeyError,TypeError) as exc:
-                    cur.execute('UPDATE factory_registry.issue_events SET claim_error=%s WHERE id=%s',
-                                (type(exc).__name__,event_id))
-                    LOG.warning('Queue event %s deferred after %s',event_id,type(exc).__name__)
-                    continue
-                if result:
-                    return result
-        # There is no legacy fallback: it could execute stale queued events
-        # after a .repo file has been deleted from the registry.
-        return {'claimed':False,'reason':'No eligible work in the current registry allowlist'}
+        quota={}
+        for event_id,payload in cur.fetchall():
+            # Every examined pending event yields its place until its next retry.
+            cur.execute('''UPDATE factory_registry.issue_events
+                SET next_claim_at=NOW()+make_interval(secs=>LEAST(21600,60*(1 << LEAST(claim_deferrals,9)))),
+                    claim_deferrals=LEAST(claim_deferrals+1,10) WHERE id=%s''',(event_id,))
+            try:
+                with conn.transaction():
+                    result=self._claim_candidate(cur,gh,configs,quota,event_id,payload)
+            except (InvalidClaimEvent,lifecycle.ProjectItemUnavailable) as exc:
+                cur.execute("""UPDATE factory_registry.issue_events
+                    SET status='acknowledged',acknowledged_at=NOW(),claim_error=%s WHERE id=%s""",
+                    (str(exc),event_id))
+                LOG.warning('Queue event %s retired: %s',event_id,exc)
+                continue
+            except (self.app.RegistryError,RuntimeError,ValueError,KeyError,TypeError) as exc:
+                cur.execute('UPDATE factory_registry.issue_events SET claim_error=%s WHERE id=%s',
+                            (type(exc).__name__,event_id))
+                LOG.warning('Queue event %s deferred after %s',event_id,type(exc).__name__)
+                continue
+            if result:
+                return result
 
     def _claim_candidate(self,cur,gh,configs,quota,event_id,payload):
         event=payload if isinstance(payload,dict) else json.loads(payload)
@@ -890,8 +911,9 @@ class PipelineCoordinator(lifecycle.Coordinator):
         try:
             return self._start_claimed(run)
         except PrerequisitesPending as exc:
-            self._wait_for_prerequisites(run_id,str(exc),exc.approval)
-            raise self.app.RegistryError(str(exc)) from exc
+            next_retry=self._wait_for_prerequisites(run_id,str(exc),exc.approval)
+            return {'run_id':run_id,'stage':run['stage'],'status':'blocked',
+                    'waiting_for_prerequisites':True,'reason':str(exc),'next_dispatch_at':next_retry}
         except DispatchRejected as exc:
             self._fail_dispatch(run_id,str(exc))
             # The target may be deleted or archived. Recording a terminal run
@@ -963,9 +985,11 @@ class PipelineCoordinator(lifecycle.Coordinator):
                 SET waiting_for_prerequisites=TRUE,dispatch_error=%s,updated_at=NOW(),
                     next_dispatch_at=NOW()+INTERVAL '2 minutes',
                     prerequisite_approval=COALESCE(prerequisite_approval,%s::jsonb)
-                WHERE id=%s AND status='claimed' ''',
+                WHERE id=%s AND status='claimed' RETURNING next_dispatch_at''',
                 (reason[:300],json.dumps(approval) if approval is not None else None,run_id))
+            next_retry=cur.fetchone()[0]
         LOG.info('Dispatch %s waiting for prerequisites: %s',run_id,reason)
+        return next_retry.isoformat()
 
     def _defer_dispatch(self,run_id,reason):
         with self.app.database() as conn,conn.cursor() as cur:

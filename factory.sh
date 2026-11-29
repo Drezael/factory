@@ -174,6 +174,8 @@ repair_env() {
     case "$key:$current" in
       FACTORY_CODEX_VERSION:latest|FACTORY_CLAUDE_VERSION:latest|FACTORY_GEMINI_VERSION:latest)
         set_env_value "$key" "$pinned" ;;
+      POSTGRES_IMAGE:postgres:17-alpine|POSTGRES_IMAGE:postgres:17-alpine@sha256:266d3c257594e195b309ae9d1805e54c788f1d7b375f56bf6c367aac6c917e7b)
+        set_env_value "$key" "$pinned" ;;
       N8N_IMAGE:*|POSTGRES_IMAGE:*)
         if [[ "$current" == "${pinned%@sha256:*}" ]]; then
           set_env_value "$key" "$pinned"

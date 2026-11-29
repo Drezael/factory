@@ -22,7 +22,7 @@ LEGACY_SETTINGS = {
     'FACTORY_CLAUDE_VERSION': 'latest',
     'FACTORY_GEMINI_VERSION': 'latest',
     'N8N_IMAGE': 'docker.n8n.io/n8nio/n8n:2.48.5',
-    'POSTGRES_IMAGE': 'postgres:17-alpine',
+    'POSTGRES_IMAGE': 'postgres:17-alpine@sha256:266d3c257594e195b309ae9d1805e54c788f1d7b375f56bf6c367aac6c917e7b',
 }
 RELEASE_SETTINGS = {
     'FACTORY_AGENT_IMAGE_PREFIX': 'factory-audit',

@@ -118,13 +118,46 @@
       }
     },
     {
+      "id": "6e86678d-61d1-4961-b019-11ec24fb8181",
+      "name": "Wartet auf Voraussetzungen?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        400,
+        130
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6e6bf445-b0df-4b77-b915-15ab4e96b426",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "blocked",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
       "id": "6b3555a4-e367-5c63-af42-f1ac5df2e9b4",
       "name": "15 Sekunden warten",
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
       "position": [
-        400,
-        130
+        650,
+        220
       ],
       "parameters": {
         "resume": "afterTimeInterval",
@@ -138,8 +171,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        650,
-        130
+        895,
+        220
       ],
       "parameters": {
         "url": "={{ \"http://github-registry:8090/runner/\" + $(\"Ticket claimen\").first().json.run_id + \"/status\" }}",
@@ -154,8 +187,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        895,
-        130
+        1100,
+        220
       ],
       "parameters": {
         "conditions": {
@@ -187,8 +220,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1100,
-        50
+        1340,
+        220
       ],
       "parameters": {
         "method": "POST",
@@ -204,12 +237,12 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1340,
-        50
+        1580,
+        130
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "const x=$input.first().json; const help={needs_input:'Rueckfrage im Original-Issue, Freigabe spaeter manuell ueber Bereit.',review:'PR erstellt, unabhaengiger Reviewer folgt.',awaiting_ci:'Review bestanden, Merge Gate wartet auf CI.',rework:'Review fehlgeschlagen, Fehler-Issue erstellt und Entwicklung startet neu.',manual_attention:'Retry-Grenze erreicht: Status Fehler.',failed:'Job fehlgeschlagen: bitte Logs pruefen.'}; return [{json:{run_id:x.run_id,stage:x.stage||'analysis',state:x.state,job_id:x.job_id,details:help[x.state]||x.state,worker_result:x.result||null}}];"
+        "jsCode": "const x=$input.first().json; const help={needs_input:'Rueckfrage im Original-Issue, Freigabe spaeter manuell ueber Bereit.',review:'PR erstellt, unabhaengiger Reviewer folgt.',awaiting_ci:'Review bestanden, Merge Gate wartet auf CI.',rework:'Review fehlgeschlagen, Fehler-Issue erstellt und Entwicklung startet neu.',manual_attention:'Retry-Grenze erreicht: Status Fehler.',failed:'Job fehlgeschlagen: bitte Logs pruefen.'}; if(x.status==='blocked') return [{json:{run_id:x.run_id,stage:x.stage,state:'blocked',details:x.reason,next_dispatch_at:x.next_dispatch_at}}]; return [{json:{run_id:x.run_id,stage:x.stage||'analysis',state:x.state,job_id:x.job_id,details:help[x.state]||x.state,worker_result:x.result||null}}];"
       }
     },
     {
@@ -281,6 +314,24 @@
     },
     "Neuen Worker starten": {
       "main": [
+        [
+          {
+            "node": "Wartet auf Voraussetzungen?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wartet auf Voraussetzungen?": {
+      "main": [
+        [
+          {
+            "node": "Ergebnis anzeigen",
+            "type": "main",
+            "index": 0
+          }
+        ],
         [
           {
             "node": "15 Sekunden warten",

@@ -215,7 +215,9 @@ eigenen, per Digest gepinnten BuildKit-Builder mit normalisierten
 Dateizeitstempeln. `./release-inventory.sh <Ausgabeordner> <Image> ...`
 erzeugt zu diesen Image-IDs SPDX-Daten, Lizenzdateien und
 Schwachstellenberichte. `python3 release-audit.py release-inventory`
-liest die Berichte und ordnet ihre Inhalte den Image-IDs zu.
+liest die Berichte und ordnet ihre Inhalte den Image-IDs zu. Mit
+`--verify` vergleicht der Auditor das veröffentlichte Inventar mit den
+lokal geladenen Docker-Images.
 `python3 release-runtime.py release-inventory` löst die Standardnamen für
 frische und migrierte Compose-Konfigurationen auf. Die Nachweise liegen
 im [Release-Inventar](release-inventory/images.tsv).
@@ -236,6 +238,11 @@ FACTORY_GITHUB_REGISTRY_IMAGE=factory-audit-registry:locked
 aufgelöste Compose-Modell einschließlich der Worker des Managers mit dem
 [Runtime-Inventar](release-inventory/runtime-images.tsv) und prüft die
 lokalen IDs und Plattformen. Compose verwendet die vorhandenen Images.
+
+Der mitgelieferte PostgreSQL-Pin aktualisiert bestehende Installationen
+mit dem vorherigen Standard-Pin auf 17.12. Bei bestehenden Datenbanken
+gelten die Upstream-Hinweise zu betroffenen Indizes und inkrementellen
+Backups. [PostgreSQL 17.12](https://www.postgresql.org/docs/17/release-17-12.html)
 
 ## Neue GitHub-Steuerung
 

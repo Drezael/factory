@@ -445,6 +445,11 @@ ALTER TABLE factory_registry.issue_events ADD COLUMN IF NOT EXISTS claim_error T
 ALTER TABLE factory_registry.issue_events ADD COLUMN IF NOT EXISTS claim_deferrals INTEGER NOT NULL DEFAULT 0;
 CREATE INDEX IF NOT EXISTS ix_issue_events_due ON factory_registry.issue_events(next_claim_at,id) WHERE status='pending';
 CREATE INDEX IF NOT EXISTS ix_issue_events_status ON factory_registry.issue_events(status, created_at);
+CREATE TABLE IF NOT EXISTS factory_registry.runner_schedule (
+  id BOOLEAN PRIMARY KEY DEFAULT TRUE CHECK (id),
+  slot INTEGER NOT NULL DEFAULT 0 CHECK (slot BETWEEN 0 AND 2)
+);
+INSERT INTO factory_registry.runner_schedule DEFAULT VALUES ON CONFLICT DO NOTHING;
 CREATE TABLE IF NOT EXISTS factory_registry.issue_runs (
   id TEXT PRIMARY KEY,
   event_id BIGINT NOT NULL UNIQUE REFERENCES factory_registry.issue_events(id),

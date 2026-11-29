@@ -69,6 +69,13 @@ Event zwei Minuten bis zum nächsten Versuch. Der Wartestatus verbraucht
 keinen technischen Startversuch. Ändert sich die Kanban-Freigabe während
 der Wartezeit, braucht der Task eine neue Freigabe.
 
+Der Dispatcher reserviert abwechselnd einen Claim für technische Recovery,
+neue Queue-Ereignisse und fällige Abhängigkeitswartefälle. Jede Gruppe kommt
+spätestens bei jedem dritten Claim-Aufruf zuerst an die Reihe. Ist in einer
+Gruppe kein Auftrag ausführbar, kann der Aufruf Arbeit aus einer anderen
+Gruppe übernehmen. Der Runner beendet den einzelnen Durchlauf bei
+`blocked` regulär und zeigt den Grund und den frühesten neuen Versuch an.
+
 Bei der Migration nimmt die Registry nur den neuesten, noch nicht
 abgesendeten Run wieder auf, wenn der frühere technische Zähler
 nachweislich an einer unerfüllten Planvoraussetzung erschöpft wurde.
