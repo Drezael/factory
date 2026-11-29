@@ -334,3 +334,49 @@ versuchen ihre jeweiligen CLI-Statusanzeigen. Unklare oder erschöpfte Limits
 verhindern standardmäßig neue Entwicklungs-/Planungs-/Review-Aufträge, und
 die GitHub-Karte bleibt `Bereit`. Weitere Informationen stehen in
 `UPDATE-v5.15.md`.
+
+
+## Dienstidentitäten nach dem Pentest
+
+`factory.sh init` erzeugt getrennte Registry-Tokens für Lesezugriff, Steuerung
+und Administration sowie getrennte Datenbankpasswörter. `repair-env` ergänzt
+die neuen Werte bei bestehenden Installationen. Beim Start sichert Factory
+einen vorhandenen PostgreSQL-Cluster unter `backups/`, stoppt die Datenbank-
+Clients und führt `database-setup` als einmaligen privilegierten Dienst aus.
+Die Registry-Daten werden in die eigene Datenbank `factory_registry`
+übertragen. n8n und Workflow-Sync verwenden getrennte Rollen in der n8n-
+Datenbank. Die Registry-Laufzeitrolle hat ausschließlich Datenzugriff im
+Registry-Schema. Das bisherige PostgreSQL-Konto bleibt für Wartung und
+Migration im PostgreSQL-/Setup-Dienst.
+
+Der Workflow-Sync importiert drei verschlüsselt gespeicherte
+`httpHeaderAuth`-Credentials mit stabilen IDs `factory-registry-read`,
+`factory-registry-control` und `factory-registry-admin`. Die mitgelieferten
+Registry-HTTP-Knoten referenzieren diese Credentials. Der authentifizierungsfreie
+Registry-Healthcheck liefert ausschließlich einen minimalen Status.
+Tokens werden unabhängig vom Agent-Manager-Token erzeugt.
+
+Worker übernehmen nur ausgewählte Auth-Dateien in ein frisches Job-Profil.
+Änderungen und Token-Erneuerungen im Worker bleiben auf diesen Auftrag
+begrenzt. Persistente Profile werden über den vertrauenswürdigen
+`auth-login`-Befehl erneuert. Die Vorlage verwendet getrennte Profile je
+Rolle. Die alte Reviewer-Zuordnung auf `default` wird beim Upgrade auf
+`reviewer` umgestellt. Dieses Profil benötigt eine eigene Anmeldung.
+Der Manager verweigert gemeinsam konfigurierte Entwickler-/Reviewer-Profile. Der Checkout erfolgt in einem vorherigen kurzlebigen Container.
+Der nachfolgende KI-Container erhält den Clone-Token weder als Umgebung
+noch über einen Profilmount.
+
+Auto-Merge benötigt für jeden erforderlichen Check eine Quellenbindung
+und strikte, für Administratoren erzwungene Branch-Protection.
+`FACTORY_GITHUB_DEFAULT_CHECK_SOURCES` enthält beispielsweise
+`{"factory-tests":{"kind":"app","id":12345}}`. Die ID muss zur tatsächlich
+verwendeten GitHub-App und zur Quellenbindung der Branchregel gehören.
+Alternativ können Repository-Konfigurationen `pipeline.check_sources`
+setzen. Ohne passende Bindung bleibt die Merge-Freigabe gesperrt.
+
+Aufträge speichern Issue-Text und vor der Freigabe verfasste Kommentare
+von Ownern, Mitgliedern oder Collaborators zusammen mit einem Digest.
+Inhaltliche Änderungen nach der Kanban-Freigabe erfordern eine neue
+Freigabe. Der Publisher prüft alle ausgehenden geänderten Dateien vor
+einem GitHub-Schreibzugriff auf geschützte Pfade, Credential-Muster und
+bekannte Dienst-Secrets. Meldungen enthalten keine erkannten Secret-Werte.

@@ -26,6 +26,14 @@
         "url": "http://github-registry:8090/boards/ensure",
         "options": {
           "timeout": 120000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "factory-registry-admin",
+          "name": "Factory Registry admin"
         }
       }
     },
@@ -57,6 +65,14 @@
         "url": "http://github-registry:8090/bootstrap",
         "options": {
           "timeout": 120000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "factory-registry-admin",
+          "name": "Factory Registry admin"
         }
       }
     }

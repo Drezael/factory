@@ -32,14 +32,15 @@ Zwei separate BuildKit-Builder haben aus dem Arbeitsverzeichnis und einem
 separaten frischen Quellbaum auf Linux/amd64 dieselben fünf Image-IDs
 und RootFS-Layer erzeugt. Der zweite Build verwendet
 `FACTORY_RELEASE_IMAGE_PREFIX=factory-audit-fresh`. Das Runtime-Inventar
-erfasst acht Compose-Einträge und sieben Images, da n8n und der Workflow-Sync
+erfasst neun Compose-Einträge und sieben Images, da n8n und der Workflow-Sync
 dasselbe Image verwenden. Die Zuordnung enthält die Standardreferenzen für
 frische und migrierte Installationen sowie die beim Release-Start geprüften
 Referenzen. [Build-Vergleich](release-inventory/reproducibility.tsv) ·
 [Runtime-Zuordnung](release-inventory/runtime-images.tsv)
 
-Die fünf Builds wurden zusätzlich aus einem Git-Archiv des geprüften
-Quellstands `98d5ddc` mit dem Präfix `factory-review-98d5ddc` wiederholt.
+Vor den Pentest-Korrekturen wurden die damaligen fünf Builds zusätzlich
+aus einem Git-Archiv des Quellstands `98d5ddc` mit dem Präfix
+`factory-review-98d5ddc` wiederholt.
 `release-audit.py --verify` hat alle sieben geladenen Images anhand von
 ID, Plattform und RootFS-Layern mit den 21 dekodierten, gehashten
 Rohberichten abgeglichen. Der Auditor hat außerdem die fünf laufenden
@@ -126,3 +127,14 @@ Lücken mit den Rechteinhabern voraus.
 `release-triage.py release-inventory advisories` und
 `release-triage.py release-inventory license-gaps` erzeugen die Listen
 aus den archivierten Reports erneut.
+
+
+Nach den Pentest-Korrekturen wurden die fünf Factory-Images erneut aus
+dem Arbeitsstand und einem getrennten Quellbaum mit kanonischen
+Dateimodi gebaut. Die aktuellen IDs stehen im Build-Vergleich.
+Die sieben Images wurden erneut inventarisiert und die 21 Rohberichte
+den jeweiligen Image-IDs zugeordnet. Die
+[Pentest-Nachprüfung](PENTEST-FIXES.md) beschreibt die Prüfungen der
+Dienstidentitäten, Profile, Migration und Sicherheitsgrenzen. Die
+[Einzelbewertungen](release-inventory/assessments.tsv) ergänzen zu jedem
+priorisierten Advisory die Einordnung, Erreichbarkeit und Maßnahme.

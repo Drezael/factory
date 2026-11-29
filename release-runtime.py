@@ -11,6 +11,7 @@ import tempfile
 
 
 BUILT_SERVICES = {
+    'database-setup': 'factory-audit-registry:locked',
     'github-registry': 'factory-audit-registry:locked',
     'agent-manager': 'factory-audit-manager:locked',
     'image-codex': 'factory-audit-codex:locked',

@@ -128,7 +128,7 @@ function runCli(args, label) {
     let timedOut = false;
     let escalation;
     let deadline;
-    const append = (data) => { output = (output + data.toString('utf8')).slice(-12000); };
+    const append = (data) => { if (args[0] !== 'import:credentials') output = (output + data.toString('utf8')).slice(-12000); };
     const signalGroup = (signal) => {
       if (!proc.pid) return;
       try { process.kill(-proc.pid, signal); }
@@ -176,6 +176,25 @@ async function publishGithubWorkflow(id) {
   return runCli(['publish:workflow', `--id=${id}`], `Publish failed: ${id}`);
 }
 
+let credentialsReady = false;
+async function importServiceCredentials() {
+  const entries = ['read', 'control', 'admin'].map(role => {
+    const token = process.env['FACTORY_REGISTRY_' + role.toUpperCase() + '_TOKEN'];
+    if (!token || token.length < 32) throw new Error('Registry service credential missing');
+    return {id:'factory-registry-' + role, name:'Factory Registry ' + role,
+      type:'httpHeaderAuth', data:{name:'Authorization', value:'Bearer ' + token}};
+  });
+  const directory = await fs.mkdtemp('/tmp/factory-credentials-');
+  const file = path.join(directory, 'credentials.json');
+  try {
+    await fs.writeFile(file, JSON.stringify(entries), {mode:0o600});
+    credentialsReady = await runCli(['import:credentials', '--input=' + file], 'Service credential import failed');
+  } finally {
+    await fs.rm(directory, {recursive:true, force:true});
+  }
+  return credentialsReady;
+}
+
 async function syncOnce() {
   if (!enabled || stopping) return;
   if (!await checkHealth()) {
@@ -187,6 +206,7 @@ async function syncOnce() {
     info('Keine Workflow-JSON-Dateien vorhanden');
     return;
   }
+  if (!credentialsReady && !await importServiceCredentials()) return;
   const state = await readManifest();
   let changed = 0;
   let failed = 0;

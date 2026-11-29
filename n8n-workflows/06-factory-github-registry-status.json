@@ -39,7 +39,15 @@
       ],
       "parameters": {
         "url": "http://github-registry:8090/health",
-        "options": {}
+        "options": {},
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "factory-registry-read",
+          "name": "Factory Registry read"
+        }
       }
     }
   ],

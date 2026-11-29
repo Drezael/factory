@@ -4,6 +4,7 @@ The registry is an explicit allowlist: only user-created repos/*.repo files with
 one HTTPS URL are read. Bootstrap NEVER discovers or adds other repositories.
 """
 from __future__ import annotations
+import json
 
 import base64
 import os
@@ -91,6 +92,7 @@ def config_for(repo, owner_type):
         'pipeline': {'enabled': True, 'base_branch': base_branch,
                      'developer_provider': developer, 'reviewer_provider': reviewer,
                      'max_review_cycles': _env_int('FACTORY_GITHUB_DEFAULT_MAX_REVIEW_CYCLES', 3), 'required_checks': checks,
+                     'check_sources': json.loads(os.getenv('FACTORY_GITHUB_DEFAULT_CHECK_SOURCES','{}')),
                      'auto_merge': _env_bool('FACTORY_GITHUB_DEFAULT_AUTO_MERGE', False)},
         'planning': {'enabled': True, 'provider': planner,
                      'max_tasks': _env_int('FACTORY_GITHUB_DEFAULT_MAX_PLAN_TASKS', 40)},

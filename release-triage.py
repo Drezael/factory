@@ -123,12 +123,37 @@ def license_rows(root, images):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('inventory', type=Path)
-    parser.add_argument('report', choices=('advisories', 'license-gaps'))
+    parser.add_argument('report', choices=('advisories', 'license-gaps', 'assessments'))
     args = parser.parse_args()
     with (args.inventory / 'images.tsv').open(newline='', encoding='utf-8') as file:
         images = list(csv.DictReader(file, delimiter='\t'))
     writer = csv.writer(sys.stdout, delimiter='\t', lineterminator='\n')
-    if args.report == 'advisories':
+    if args.report == 'assessments':
+        writer.writerow(('severity','namespace','advisory','component','installed_version','assessment','reachability','measure'))
+        for row in advisory_rows(args.inventory, images):
+            severity,namespace,advisory,component,version,*_ = row
+            if namespace.startswith('govulndb:'):
+                assessment='module_match'
+                reachability='gosu privilege-switch helper; no HTTP/TLS server; Windows-only APIs unavailable on Linux'
+                measure='Retain upstream gosu source assessment and monitor a rebuilt upstream image'
+            elif component=='graphicsmagick':
+                assessment='fixed_in_distributed_source'
+                reachability='Source tarball changelog includes the cited OSS-Fuzz correction'
+                measure='Retain source hash and changelog comparison in THIRD-PARTY.md'
+            elif namespace.startswith('debian:'):
+                assessment='vendor_bookworm_issue'
+                reachability='Worker tasks may invoke this library; Factory does not enable the affected optional protocols'
+                measure='Keep the pinned Debian vendor assessment; review package updates before the next release'
+            elif namespace.startswith('github:'):
+                assessment='affected_package'
+                reachability='npm tooling in workers or n8n request/workflow code; exact vulnerable operation depends on task and workflow'
+                measure='Track the recorded fixed versions with the owning upstream CLI/image; preserve restricted job isolation'
+            else:
+                assessment='affected_package'
+                reachability='Shared libraries in n8n/PostgreSQL; applicability depends on calls from the service'
+                measure='Track Alpine fixed versions in advisory-sources.tsv and the upstream image release'
+            writer.writerow((severity,namespace,advisory,component,version,assessment,reachability,measure))
+    elif args.report == 'advisories':
         writer.writerow(('severity', 'namespace', 'advisory', 'source_component', 'installed_version',
                          'scanner_fix_state', 'fix_versions', 'advisory_source', 'image_packages'))
         writer.writerows(advisory_rows(args.inventory, images))

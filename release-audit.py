@@ -117,7 +117,9 @@ def verify_runtime(root, project):
             if not containers:
                 raise ValueError(f'No Compose container for {service}')
             for container in json.loads(subprocess.check_output(['docker', 'container', 'inspect', *containers])):
-                if not container['State']['Running'] or container['Image'] != row['image_id']:
+                state=container['State']
+                available=(state['Running'] or (service=='database-setup' and state['Status']=='exited' and state['ExitCode']==0))
+                if not available or container['Image'] != row['image_id']:
                     raise ValueError(f'Running Compose container differs from the inventory for {service}')
 
 

@@ -107,6 +107,26 @@ class ValidationTests(unittest.TestCase):
             manager.engine = saved_engine
             manager.socket.gethostname = saved_hostname
 
+    def test_clone_secret_is_only_in_separate_checkout_container(self):
+        folder=manager.AUTH_ROOT/'codex'/'default'
+        folder.mkdir(parents=True)
+        (folder/'auth.json').write_text(json.dumps({'auth_mode':'chatgpt','tokens':{'access_token':'synthetic'}}))
+        fake=FakeEngine()
+        created=[]
+        def engine(method,path,payload=None,**kwargs):
+            if method=='POST' and path.startswith('/containers/create'):
+                created.append(payload)
+            return fake(method,path,payload,**kwargs)
+        with mock.patch.object(manager,'engine',side_effect=engine), mock.patch.object(manager,'GITHUB_TOKEN','synthetic-clone-marker'):
+            manager.create_job({'role':'developer','task':'test','repository':'acme/project','commit':'a'*40})
+        helper,worker=created
+        self.assertIn('FACTORY_GITHUB_TOKEN=synthetic-clone-marker',helper['Env'])
+        self.assertIn('FACTORY_CHECKOUT_ONLY=true',helper['Env'])
+        self.assertIn('FACTORY_CHECKOUT_READY=true',worker['Env'])
+        self.assertFalse(any('synthetic-clone-marker' in item for item in worker['Env']))
+        self.assertEqual(len(helper['HostConfig']['Mounts']),1)
+        self.assertFalse(any('checkout' in name for name in fake.containers))
+
     def test_repository_and_branch_restrictions(self):
         self.assertEqual(manager.check_repository('my-org/my_repo'), 'my-org/my_repo')
         for bad in ['https://evil.com/r', '../x', 'x/../z', 'x/a b', '/private', 'x/x/extra']:
@@ -155,8 +175,8 @@ class ValidationTests(unittest.TestCase):
                 self.assertEqual(data['HostConfig']['Mounts'], [
                     {'Type': 'bind', 'Source': str(manager.HOST_WORKSPACE_ROOT / job['job_id']),
                      'Target': '/workspace', 'ReadOnly': False},
-                    {'Type': 'bind', 'Source': str(manager.HOST_AUTH_ROOT / 'codex' / 'default'),
-                     'Target': '/auth', 'ReadOnly': False},
+                    {'Type': 'bind', 'Source': str(manager.HOST_WORKSPACE_ROOT / job['job_id'] / 'login-seed'),
+                     'Target': '/login-seed', 'ReadOnly': True},
                 ])
                 self.assertTrue((manager.WORKSPACE_ROOT / job['job_id']).is_dir())
                 self.assertEqual(data['HostConfig']['NetworkMode'], 'factory_egress')
@@ -224,7 +244,7 @@ class ValidationTests(unittest.TestCase):
                     data = fake.containers[manager.job_name(job['job_id'])]['Config']
                     self.assertEqual(data['Image'], manager.IMAGE_PREFIX + '-' + provider + ':' + manager.IMAGE_TAG)
                     self.assertEqual(data['HostConfig']['Mounts'][1]['Source'],
-                                     str(manager.HOST_AUTH_ROOT / provider / 'default'))
+                                     str(manager.HOST_WORKSPACE_ROOT / job['job_id'] / 'login-seed'))
                     self.assertEqual(data['Labels']['factory.provider'], provider)
                     self.assertEqual(data['Env'][1], 'FACTORY_AGENT_PROVIDER=' + provider)
                     self.assertFalse(any('ANTHROPIC_API_KEY' in e or 'GEMINI_API_KEY' in e for e in data['Env']))

@@ -62,10 +62,18 @@
         "url": "http://github-registry:8090/runner/claim",
         "options": {
           "timeout": 15000
-        }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
       },
       "notes": "Nur die manuelle GitHub-Projects-Statusoption Bereit gilt als Freigabe. Keine Reaktion allein auf neue Kommentare.",
-      "notesInFlow": true
+      "notesInFlow": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "factory-registry-control",
+          "name": "Factory Registry control"
+        }
+      }
     },
     {
       "id": "8bb25d1c-9c25-5a70-ac5d-18f939d76627",
@@ -114,6 +122,14 @@
         "url": "={{ \"http://github-registry:8090/runner/\" + $(\"Ticket claimen\").first().json.run_id + \"/start\" }}",
         "options": {
           "timeout": 30000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "factory-registry-control",
+          "name": "Factory Registry control"
         }
       }
     },
@@ -178,6 +194,14 @@
         "url": "={{ \"http://github-registry:8090/runner/\" + $(\"Ticket claimen\").first().json.run_id + \"/status\" }}",
         "options": {
           "timeout": 30000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "factory-registry-read",
+          "name": "Factory Registry read"
         }
       }
     },
@@ -228,6 +252,14 @@
         "url": "={{ \"http://github-registry:8090/runner/\" + $(\"Ticket claimen\").first().json.run_id + \"/finish\" }}",
         "options": {
           "timeout": 60000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "factory-registry-control",
+          "name": "Factory Registry control"
         }
       }
     },

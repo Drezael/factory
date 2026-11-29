@@ -164,6 +164,7 @@ class TypedIntakeTests(unittest.TestCase):
         card=item(42,'Bug Eingang','factory:bug')
         board=FakeBoard(self.conf,[card])
         gh=Mock()
+        gh.issue_comments.return_value=[]
         gh.issue.return_value={**card['issue'],'labels':[{'name':'factory:bug'}]}
         coord=app.COORD
         with patch.object(coord,'board',return_value=board), patch.object(coord,'_track',return_value=None), patch.object(coord,'_child_record',return_value=None):
@@ -176,6 +177,7 @@ class TypedIntakeTests(unittest.TestCase):
         card=item(42,'Bereit','factory:review-defect')
         board=FakeBoard(self.conf,[card])
         gh=Mock()
+        gh.issue_comments.return_value=[]
         gh.issue.return_value={**card['issue'],'labels':[{'name':'factory:review-defect'}]}
         coord=app.COORD
         with patch.object(coord,'board',return_value=board), patch.object(coord,'_track',return_value=None), patch.object(coord,'_child_record',return_value=None):
@@ -185,6 +187,7 @@ class TypedIntakeTests(unittest.TestCase):
         card=item(42,'Bug Eingang','factory:bug')
         board=FakeBoard(self.conf,[card])
         gh=Mock()
+        gh.issue_comments.return_value=[]
         gh.issue.return_value={**card['issue'],'labels':[{'name':'factory:bug'}]}
         event={'board_item_id':card['item_id'],'repository':'acme/widget','issue_number':42,'work_type':'bug',
                'kanban':self.conf['kanban'],'pipeline':self.conf['pipeline'], 'planning':self.conf['planning']}
@@ -206,6 +209,7 @@ class TypedIntakeTests(unittest.TestCase):
         card=item(42,'Bereit','factory:bug')
         board=FakeBoard(self.conf,[card])
         gh=Mock()
+        gh.issue_comments.return_value=[]
         gh.issue.return_value={**card['issue'],'labels':[{'name':'factory:bug'}]}
         event={'board_item_id':card['item_id'],'repository':'acme/widget','issue_number':42,'work_type':'bug',
                'kanban':self.conf['kanban'],'pipeline':self.conf['pipeline'], 'planning':self.conf['planning']}

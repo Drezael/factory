@@ -44,6 +44,7 @@ class SyncTests(unittest.TestCase):
         self.mock_cli = self.bin / 'n8n'
         self.mock_cli.write_text('''#!/bin/sh
 printf '%s\\n' "$*" >> "$FACTORY_SYNC_TEST_CALLS"
+if [ "$1" = import:credentials ]; then exit 0; fi
 if [ ! -f "$FACTORY_SYNC_TEST_READY" ]; then echo 'instance owner missing' >&2; exit 1; fi
 exit 0
 ''')
@@ -77,6 +78,9 @@ exit 0
                     FACTORY_N8N_AUTO_IMPORT='true',
                     FACTORY_SYNC_TEST_CALLS=str(self.calls),
                     FACTORY_SYNC_TEST_READY=str(self.ready_file),
+                    FACTORY_REGISTRY_READ_TOKEN='r'*64,
+                    FACTORY_REGISTRY_CONTROL_TOKEN='c'*64,
+                    FACTORY_REGISTRY_ADMIN_TOKEN='a'*64,
                     N8N_ENCRYPTION_KEY='stub-for-tests')
 
     def start(self, overrides=None):
@@ -100,7 +104,7 @@ exit 0
             self.proc = None
 
     def calls_list(self):
-        return self.calls.read_text().splitlines() if self.calls.exists() else []
+        return [call for call in self.calls.read_text().splitlines() if not call.startswith('import:credentials')] if self.calls.exists() else []
 
     def wait_calls(self, expected, timeout=3):
         end = time.monotonic() + timeout

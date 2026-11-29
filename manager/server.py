@@ -63,7 +63,7 @@ AUTH_ROOT = Path('/opt/factory-auth')
 AUTH_PROFILES = ('default', 'planner', 'requirements', 'architect', 'developer',
                  'tester', 'reviewer', 'security')
 ROLE_PROFILE = {
-    provider: {role: os.getenv(f'FACTORY_{provider.upper()}_PROFILE_{role.upper()}', 'default')
+    provider: {role: os.getenv(f'FACTORY_{provider.upper()}_PROFILE_{role.upper()}', 'reviewer' if role=='reviewer' else 'default')
                for role in ROLES if role != 'smoke'}
     for provider in PROVIDERS
 }
@@ -367,10 +367,65 @@ def auth_root_for(provider, profile):
     return AUTH_ROOT / provider / profile
 
 
+def read_profile_file(provider,profile,relative):
+    path=auth_root_for(provider,profile)/relative
+    directory=os.open('/',os.O_RDONLY|os.O_DIRECTORY)
+    try:
+        for part in path.absolute().parts[1:-1]:
+            child=os.open(part,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW,dir_fd=directory)
+            os.close(directory)
+            directory=child
+        fd=os.open(path.name,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK,dir_fd=directory)
+        with os.fdopen(fd,'rb') as source:
+            info=os.fstat(source.fileno())
+            if not stat.S_ISREG(info.st_mode) or info.st_size>128*1024:
+                raise ValueError('Invalid credential file')
+            return source.read(128*1024+1)
+    finally:
+        os.close(directory)
+
+
+def prepare_job_auth(provider,profile,workspace):
+    files={'codex':['auth.json'],'claude':['.claude/.credentials.json'],
+           'gemini':['.gemini/oauth_creds.json','.gemini/google_accounts.json']}
+    destination=workspace/'login-seed'
+    if destination.is_symlink():
+        destination.unlink()
+    elif destination.exists():
+        shutil.rmtree(destination)
+    destination.mkdir(mode=0o700)
+    for name in files[provider]:
+        try:
+            content=read_profile_file(provider,profile,name)
+        except FileNotFoundError:
+            continue
+        target=destination/name
+        target.parent.mkdir(parents=True,exist_ok=True)
+        target.write_bytes(content)
+        target.chmod(0o600)
+        if os.geteuid()==0:
+            os.chown(target,1000,1000)
+            os.chown(target.parent,1000,1000)
+    if provider=='claude' and (destination/'.claude'/'.credentials.json').is_file():
+        marker=destination/'.factory-login-ready'
+        marker.touch(mode=0o600)
+        if os.geteuid()==0: os.chown(marker,1000,1000)
+    if os.geteuid()==0: os.chown(destination,1000,1000)
+    return destination
+
+
 def claude_review_token(profile):
     credential_file=auth_root_for('claude',profile)/'.claude'/'.credentials.json'
     try:
-        fd=os.open(credential_file,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+        directory=os.open('/',os.O_RDONLY|os.O_DIRECTORY)
+        try:
+            for part in credential_file.absolute().parts[1:-1]:
+                child=os.open(part,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW,dir_fd=directory)
+                os.close(directory)
+                directory=child
+            fd=os.open(credential_file.name,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK,dir_fd=directory)
+        finally:
+            os.close(directory)
         with os.fdopen(fd,'rb') as source:
             if not stat.S_ISREG(os.fstat(source.fileno()).st_mode):
                 return None
@@ -414,6 +469,8 @@ def login_profile(provider, role):
     profile = ROLE_PROFILE.get(provider, {}).get(role)
     if profile not in AUTH_PROFILES:
         raise ApiError(500, f'Invalid {provider} login profile configured for role {role}')
+    if role=='reviewer' and profile==ROLE_PROFILE.get(provider,{}).get('developer'):
+        raise ApiError(409,'Reviewer and developer require distinct login profiles')
     return profile
 
 
@@ -503,6 +560,15 @@ def _start_limit_probe(provider, profile, existing=None):
             'factory.created_at': str(int(time.time())),
             'factory.timeout': str(LIMIT_CHECK_TIMEOUT_SEC + 15),
         }
+        workspace=WORKSPACE_ROOT/job_id
+        workspace.mkdir(mode=0o750)
+        save_workspace(job_id,{'created':int(labels['factory.created_at']),
+            'timeout':LIMIT_CHECK_TIMEOUT_SEC+15,'requires_ack':False})
+        try:
+            prepare_job_auth(provider,profile,workspace)
+        except (OSError,ValueError):
+            delete_workspace(job_id)
+            raise ApiError(409,'Invalid login profile structure for quota probe')
         config = {
             'Image': f'{IMAGE_PREFIX}-{provider}:{IMAGE_TAG}',
             'Entrypoint': ['python3', '/opt/factory/limits.py'],
@@ -517,13 +583,13 @@ def _start_limit_probe(provider, profile, existing=None):
             'WorkingDir': '/tmp', 'Tty': True, 'OpenStdin': False,
             'HostConfig': {'NetworkMode': NETWORK_MODE,
                 'Mounts': [{'Type': 'bind',
-                            'Source': str(HOST_AUTH_ROOT / provider / profile),
-                            'Target': '/auth', 'ReadOnly': False}],
+                            'Source': str(HOST_WORKSPACE_ROOT / job_id / 'login-seed'),
+                            'Target': '/login-seed', 'ReadOnly': True}],
                 'Memory': min(MEMORY_MB, 1024) * 1024 * 1024,
                 'NanoCpus': int(min(CPUS, 1.0) * 1e9),
                 'PidsLimit': 128, 'ReadonlyRootfs': True,
                 'CapDrop': ['ALL'], 'SecurityOpt': ['no-new-privileges'],
-                'Tmpfs': {'/tmp': 'rw,nosuid,noexec,size=96m'},
+                'Tmpfs': {'/tmp': 'rw,nosuid,noexec,size=96m','/auth':'rw,nosuid,noexec,size=16m,uid=1000,gid=1000'},
                 'AutoRemove': False,
                 'LogConfig': {'Type': 'json-file', 'Config': {'max-size': '2m', 'max-file': '1'}}},
         }
@@ -823,11 +889,12 @@ def create_job(payload):
              'Target': '/workspace', 'ReadOnly': False},
         ]
         if profile and not isolated_review:
-            # Only one predetermined provider/profile is mounted per worker.
-            # OAuth logins must be writable for refreshing tokens.
-            mounts.append({'Type': 'bind',
-                           'Source': str(HOST_AUTH_ROOT / provider / profile),
-                           'Target': '/auth', 'ReadOnly': False})
+            try:
+                prepare_job_auth(provider,profile,workspace)
+            except (OSError,ValueError):
+                raise ApiError(409,'Invalid login profile structure; renew the selected provider login')
+            mounts.append({'Type':'bind','Source':str(HOST_WORKSPACE_ROOT/job_id/'login-seed'),
+                           'Target':'/login-seed','ReadOnly':True})
         config = {
             'Image': image,
             'Env': env,
@@ -847,11 +914,36 @@ def create_job(payload):
                 'ReadonlyRootfs': True,
                 'CapDrop': ['ALL'],
                 'SecurityOpt': ['no-new-privileges'],
-                'Tmpfs': {'/tmp': 'rw,nosuid,noexec,size=256m'},
+                'Tmpfs': {'/tmp': 'rw,nosuid,noexec,size=256m','/auth':'rw,nosuid,noexec,size=16m,uid=1000,gid=1000'},
                 'AutoRemove': False,
                 'LogConfig': {'Type': 'json-file', 'Config': {'max-size': '10m', 'max-file': '2'}},
             },
         }
+        if repo:
+            # Checkout helper exits before the model container is created.
+            # Only this helper receives the optional clone credential.
+            checkout=dict(config)
+            checkout['Env']=[item for item in env if not item.startswith(('FACTORY_CLAUDE_REVIEW_ACCESS_TOKEN=','HOME=','CODEX_HOME=','CLAUDE_CONFIG_DIR='))]
+            checkout['Env'].append('FACTORY_CHECKOUT_ONLY=true')
+            checkout['HostConfig']={**config['HostConfig'],'Mounts':mounts[:1]}
+            checkout['Labels']={**labels,'factory.role':'checkout'}
+            helper=engine('POST','/containers/create?'+urlencode({'name':job_name(job_id)+'-checkout'}),checkout)
+            try:
+                engine('POST',f'/containers/{helper["Id"]}/start')
+                deadline=time.monotonic()+240
+                while True:
+                    state=engine('GET',f'/containers/{helper["Id"]}/json')['State']
+                    if state.get('Status') in ('exited','dead'):
+                        if state.get('ExitCode')!=0:
+                            raise ApiError(409,'Isolated repository checkout failed')
+                        break
+                    if time.monotonic()>=deadline:
+                        raise ApiError(504,'Isolated repository checkout timed out')
+                    time.sleep(0.25)
+            finally:
+                engine('DELETE',f'/containers/{helper["Id"]}?force=true')
+            config['Env']=[item for item in env if not item.startswith(('FACTORY_GITHUB_TOKEN=','GIT_ASKPASS='))]
+            config['Env'].append('FACTORY_CHECKOUT_READY=true')
         url = '/containers/create?' + urlencode({'name': job_name(job_id)})
         try:
             container = engine('POST', url, config)

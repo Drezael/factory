@@ -62,10 +62,18 @@
         "url": "http://github-registry:8090/runner/merge-ready",
         "options": {
           "timeout": 120000
-        }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
       },
       "notes": "GitHub-CI + AI-Review werden fuer GENAU den aktuellen Head-SHA geprueft, erst dann Squash-Merge.",
-      "notesInFlow": true
+      "notesInFlow": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "factory-registry-control",
+          "name": "Factory Registry control"
+        }
+      }
     },
     {
       "id": "a7e6a570-065e-5414-989d-0c137a1ed0c8",

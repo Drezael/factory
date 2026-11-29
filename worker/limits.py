@@ -6,6 +6,8 @@ its documented app-server JSON-RPC rateLimits/read method. Claude / Gemini
 only expose interactive status views, so their TUI probes are best-effort and
 unknown remains unknown (never fake a quota percentage).
 """
+import shutil
+from pathlib import Path
 import json
 import os
 import pty
@@ -201,6 +203,8 @@ def interactive(command, slash):
 
 def main():
     try:
+        if Path('/login-seed').is_dir():
+            shutil.copytree('/login-seed','/auth',dirs_exist_ok=True)
         if PROVIDER == 'codex':
             result = codex()
         elif PROVIDER == 'claude':

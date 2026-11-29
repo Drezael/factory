@@ -52,7 +52,7 @@ def parse_pipeline(raw, path, *, enabled=True):
     if not isinstance(raw,dict):
         raise ValueError(f'{path}: pipeline must be mapping')
     allowed={'enabled','base_branch','developer_provider','reviewer_provider',
-             'max_review_cycles','required_checks','auto_merge'}
+             'max_review_cycles','required_checks','check_sources','auto_merge'}
     if set(raw)-allowed:
         raise ValueError(f'{path}: unknown pipeline keys: {sorted(set(raw)-allowed)}')
     use=raw.get('enabled',False)
@@ -82,7 +82,12 @@ def parse_pipeline(raw, path, *, enabled=True):
     auto=raw.get('auto_merge',False)
     if not isinstance(auto,bool) or (auto and not checks):
         raise ValueError(f'{path}: auto_merge requires non-empty required_checks')
-    return {'enabled':True,'base_branch':base,'developer_provider':dev,
+    sources=raw.get('check_sources',{})
+    if not isinstance(sources,dict) or any(name not in checks or not isinstance(source,dict)
+            or set(source)!={'kind','id'} or source['kind'] not in ('app','user')
+            or type(source['id']) is not int or source['id']<1 for name,source in sources.items()):
+        raise ValueError(f'{path}: check_sources requires check names with kind app/user and positive id')
+    return {'enabled':True,'check_sources':sources,'base_branch':base,'developer_provider':dev,
             'reviewer_provider':review,'max_review_cycles':max_cycles,
             'required_checks':checks,'auto_merge':auto}
 
@@ -194,7 +199,7 @@ def branch_head(gh, endpoint, branch, *, missing_ok=False):
 
 
 def protected_path(path):
-    return any(path==rule or (rule.endswith('/') and path.startswith(rule))
+    return any(part.startswith('.env') or part in ('.npmrc','.pypirc','.git-credentials','.mcp.json','.claude','.codex','.gemini','id_rsa','id_ed25519') or part.endswith(('.pem','.key','.p12','.pfx')) for part in Path(path).parts) or any(path==rule or (rule.endswith('/') and path.startswith(rule))
                for rule in FORBIDDEN_PATHS)
 
 
@@ -237,6 +242,12 @@ def collect_changes(gh, endpoint, job_id, parent, *, atomic_rework=False):
             raise PublicationConflict(f'Cannot modify special Git file: {path}')
         if atomic_rework and (mode!='100644' or (previous and previous['mode']!=mode)):
             raise PublicationConflict(f'Rework with executable files or mode changes requires a manual commit: {path}')
+        secrets=[value.encode() for key,value in os.environ.items()
+                 if any(part in key for part in ('PASSWORD','TOKEN','SECRET','ENCRYPTION_KEY')) and len(value)>=16]
+        if any(value in content for value in secrets):
+            raise PublicationConflict('Known credential in outgoing file; publication refused')
+        if re.search(rb'(?:-----BEGIN [A-Z ]*PRIVATE KEY-----|(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[A-Z0-9]{16})|(?i:password|secret|api[_-]?key|access[_-]?token)\s*[=:]\s*["\']?[A-Za-z0-9/+_=.-]{16,})',content):
+            raise PublicationConflict('Potential credential in outgoing file; publication refused')
         changes.append(FileChange(path,content,mode))
     for path in sorted(set(remote)-set(files)):
         if ignored_artifact(path):
@@ -396,14 +407,17 @@ def ci_entries(gh, endpoint, *, collection=None, query=None):
     raise ValueError('GitHub CI pagination limit exceeded')
 
 
-def checks_state(gh,repo,sha,checks):
+def checks_state(gh,repo,sha,checks,sources=None):
     """Evaluate current checks and latest status from each publisher on the reviewed SHA."""
     endpoint=repo_path(repo)
     records={}
     statuses={}
     for status in ci_entries(gh,f'{endpoint}/commits/{sha}/statuses',query={'per_page':100}):
         context=status.get('context')
-        if context in checks:
+        source=(sources or {}).get(context)
+        if context in checks and (sources is None or (source and source['kind']=='user'
+                and (status.get('creator') or {}).get('id')==source['id']
+                and status.get('sha')==sha)):
             creator=status.get('creator') or {}
             statuses.setdefault((context,creator.get('id')),status['state'])
     for name in checks:
@@ -411,6 +425,10 @@ def checks_state(gh,repo,sha,checks):
         runs=list(ci_entries(gh,f'{endpoint}/commits/{sha}/check-runs',collection='check_runs',
                              query={'check_name':name,'filter':'latest','per_page':100}))
         runs=[run for run in runs if run.get('name')==name and run.get('head_sha',sha)==sha]
+        if sources is not None:
+            source=sources.get(name)
+            runs=[run for run in runs if source and source['kind']=='app'
+                  and (run.get('app') or {}).get('id')==source['id'] and run.get('head_sha')==sha]
         results.extend('pending' if run.get('status')!='completed'
                        else 'success' if run.get('conclusion')=='success' else 'failure'
                        for run in runs)
@@ -846,6 +864,14 @@ class PipelineCoordinator(lifecycle.Coordinator):
             quota[quota_key]=lifecycle.quota_ready(provider,stage)
         if not quota[quota_key]:
             return None
+        if event.get('board_updated_at') and issue.get('updated_at','')>event['board_updated_at']:
+            raise InvalidClaimEvent('Issue changed after Kanban approval; approve the new scope')
+        event['approved_issue']={key:issue.get(key) for key in ('title','body','html_url','updated_at')}
+        event['approved_comments']=[comment for comment in gh.issue_comments(repo,number)
+            if (comment.get('author_association') in ('OWNER','MEMBER','COLLABORATOR')
+                and comment.get('created_at','') <= (event.get('board_updated_at') or issue.get('updated_at','')))]
+        event['task_digest']=hashlib.sha256(json.dumps(
+            [event['approved_issue'],event['approved_comments']],sort_keys=True).encode()).hexdigest()
         event['claim_status']=status
         cur.execute('UPDATE factory_registry.issue_events SET payload=%s::jsonb WHERE id=%s',
                     (json.dumps(event),event_id))
@@ -1138,7 +1164,10 @@ class PipelineCoordinator(lifecycle.Coordinator):
                     child=gh.issue(repo,defect)
                     task+=(f'\n\nReview-Fehler-Issue #{defect}: '
                            +str(child.get('body') or '')[:1800])
-        task=lifecycle.build_task(event,live,list(gh.issue_comments(repo,number)),role_context=task.strip())
+        approved=event.get('approved_issue')
+        if approved is None or any(live.get(key)!=approved.get(key) for key in ('title','body','updated_at')):
+            raise DispatchRejected('Issue scope changed or legacy approval lacks a task snapshot; queue a fresh approval')
+        task=lifecycle.build_task(event,approved,event.get('approved_comments',[]),role_context=task.strip())
         kwargs={'provider':provider,'role':stage,'repository':repo,'task':task,'run_id':run_id,
                 'timeout_seconds':int(event['agent'].get('timeout_seconds',900)),'structured_result':True}
         if commit:
@@ -1555,7 +1584,7 @@ class PipelineCoordinator(lifecycle.Coordinator):
                                policy_blocked=base!=conf['pipeline']['base_branch'],force=True)
             return None,{'reason':'PR base policy or merge basis changed; review required'}
 
-        check_result,statuses=checks_state(gh,repo,sha,conf['pipeline']['required_checks'])
+        check_result,statuses=checks_state(gh,repo,sha,conf['pipeline']['required_checks'],conf['pipeline'].get('check_sources',{}))
         if check_result=='pending':
             return None,{'reason':'CI pending','checks':statuses}
         if check_result=='failure':
@@ -1573,6 +1602,15 @@ class PipelineCoordinator(lifecycle.Coordinator):
         if (conf.get('planning',{}).get('enabled') and
                 (planner.parse_child(issue) or self._child_record(repo,num)) and not self._trusted_child(repo,issue)):
             return None,{'reason':'Plan revision no longer active'}
+        protection=read(gh,f'{repo_path(repo)}/branches/{quote(base,safe="")}/protection')
+        required=protection.get('required_status_checks') or {}
+        if not protection.get('enforce_admins',{}).get('enabled') or not required.get('strict'):
+            return None,{'reason':'Auto-merge requires enforced strict branch protection'}
+        bound={(entry.get('context'),entry.get('app_id')) for entry in required.get('checks',[])}
+        sources=conf['pipeline'].get('check_sources',{})
+        if any(sources.get(name,{}).get('kind')!='app' or
+               (name,sources[name]['id']) not in bound for name in conf['pipeline']['required_checks']):
+            return None,{'reason':'Required check sources are not enforced by branch protection'}
         if not self._set_merge(repo,num,sha,pending=True,pr_number=pr_num,basis=reviewed_basis):
             return None,{'reason':'Review changed before merge'}
         response=gh.request('PUT',f'{repo_path(repo)}/pulls/{pr_num}/merge',{

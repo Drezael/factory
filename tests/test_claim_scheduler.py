@@ -71,6 +71,7 @@ class ClaimSchedulerTests(unittest.TestCase):
         self.board.board = config['kanban']
         self.board.current_status.return_value = config['kanban']['columns']['development_intake']
         self.gh = Mock()
+        self.gh.issue_comments.return_value = []
         self.gh.issue.side_effect = lambda repo, number: {
             'number': number, 'state': 'open', 'labels': [{'name': 'factory:development'}],
         }

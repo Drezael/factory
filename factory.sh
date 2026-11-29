@@ -14,6 +14,7 @@ if [[ "${1:-}" == init ]]; then
       line=${line%$'\r'}
       case "$line" in
         POSTGRES_PASSWORD=*|FACTORY_DB_PASSWORD=*) printf '%s=%s\n' "${line%%=*}" "$db_secret" ;;
+        FACTORY_REGISTRY_READ_TOKEN=*|FACTORY_REGISTRY_CONTROL_TOKEN=*|FACTORY_REGISTRY_ADMIN_TOKEN=*|FACTORY_N8N_DB_PASSWORD=*|FACTORY_SYNC_DB_PASSWORD=*|FACTORY_REGISTRY_DB_PASSWORD=*) printf '%s=%s\n' "${line%%=*}" "$(new_hex_secret)" ;;
         N8N_ENCRYPTION_KEY=*) printf 'N8N_ENCRYPTION_KEY=%s\n' "$encryption_secret" ;;
         FACTORY_AGENT_API_TOKEN=*) printf 'FACTORY_AGENT_API_TOKEN=%s\n' "$manager_secret" ;;
         *) printf '%s\n' "$line" ;;
@@ -155,6 +156,14 @@ repair_env() {
     echo 'Neuer interner Agent-Manager-Token erstellt (bestehende n8n Credentials ggf. anpassen).'
   fi
 
+  for key in FACTORY_REGISTRY_READ_TOKEN FACTORY_REGISTRY_CONTROL_TOKEN FACTORY_REGISTRY_ADMIN_TOKEN FACTORY_N8N_DB_PASSWORD FACTORY_SYNC_DB_PASSWORD FACTORY_REGISTRY_DB_PASSWORD; do
+    [[ -n "$(env_value "$key" 2>/dev/null || true)" ]] || set_env_value "$key" "$(new_hex_secret)"
+  done
+  for key in FACTORY_CODEX_PROFILE_REVIEWER FACTORY_CLAUDE_PROFILE_REVIEWER FACTORY_GEMINI_PROFILE_REVIEWER; do
+    if [[ "$(env_unquote "$(env_value "$key" 2>/dev/null || true)")" == default ]]; then
+      set_env_value "$key" reviewer
+    fi
+  done
   # Add any missing non-secret v5 settings from the current complete template.
   while IFS= read -r line || [[ -n "$line" ]]; do
     [[ "$line" =~ ^[A-Z][A-Z0-9_]*= ]] || continue
@@ -633,7 +642,7 @@ import os, json
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
 url = "http://127.0.0.1:" + os.environ.get("FACTORY_GITHUB_REGISTRY_PORT", "8090") + os.environ["FACTORY_REQ_PATH"]
-req = Request(url, data=b"" if os.environ["FACTORY_REQ_METHOD"] == "POST" else None, method=os.environ["FACTORY_REQ_METHOD"])
+req = Request(url, data=b"" if os.environ["FACTORY_REQ_METHOD"] == "POST" else None, method=os.environ["FACTORY_REQ_METHOD"], headers={"Authorization":"Bearer "+os.environ["FACTORY_REGISTRY_ADMIN_TOKEN"]})
 try:
     with urlopen(req, timeout=120) as response:
         print(json.dumps(json.load(response), indent=2, ensure_ascii=False))
@@ -700,6 +709,13 @@ case "${1:-help}" in
     prepare_n8n_data
     if [[ ${2:-} != --release-images ]]; then
       for provider in "${providers[@]}"; do ensure_image "$provider"; done
+    fi
+    # Quiesce database clients and back up an existing cluster before role migration.
+    if [[ -n "$(factory_compose ps -q --status running postgres)" ]]; then
+      factory_compose stop n8n workflow-sync github-registry
+      mkdir -p backups
+      backup_file="backups/pre-service-migration-$(date +%Y%m%d-%H%M%S).sql"
+      (umask 077; factory_compose exec -T postgres sh -c 'exec pg_dumpall -U "$POSTGRES_USER"' > "$backup_file")
     fi
     factory_compose up -d "${start_options[@]}"
     echo "Factory bereit: $(env_value N8N_EDITOR_BASE_URL)"
@@ -846,7 +862,7 @@ case "${1:-help}" in
     fi
     echo "Factory '$factory_name' gestoppt."
     ;;
-  restart) stop_workers; prepare_workspace_permissions; prepare_n8n_data; factory_compose up -d --force-recreate ;;
+  restart) stop_workers; exec bash "$0" start "${@:2}" ;;
   repair-workspaces|fix-workspaces)
     prepare_workspace_permissions
     echo 'Permissions updated. Verify: sudo ./factory.sh doctor'

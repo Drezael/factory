@@ -101,7 +101,10 @@ class QuotaTests(unittest.TestCase):
                 created.append(payload)
                 return {'Id':'abc999'}
             return {}
-        with mock.patch.object(manager, 'engine', side_effect=engine), \
+        with tempfile.TemporaryDirectory() as workspace, \
+             mock.patch.object(manager,'WORKSPACE_ROOT',Path(workspace)), \
+             mock.patch.object(manager,'prepare_job_auth'), \
+             mock.patch.object(manager, 'engine', side_effect=engine), \
              mock.patch.object(manager, 'auth_ready', return_value=True), \
              mock.patch.object(manager, 'docker_list', return_value=[]):
             result=manager._start_limit_probe('codex','default')

@@ -9,6 +9,7 @@ Worker execution is delegated to the internal Agent Manager on n8n workflow dema
 from __future__ import annotations
 
 import base64
+import hmac
 import hashlib
 import json
 import logging
@@ -30,7 +31,7 @@ from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlsplit, urlencode, urljoin
-from urllib.request import Request, urlopen
+from urllib.request import Request, urlopen, build_opener, HTTPRedirectHandler
 
 import yaml
 
@@ -285,6 +286,15 @@ def make_event(issue, config):
     }
 
 
+class SafeRedirectHandler(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        old, new = urlsplit(req.full_url), urlsplit(newurl)
+        origin = lambda p: (p.scheme, p.hostname, p.port or 443)
+        if req.get_method() != 'GET' or new.scheme != 'https' or new.username or new.password or origin(old) != origin(new):
+            raise RegistryError('GitHub redirect refused')
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 class GitHubClient:
     def __init__(self, token, api_base='https://api.github.com', version='2022-11-28'):
         self.token = token
@@ -308,7 +318,7 @@ class GitHubClient:
             'X-GitHub-Api-Version': self.version, 'User-Agent': 'factory-repo-registry/1.0'
         })
         try:
-            with urlopen(req, timeout=20) as response:
+            with build_opener(SafeRedirectHandler()).open(req, timeout=20) as response:
                 body = response.read(3_000_001)
                 if len(body) > 3_000_000:
                     raise RegistryError('GitHub API response too large')
@@ -368,7 +378,7 @@ class GitHubClient:
             'Content-Type':'application/json','X-GitHub-Api-Version':self.version,
             'User-Agent':'factory-repo-registry/2.0'})
         try:
-            with urlopen(req, timeout=25) as resp:
+            with build_opener(SafeRedirectHandler()).open(req, timeout=25) as resp:
                 body = resp.read(3_000_001)
                 if len(body)>3_000_000:
                     raise RegistryError('GitHub response too large')
@@ -787,7 +797,25 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def _authorized(self, method):
+        path = urlsplit(self.path).path
+        if method == 'GET' and path == '/health':
+            return True
+        scope = ('READ' if method == 'GET' else
+                 'ADMIN' if path in ('/bootstrap', '/boards/ensure', '/scan') else 'CONTROL')
+        supplied = self.headers.get('Authorization', '')
+        for role in ('READ', 'CONTROL', 'ADMIN'):
+            token = os.environ.get(f'FACTORY_REGISTRY_{role}_TOKEN', '')
+            if len(token) >= 32 and hmac.compare_digest(supplied.encode('utf-8'), f'Bearer {token}'.encode('utf-8')):
+                if role == 'ADMIN' or role == scope or (scope == 'READ' and role == 'CONTROL'):
+                    return True
+                self._send(403, {'error': 'insufficient service permission'})
+                return False
+        self._send(401, {'error': 'service authentication required'})
+        return False
+
     def do_GET(self):
+        if not self._authorized('GET'): return
         try:
             parsed = urlsplit(self.path)
             if parsed.path == '/limits':
@@ -795,7 +823,7 @@ class Handler(BaseHTTPRequestHandler):
             if parsed.path == '/runner/pipeline/status':
                 self._send(200, COORD.pipeline_status());return
             if parsed.path == '/health':
-                self._send(200, status()); return
+                self._send(200, {'status':'ok'}); return
             match = re.fullmatch(r'/runner/([0-9a-f]{24})/status', parsed.path)
             if match:
                 self._send(200,COORD.status(match.group(1)));return
@@ -811,6 +839,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send(500,{'error':type(exc).__name__})
 
     def do_POST(self):
+        if not self._authorized('POST'): return
         try:
             if self.headers.get('Content-Length') not in (None,'0'):
                 self._send(400, {'error':'request body not supported'}); return
@@ -865,7 +894,11 @@ class Handler(BaseHTTPRequestHandler):
 
 def serve():
     logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(name)s %(message)s')
-    ensure_schema()
+    tokens=[os.getenv(f'FACTORY_REGISTRY_{role}_TOKEN','') for role in ('READ','CONTROL','ADMIN')]
+    if any(len(token)<32 for token in tokens) or len(set(tokens))!=3 or os.getenv('FACTORY_AGENT_API_TOKEN') in tokens:
+        raise RegistryError('Registry requires three distinct service tokens separate from the manager token')
+    if os.getenv("FACTORY_SCHEMA_MANAGED") != "true":
+        ensure_schema()
     port = int(os.environ.get('FACTORY_GITHUB_REGISTRY_PORT','8090'))
     server = ThreadingHTTPServer(('0.0.0.0',port),Handler)
     LOG.info('GitHub Registry watcher serving on %s (internal-only), n8n orchestrates stateless worker runs',port)

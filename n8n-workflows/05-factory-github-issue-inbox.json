@@ -39,7 +39,15 @@
       ],
       "parameters": {
         "url": "http://github-registry:8090/events?status=pending&limit=100",
-        "options": {}
+        "options": {},
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "factory-registry-read",
+          "name": "Factory Registry read"
+        }
       }
     },
     {

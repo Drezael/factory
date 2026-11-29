@@ -202,6 +202,7 @@ if __name__=='__main__':unittest.main()
 class MergeGateTests(unittest.TestCase):
     def setUp(self):
         self.conf=app.parse_config(EXAMPLE,'repos/backend.yaml')
+        self.conf['pipeline']['check_sources']={'factory-tests':{'kind':'app','id':123}}
         self.co=pipeline.PipelineCoordinator(app.COORD.app)
         self.github=Mock()
         self.github.issue.return_value={'number':42,'state':'open'}
@@ -220,6 +221,8 @@ class MergeGateTests(unittest.TestCase):
         self.calls=[]
 
     def read_github(self,_client,path,query=None):
+        if path.endswith('/branches/main/protection'):
+            return {'enforce_admins':{'enabled':True},'required_status_checks':{'strict':True,'checks':[{'context':'factory-tests','app_id':123}]}}
         if '/compare/' in path:
             return {'merge_base_commit':{'sha':C}}
         if path.endswith('/pulls/99'):

@@ -51,10 +51,18 @@
         "url": "http://github-registry:8090/scan",
         "options": {
           "timeout": 120000
-        }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
       },
       "notes": "Internes Docker-Netz; kein GitHub-Token in n8n.",
-      "notesInFlow": true
+      "notesInFlow": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "factory-registry-admin",
+          "name": "Factory Registry admin"
+        }
+      }
     },
     {
       "id": "35e56b3d-9218-5a2a-bc7d-69dbc56d805a",
@@ -84,10 +92,18 @@
         "url": "http://github-registry:8090/boards/ensure",
         "options": {
           "timeout": 120000
-        }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
       },
       "notes": "Erzeugt fehlende GitHub Projects Boards und Kategorien. Kein Agent-Container.",
-      "notesInFlow": true
+      "notesInFlow": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "factory-registry-admin",
+          "name": "Factory Registry admin"
+        }
+      }
     },
     {
       "id": "e91c87bd-cd3d-5b3b-a8ad-4741b26411cf",
@@ -117,6 +133,14 @@
         "url": "http://github-registry:8090/bootstrap",
         "options": {
           "timeout": 120000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "factory-registry-admin",
+          "name": "Factory Registry admin"
         }
       }
     }

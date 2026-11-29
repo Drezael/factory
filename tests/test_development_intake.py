@@ -46,10 +46,10 @@ def card(issue,status):
 
 
 class FakeCursor:
-    def __init__(self,events):self.events=events;self.sql=[]
+    def __init__(self,events):self.events=events;self.sql=[];self.parameters=[]
     def __enter__(self):return self
     def __exit__(self,*args):return False
-    def execute(self,sql,params=None):self.sql.append(sql)
+    def execute(self,sql,params=None):self.sql.append(sql);self.parameters.append(params)
     def fetchall(self):
         if 'SELECT id,payload FROM factory_registry.issue_events' in self.sql[-1]:
             return self.events
@@ -117,7 +117,7 @@ class DevelopmentIntakeTests(unittest.TestCase):
     def test_development_root_is_planned_not_developed(self):
         issue=mk_issue(50,'factory:development')
         board=Board(self.conf,[card(issue,'Entwicklung Eingang')])
-        gh=Mock();gh.issue.return_value=issue
+        gh=Mock();gh.issue_comments.return_value=[];gh.issue.return_value=issue
         with patch.object(app.COORD,'board',return_value=board),patch.object(app.COORD,'_track',return_value=None), \
              patch.object(app.COORD,'_child_record',return_value=None):
             events=app.COORD.collect_events(gh,self.conf)
@@ -128,10 +128,15 @@ class DevelopmentIntakeTests(unittest.TestCase):
     def test_development_issue_claim_starts_planner_and_global_sql_priority(self):
         issue=mk_issue(50,'factory:development')
         board=Board(self.conf,[card(issue,'Entwicklung Eingang')])
-        gh=Mock();gh.issue.return_value=issue
+        gh=Mock();gh.issue_comments.return_value=[];gh.issue.return_value=issue
         event={'board_item_id':board.cards[0]['item_id'],'repository':'acme/backend',
                'issue_number':50,'work_type':'development','kanban':self.conf['kanban'],
                'planning':self.conf['planning'],'pipeline':self.conf['pipeline']}
+        gh.issue_comments.return_value=[
+            {'body':'Approved clarification','author_association':'MEMBER','created_at':'2026-11-18T19:00:00Z'},
+            {'body':'Untrusted scope expansion','author_association':'NONE','created_at':'2026-11-18T19:00:00Z'},
+            {'body':'Later scope expansion','author_association':'MEMBER','created_at':'2026-11-18T22:00:00Z'},
+        ]
         cursor=FakeCursor([(25,event)])
         with patch.dict(os.environ,{'FACTORY_GITHUB_AUTORUN_ENABLED':'true'}),\
              patch.object(app.COORD,'_configs',return_value=(gh,{'acme/backend':self.conf})),\
@@ -140,6 +145,12 @@ class DevelopmentIntakeTests(unittest.TestCase):
              patch.object(app.COORD.app,'database',return_value=FakeDB(cursor)):
             result=app.COORD.claim()
         self.assertEqual(result['stage'],'planner')
+        import json
+        approved=next(json.loads(params[0]) for sql,params in zip(cursor.sql,cursor.parameters)
+                      if 'SET payload=%s::jsonb' in sql)
+        self.assertEqual([comment['body'] for comment in approved['approved_comments']],['Approved clarification'])
+        self.assertEqual(approved['approved_issue']['body'],issue['body'])
+        self.assertEqual(len(approved['task_digest']),64)
         self.assertEqual(board.transitions,[])
         query=next(sql for sql in cursor.sql if 'SELECT id,payload FROM factory_registry.issue_events' in sql)
         self.assertIn("WHEN 'development' THEN 0 WHEN 'bug' THEN 1 WHEN 'feature' THEN 2",query)
@@ -194,6 +205,7 @@ class DevelopmentIntakeTests(unittest.TestCase):
         board=Board(self.conf,[plan_card,area_card,task_card])
         board.config={'repository':'acme/backend'}
         gh=Mock()
+        gh.issue_comments.return_value=[]
         gh.pages.return_value=[task]
         result=planner.release_tasks(gh,board,planned_tasks=lambda _number,_marker: [task['number']])
         self.assertEqual(result,[])

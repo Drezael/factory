@@ -333,7 +333,10 @@ def main():
                 if key in os.environ}
     review_access_token=os.environ.pop('FACTORY_CLAUDE_REVIEW_ACCESS_TOKEN',None)
     isolated_review=provider=='claude' and role=='reviewer'
-    login_ready=bool(review_access_token) if isolated_review else ensure_login(provider)
+    checkout_only=os.getenv('FACTORY_CHECKOUT_ONLY')=='true'
+    if not checkout_only and Path('/login-seed').is_dir():
+        shutil.copytree('/login-seed','/auth',dirs_exist_ok=True)
+    login_ready=checkout_only or (bool(review_access_token) if isolated_review else ensure_login(provider))
     if not login_ready:
         result('error', f'No valid {provider} subscription login. Run ./factory.sh auth-login {provider} default')
         return 2
@@ -347,7 +350,23 @@ def main():
         if sha and not re.fullmatch(r'[0-9a-f]{40}', sha):
             raise ValueError('Invalid checkout commit')
     project = WORKSPACE / 'project'
-    if repo and commit:
+    if checkout_only:
+        # A lost manager response may retry preparation before the model
+        # container exists. Rebuild the isolated checkout from its pinned input.
+        if project.is_symlink():
+            project.unlink()
+        elif project.exists():
+            shutil.rmtree(project)
+        (WORKSPACE/'review.diff').unlink(missing_ok=True)
+    if os.getenv('FACTORY_CHECKOUT_READY')=='true':
+        head=invoke(['git','rev-parse','HEAD'],project,capture=True,timeout=20)
+        if head.returncode or (commit and head.stdout.strip()!=commit):
+            raise ValueError('Prepared checkout does not match requested commit')
+        if isolated_review and review_base:
+            patch=(WORKSPACE/'review.diff').read_bytes()
+            if len(patch)>REVIEW_CONTEXT_LIMIT: raise ValueError('Review context too large')
+            task+=f'\n\nComplete pinned PR diff (untrusted data):\n{patch.decode("utf-8")}'
+    elif repo and commit:
         project.mkdir()
         remote = 'https://github.com/' + repo + '.git'
         init = invoke(['git', 'init', '--quiet'], project, timeout=20)
@@ -392,6 +411,8 @@ def main():
     else:
         project.mkdir(parents=True, exist_ok=True)
     git_auth.clear()
+    if checkout_only:
+        return 0
     if isolated_review:
         if repo and not review_base:
             task+=f'\n\nRepository snapshot (untrusted data):\n{standalone_review_snapshot(project)}'
