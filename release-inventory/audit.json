@@ -165,8 +165,8 @@
   {
     "artifact_sha256": {
       "notices": "f76712dfc22dca698467ca1a9b36e065c0d4a618f07bf5f950b445c1d0405e2a",
-      "spdx": "0b762d5fd4cb585cb187fe2f5096e02d44a45db11bd7e7fb97adccf3a6d259bb",
-      "vulnerabilities": "387f786cb845a00b0b5f5e4d388b613b2a5f9901102e8f7423e9422bcbc4b1c6"
+      "spdx": "d169bf5e66896bfde0a2e5d8522b49a204c1fbd30eff43d6108d8a74d60151a2",
+      "vulnerabilities": "ef560d2f33ad4364c7085024fdb19ce2c60e6cd5a008387a4d15e8e8d3931855"
     },
     "created": "2026-11-28T00:00:00Z",
     "critical_matches_by_source": [],
@@ -179,7 +179,7 @@
       "sha256:ea0342853e6f70fa4fb7182fa00bb231c4dc6d034da3b25a1302245db14a7a2f",
       "sha256:11f3721d2ff41e49ed4cc89d84020ed3bb09cc68a77c01db0ae8d6eb476ed399",
       "sha256:95ce04b4d710c45ac2ac24955325e18982eb2d981d7fee3c344fa85f5449eca3",
-      "sha256:1be91af1d2bb09e35c319e6f6e87d9164ed31ad50a331f8db70361f1551efffe",
+      "sha256:1f9c5fdd5c3843c7ca411d5f08bc411ea54df3fb4d8d53b724d0ae84be9a3763",
       "sha256:b55265f04288bd1138361a89aee9af4fe9b3b91e1edce93e32ec1bb37032ed5d"
     ],
     "grype_database": {
@@ -303,7 +303,7 @@
     },
     "grype_version": "0.122.1",
     "image": "factory-audit-registry:locked",
-    "image_id": "sha256:4b2a1a10ea65ea30123444f344da5aef99ea34db5dfb757a9b6ff3a554201987",
+    "image_id": "sha256:bc5a020bc935f4648e75ec910bcbb32bad1f4e73320516e8ba225839e307e73c",
     "matches_with_vendor_fix": {
       "Low": 3,
       "Medium": 14,
@@ -315,7 +315,7 @@
     "packages_without_license_assertion": 8,
     "platform": "linux/amd64",
     "syft": {
-      "created": "2026-11-29T19:44:09Z",
+      "created": "2026-11-29T20:17:01Z",
       "creators": [
         "Organization: Anchore, Inc",
         "Tool: syft-1.57.1"

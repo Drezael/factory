@@ -405,6 +405,11 @@ werden; ein neuer unabhängiger Review erzeugt die benötigte Bindung.
 Die Strukturprüfung begrenzt YAML-Komposition, Merge-Expansion, Knoten,
 Kanten und Tiefe. Gemeinsame Alias-Knoten werden einmal geprüft, Zyklen und
 Budgetüberschreitungen blockieren vor dem ersten GitHub-Schreibzugriff.
+Numerische YAML-Skalare sind zusätzlich vor der Typkonstruktion auf 256 rohe
+Zeichen und 32 Doppelpunktssegmente begrenzt. Dies gilt für implizite Zahlen
+und explizite `!!int`-/`!!float`-Tags, auch in Mapping-Schlüsseln. Größere
+Zahlen erfordern eine manuelle Veröffentlichung; normale Strings bleiben
+von diesem numerischen Limit unberührt.
 
 Codex erhält verwaltete Leseverbote für `/auth/auth.json`, `/auth/config.toml`
 und alle Login-Seed-Pfade. Sie gelten auch mit `--ignore-user-config` und

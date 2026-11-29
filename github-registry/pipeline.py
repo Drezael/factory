@@ -208,6 +208,8 @@ def protected_path(path):
 STRUCTURED_MAX_NODES = 50000
 STRUCTURED_MAX_EDGES = 100000
 STRUCTURED_MAX_DEPTH = 64
+YAML_MAX_NUMERIC_CHARS = 256
+YAML_MAX_NUMERIC_SEGMENTS = 32
 SECRET_KEY = re.compile(r'(?i)(password|secret|api[_-]?key|access[_-]?token|refresh[_-]?token)')
 
 
@@ -227,6 +229,17 @@ class BoundedYamlLoader(yaml.SafeLoader):
             return super().compose_node(parent, index)
         finally:
             self.factory_depth -= 1
+
+    def construct_object(self, node, deep=False):
+        # Resolved tags cover both implicit numbers and explicit !!int/!!float.
+        # Check raw text before SafeConstructor strips underscores, parses
+        # segments or performs growing arbitrary-precision arithmetic.
+        if isinstance(node, yaml.ScalarNode) and node.tag in (
+                'tag:yaml.org,2002:int', 'tag:yaml.org,2002:float'):
+            if (len(node.value) > YAML_MAX_NUMERIC_CHARS
+                    or node.value.count(':') + 1 > YAML_MAX_NUMERIC_SEGMENTS):
+                raise PublicationConflict('YAML numeric scalar exceeds construction budget')
+        return super().construct_object(node, deep=deep)
 
     def flatten_mapping(self, node):
         # SafeLoader expands merge keys before constructing dictionaries. Bound
