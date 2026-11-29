@@ -684,11 +684,20 @@ case "${1:-help}" in
   github-events) github_registry_request events ;;
   github-logs) factory_compose logs --tail=100 -f github-registry ;;
   start|up)
+    if [[ ${2:-} == --release-images ]]; then
+      factory_compose --profile agent-images config --format json |
+        python3 release-runtime.py release-inventory --check-runtime
+      start_options=(--no-build --pull never)
+    else
+      start_options=(--build)
+    fi
     prepare_workspace_permissions
     factory_compose --profile agent-images config --quiet
     prepare_n8n_data
-    for provider in "${providers[@]}"; do ensure_image "$provider"; done
-    factory_compose up -d --build
+    if [[ ${2:-} != --release-images ]]; then
+      for provider in "${providers[@]}"; do ensure_image "$provider"; done
+    fi
+    factory_compose up -d "${start_options[@]}"
     echo "Factory bereit: $(env_value N8N_EDITOR_BASE_URL)"
     echo 'Worker: codex, claude, gemini. Anmelden: ./factory.sh auth-login PROVIDER default'
     echo 'Workflow-Auto-Import laeuft im Service workflow-sync (Logs: ./factory.sh workflows-sync-status).'
@@ -941,6 +950,7 @@ Factory v5.7 - Reset fuer Bind-Mount-Daten
   ./factory.sh reset-data                        Alle Daten nach interaktiver Bestaetigung loeschen
   ./factory.sh reset-data --yes --confirm RESET-FACTORY  Explizit bestaetigter automatischer Reset
   ./factory.sh start                             Bind-Mounts vorbereiten und Factory starten
+  ./factory.sh start --release-images            Inventarisierte Images ohne Neubau starten
   ./factory.sh update-worker claude              NUR Claude Worker aktualisieren
   ./factory.sh update-worker gemini              NUR Gemini Worker aktualisieren
   ./factory.sh update-worker codex               NUR Codex Worker aktualisieren

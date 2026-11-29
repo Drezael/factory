@@ -456,6 +456,12 @@ class InvalidClaimEvent(ValueError):
     pass
 
 
+class PrerequisitesPending(RuntimeError):
+    def __init__(self, reason, *, approval=None):
+        super().__init__(reason)
+        self.approval=approval
+
+
 class DispatchRejected(ValueError):
     pass
 
@@ -861,11 +867,12 @@ class PipelineCoordinator(lifecycle.Coordinator):
         base=super().read_run(run_id)
         with self.app.database() as conn,conn.cursor() as cur:
             cur.execute('''SELECT stage,dispatch,publication,created_at,completion_board_target,preserve_workspace,
-                dispatch_error,next_dispatch_at FROM factory_registry.issue_runs WHERE id=%s''',(run_id,))
+                dispatch_error,next_dispatch_at,waiting_for_prerequisites,prerequisite_approval
+                FROM factory_registry.issue_runs WHERE id=%s''',(run_id,))
             row=cur.fetchone()
         keys=('stage','dispatch','publication','created_at','completion_board_target','preserve_workspace',
-              'dispatch_error','next_dispatch_at')
-        base.update(zip(keys,row or ('analysis',None,None,None,None,False,None,None)))
+              'dispatch_error','next_dispatch_at','waiting_for_prerequisites','prerequisite_approval')
+        base.update(zip(keys,row or ('analysis',None,None,None,None,False,None,None,False,None)))
         return base
 
     def start(self,run_id):
@@ -882,6 +889,9 @@ class PipelineCoordinator(lifecycle.Coordinator):
             raise self.app.RegistryError('Run cannot be started again')
         try:
             return self._start_claimed(run)
+        except PrerequisitesPending as exc:
+            self._wait_for_prerequisites(run_id,str(exc),exc.approval)
+            raise self.app.RegistryError(str(exc)) from exc
         except DispatchRejected as exc:
             self._fail_dispatch(run_id,str(exc))
             # The target may be deleted or archived. Recording a terminal run
@@ -934,7 +944,7 @@ class PipelineCoordinator(lifecycle.Coordinator):
             board=self.board(self.client(),config)
             problem=self._task_prerequisites(board,run['repository'],dispatch['plan_task'])
             if problem:
-                raise self.app.RegistryError(problem)
+                raise PrerequisitesPending(problem)
         response=lifecycle._manager('POST','/jobs',
                                     {key:value for key,value in dispatch.items()
                                      if key not in ('publication_target','publication_branch','publication_base','review_target','board_approval','plan_task')})
@@ -943,13 +953,25 @@ class PipelineCoordinator(lifecycle.Coordinator):
     def _fail_dispatch(self,run_id,reason):
         with self.app.database() as conn,conn.cursor() as cur:
             cur.execute("""UPDATE factory_registry.issue_runs SET status='failed',dispatch_error=%s,
-                next_dispatch_at=NULL,updated_at=NOW() WHERE id=%s AND status='claimed'""",(reason[:300],run_id))
+                waiting_for_prerequisites=FALSE,next_dispatch_at=NULL,updated_at=NOW()
+                WHERE id=%s AND status='claimed'""",(reason[:300],run_id))
         LOG.warning('Dispatch %s failed: %s',run_id,reason)
+
+    def _wait_for_prerequisites(self,run_id,reason,approval):
+        with self.app.database() as conn,conn.cursor() as cur:
+            cur.execute('''UPDATE factory_registry.issue_runs
+                SET waiting_for_prerequisites=TRUE,dispatch_error=%s,updated_at=NOW(),
+                    next_dispatch_at=NOW()+INTERVAL '2 minutes',
+                    prerequisite_approval=COALESCE(prerequisite_approval,%s::jsonb)
+                WHERE id=%s AND status='claimed' ''',
+                (reason[:300],json.dumps(approval) if approval is not None else None,run_id))
+        LOG.info('Dispatch %s waiting for prerequisites: %s',run_id,reason)
 
     def _defer_dispatch(self,run_id,reason):
         with self.app.database() as conn,conn.cursor() as cur:
             cur.execute('''UPDATE factory_registry.issue_runs
                 SET dispatch_attempts=LEAST(dispatch_attempts+1,7),dispatch_error=%s,updated_at=NOW(),
+                    waiting_for_prerequisites=FALSE,
                     status=CASE WHEN dispatch IS NULL AND dispatch_attempts>=7 THEN 'failed' ELSE status END,
                     next_dispatch_at=CASE WHEN dispatch IS NULL AND dispatch_attempts>=7 THEN NULL
                        ELSE NOW()+make_interval(secs=>LEAST(3600,90*(1 << dispatch_attempts))) END
@@ -961,7 +983,8 @@ class PipelineCoordinator(lifecycle.Coordinator):
     def _mark_running(self,run_id,stage,job_id):
         with self.app.database() as conn,conn.cursor() as cur:
             cur.execute("""UPDATE factory_registry.issue_runs SET status='running',job_id=%s,updated_at=NOW(),
-                dispatch_error=NULL,dispatch_attempts=0,next_dispatch_at=NULL WHERE id=%s""",(job_id,run_id))
+                dispatch_error=NULL,dispatch_attempts=0,next_dispatch_at=NULL,waiting_for_prerequisites=FALSE,
+                prerequisite_approval=NULL WHERE id=%s""",(job_id,run_id))
         return {'run_id':run_id,'stage':stage,'status':'running','job_id':job_id}
 
     def _dispatch_request(self,run,config,dispatch):
@@ -995,13 +1018,21 @@ class PipelineCoordinator(lifecycle.Coordinator):
         except lifecycle.ProjectItemUnavailable as exc:
             raise DispatchTargetUnavailable(str(exc)) from exc
         current_status=initial['status']
+        prior_approval=run.get('prerequisite_approval')
+        if not dispatch and ((prior_approval is not None and self._board_approval(initial)!=prior_approval)
+                or (run.get('waiting_for_prerequisites') and prior_approval is None
+                    and current_status!=event.get('claim_status'))):
+            raise DispatchRejected('Kanban approval changed while waiting for prerequisites')
+        dispatch_approval=dispatch.get('board_approval') if dispatch else None
+        if dispatch_approval is not None and dispatch_approval!=self._board_approval(initial):
+            raise DispatchRejected('Kanban approval changed before starting worker')
         move_card=current_status!=event['kanban']['columns'][expected]
         if move_card and (not current_status or current_status!=event.get('claim_status')):
             raise DispatchRejected('Kanban Status changed before worker start')
         if child:
             problem=self._task_prerequisites(board,repo,child)
             if problem:
-                raise self.app.RegistryError(problem)
+                raise PrerequisitesPending(problem,approval=self._board_approval(initial) if not dispatch else None)
         if dispatch:
             if child:
                 dispatch['plan_task']=child
@@ -1013,10 +1044,7 @@ class PipelineCoordinator(lifecycle.Coordinator):
                 pull=read(gh,f'{repo_path(repo)}/pulls/{target_number}')
                 if pull.get('state')!='open' or pull['base']['ref']!=config['pipeline']['base_branch']:
                     raise DispatchRejected('Pull request closed or retargeted. Restore its approved base or queue a fresh run.')
-            previous_approval=dispatch.get('board_approval')
-            if previous_approval is not None:
-                if previous_approval!=self._board_approval(initial):
-                    raise DispatchRejected('Kanban approval changed before starting worker')
+            if dispatch_approval is not None:
                 return dispatch
             return self._record_dispatch(board,run,dispatch,initial,expected,move_card)
         task=''
@@ -1218,7 +1246,10 @@ class PipelineCoordinator(lifecycle.Coordinator):
             status=super().status(run_id)
             if status['state'] in ('claimed','failed'):
                 run=self.read_run(run_id)
-                status.update(dispatch_error=run.get('dispatch_error'),next_dispatch_at=run.get('next_dispatch_at'))
+                status.update(dispatch_error=run.get('dispatch_error'),next_dispatch_at=run.get('next_dispatch_at'),
+                              waiting_for_prerequisites=bool(run.get('waiting_for_prerequisites')))
+                if status['waiting_for_prerequisites']:
+                    status.update(terminal=False,job_status='blocked')
             return status
         except lifecycle.ManagerHTTPError as exc:
             if exc.status!=404:

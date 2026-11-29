@@ -210,11 +210,32 @@ und die bekannten ungebundenen n8n- und PostgreSQL-Tags durch die Standard-Pins.
 Für einen Versionswechsel müssen Dockerfile, Lockdatei und Vorlage
 gemeinsam aktualisiert werden.
 
-`./release-build.sh linux/amd64` baut die fünf Factory-Images mit
-festgelegtem Build-Zeitstempel. `./release-inventory.sh <Ausgabeordner> <Image> ...`
-erzeugt zu den tatsächlich vorhandenen Image-IDs komprimierte SPDX-Daten,
-Lizenzdateien und Schwachstellenberichte. Die ausgelieferten Standard-Images
-sind in [release-inventory/images.tsv](release-inventory/images.tsv) erfasst.
+`./release-build.sh linux/amd64` baut die fünf Factory-Images in einem
+eigenen, per Digest gepinnten BuildKit-Builder mit normalisierten
+Dateizeitstempeln. `./release-inventory.sh <Ausgabeordner> <Image> ...`
+erzeugt zu diesen Image-IDs SPDX-Daten, Lizenzdateien und
+Schwachstellenberichte. `python3 release-audit.py release-inventory`
+liest die Berichte und ordnet ihre Inhalte den Image-IDs zu.
+`python3 release-runtime.py release-inventory` löst die Standardnamen für
+frische und migrierte Compose-Konfigurationen auf. Die Nachweise liegen
+im [Release-Inventar](release-inventory/images.tsv).
+
+Für den Start mit den inventarisierten Linux/amd64-Images die fünf Factory-
+Images mit `./release-build.sh linux/amd64` erzeugen und die beiden gepinnten
+Upstream-Images mit `docker compose --env-file .env pull n8n postgres` laden.
+Für die Factory-Images gelten in `.env` diese Referenzen.
+
+```dotenv
+FACTORY_AGENT_IMAGE_PREFIX=factory-audit
+FACTORY_AGENT_IMAGE_TAG=locked
+FACTORY_AGENT_MANAGER_IMAGE=factory-audit-manager:locked
+FACTORY_GITHUB_REGISTRY_IMAGE=factory-audit-registry:locked
+```
+
+`./factory.sh start --release-images` vergleicht vor dem Start das
+aufgelöste Compose-Modell einschließlich der Worker des Managers mit dem
+[Runtime-Inventar](release-inventory/runtime-images.tsv) und prüft die
+lokalen IDs und Plattformen. Compose verwendet die vorhandenen Images.
 
 ## Neue GitHub-Steuerung
 

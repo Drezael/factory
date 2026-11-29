@@ -3,6 +3,6 @@ ARG SOURCE_DATE_EPOCH=1795824000
 WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
-COPY server.py smoke.py ./
+COPY --chmod=0644 server.py smoke.py ./
 EXPOSE 8080
 CMD ["python3", "/app/server.py"]

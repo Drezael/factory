@@ -474,6 +474,8 @@ ALTER TABLE factory_registry.issue_runs ADD COLUMN IF NOT EXISTS dispatch JSONB;
 ALTER TABLE factory_registry.issue_runs ADD COLUMN IF NOT EXISTS dispatch_error TEXT;
 ALTER TABLE factory_registry.issue_runs ADD COLUMN IF NOT EXISTS dispatch_attempts INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE factory_registry.issue_runs ADD COLUMN IF NOT EXISTS next_dispatch_at TIMESTAMPTZ;
+ALTER TABLE factory_registry.issue_runs ADD COLUMN IF NOT EXISTS waiting_for_prerequisites BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE factory_registry.issue_runs ADD COLUMN IF NOT EXISTS prerequisite_approval JSONB;
 ALTER TABLE factory_registry.issue_runs ADD COLUMN IF NOT EXISTS publication JSONB;
 ALTER TABLE factory_registry.issue_runs ADD COLUMN IF NOT EXISTS completion_board_target TEXT;
 ALTER TABLE factory_registry.issue_runs ADD COLUMN IF NOT EXISTS preserve_workspace BOOLEAN NOT NULL DEFAULT FALSE;
@@ -509,6 +511,20 @@ CREATE TABLE IF NOT EXISTS factory_registry.review_defects (
 CREATE UNIQUE INDEX IF NOT EXISTS ux_issue_runs_active
     ON factory_registry.issue_runs(repository,issue_number)
     WHERE status IN ('claimed','running');
+-- Restore only the newest, unsent claims exhausted by the old prerequisite path.
+-- Their original event stays acknowledged and the usual live approval gates apply.
+UPDATE factory_registry.issue_runs AS r
+SET status='claimed',waiting_for_prerequisites=TRUE,next_dispatch_at=NOW(),
+    dispatch_attempts=0,updated_at=NOW()
+WHERE r.status='failed' AND r.stage IN ('developer','reviewer')
+  AND r.dispatch IS NULL AND r.job_id IS NULL
+  AND (r.dispatch_error ~ '^Planning issue #[0-9]+ needs one completed Kanban card$'
+       OR r.dispatch_error LIKE 'Prerequisites need one trusted completed Kanban card each: %')
+  AND NOT EXISTS (
+      SELECT 1 FROM factory_registry.issue_runs AS other
+      WHERE lower(other.repository)=lower(r.repository) AND other.issue_number=r.issue_number AND other.id<>r.id
+        AND ((other.created_at,other.id)>(r.created_at,r.id) OR other.status IN ('claimed','running'))
+  );
 ALTER TABLE factory_registry.repo_state ADD COLUMN IF NOT EXISTS first_scan_at TIMESTAMPTZ;
 UPDATE factory_registry.repo_state SET first_scan_at=last_scan_at WHERE first_scan_at IS NULL;
 ALTER TABLE factory_registry.repo_state ALTER COLUMN first_scan_at SET NOT NULL;

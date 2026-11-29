@@ -63,8 +63,16 @@ fehlende, archivierte oder widersprüchliche Zuordnungen.
 Die Registry prüft das Planungs-Issue und die gleichrevidierten
 Abhängigkeitskarten beim Claim, unmittelbar vor dem Worker-Auftrag und
 vor der Veröffentlichung. Das gilt auch für automatische Nacharbeit und
-für einen noch nicht begonnenen Auftrag im Wiederanlauf. Fehlende
-Voraussetzungen führen zu einem erneuten Versuch mit Backoff.
+für einen noch nicht begonnenen Auftrag im Wiederanlauf. Fehlen
+Voraussetzungen nach dem Claim, wartet derselbe Run mit seinem reservierten
+Event zwei Minuten bis zum nächsten Versuch. Der Wartestatus verbraucht
+keinen technischen Startversuch. Ändert sich die Kanban-Freigabe während
+der Wartezeit, braucht der Task eine neue Freigabe.
+
+Bei der Migration nimmt die Registry nur den neuesten, noch nicht
+abgesendeten Run wieder auf, wenn der frühere technische Zähler
+nachweislich an einer unerfüllten Planvoraussetzung erschöpft wurde.
+Die Live-Freigabe und der aktuelle Plan werden vor jedem Start geprüft.
 
 ## Grundregel
 
