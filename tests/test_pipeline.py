@@ -115,13 +115,14 @@ class PipelineTests(unittest.TestCase):
 
     def test_protected_branch_files_cannot_be_published(self):
         gh=FakeGitHub()
-        with patch.object(pipeline,'safe_files',return_value={'.github/workflows/ci.yml':b'evil'}):
+        with patch.object(pipeline,'safe_files',return_value={'.github/workflows/ci.yml':pipeline.WorkspaceFile(b'fixture','100644')}):
             with self.assertRaisesRegex(ValueError,'Protected configuration'):
                 pipeline.publish_changes(gh,'acme/backend',42,'f'*20,self.conf['pipeline'],parent=A)
 
     def test_publisher_pushes_branch_and_creates_pr_without_worker_write_token(self):
         gh=FakeGitHub()
-        with patch.object(pipeline,'safe_files',return_value={'readme.txt':b'fixed issue', 'src/new.py':b'print(42)\n'}):
+        with patch.object(pipeline,'safe_files',return_value={'readme.txt':pipeline.WorkspaceFile(b'fixed issue','100644'),
+                                                               'src/new.py':pipeline.WorkspaceFile(b'print(42)\n','100644')}):
             pr=pipeline.publish_changes(gh,'acme/backend',42,'f'*20,self.conf['pipeline'],parent=A)
         self.assertEqual(pr['number'],99)
         self.assertEqual(pr['head_sha'],D)
@@ -158,10 +159,11 @@ class PipelineTests(unittest.TestCase):
 
     def test_ready_and_review_are_claimable_but_rueckfrage_not(self):
         co=pipeline.PipelineCoordinator(app.COORD.app)
+        co._child_record=Mock(return_value=None)
         item={'issue':{'number':42,'state':'open','updated_at':'2026-11-18T18:00:00Z'},
               'item_id':'ITEM_42','item_updated_at':'2026-11-18T19:00:00Z','status':'Bereit'}
         board=Mock();board.board=self.conf['kanban'];board.all_cards.return_value=[item]
-        gh=Mock();gh.issue.return_value={'labels':[{'name':'factory:bug'}]}
+        gh=Mock();gh.issue.return_value={'number':42,'labels':[{'name':'factory:bug'}]}
         with patch.object(co,'board',return_value=board),patch.object(co,'_track',return_value=None):
             self.assertEqual(co.collect_events(gh,self.conf)[0]['event_type'],'github.pipeline.plan')
             item['status']='Rueckfrage'
@@ -169,8 +171,8 @@ class PipelineTests(unittest.TestCase):
             item['status']='Review'
             self.assertEqual(co.collect_events(gh,self.conf),[])
         with patch.object(co,'board',return_value=board),patch.object(co,'_track',return_value={
-            'pr_number':99,'head_sha':D,'reviewed_sha':None,'review_verdict':None}), \
-             patch.object(pipeline,'read',return_value={'state':'open','head':{'sha':D}}):
+            'pr_number':99,'base_branch':'main','head_sha':D,'reviewed_sha':None,'review_verdict':None}), \
+             patch.object(pipeline,'read',return_value={'state':'open','head':{'sha':D},'base':{'ref':'main','sha':B}}):
             self.assertEqual(co.collect_events(gh,self.conf)[0]['event_type'],'github.pipeline.review')
 
     def test_child_issues_not_dispatched_as_independent_worker_jobs(self):
@@ -207,15 +209,30 @@ class MergeGateTests(unittest.TestCase):
         self.board=Mock()
         self.board.all_cards.return_value=[{'issue':{'number':42},'item_id':'ITEM42','status':'Review'}]
         self.board.board=self.conf['kanban']
+        self.board.current_status.return_value='Review'
+        self.pull={'state':'open','head':{'sha':D},'base':{'ref':'main','sha':B},
+                   'mergeable':True,'mergeable_state':'clean','title':'Feature'}
         self.row=('acme/backend',42)
         self.calls=[]
+
+    def read_github(self,_client,path,query=None):
+        if '/compare/' in path:
+            return {'merge_base_commit':{'sha':C}}
+        if path.endswith('/pulls/99'):
+            return self.pull
+        raise AssertionError(path)
 
     def fake_db(self,rows):
         cursor=Mock()
         def execute(sql,*args):
             self.calls.append(sql)
             cursor.fetchall.return_value=rows if 'SELECT repository,issue_number FROM' in sql else []
-            cursor.fetchone.return_value=(99,'main',D,D,'pass',False,None,None) if 'SELECT pr_number' in sql else (A,)
+            if 'SELECT pr_number' in sql:
+                cursor.fetchone.return_value=(99,'main',D,D,'pass',False,None,None,C)
+            elif 'SELECT node_id,content_hash' in sql:
+                cursor.fetchone.return_value=None
+            else:
+                cursor.fetchone.return_value=(A,)
             cursor.rowcount=1
         cursor.execute.side_effect=execute
         connection=Mock()
@@ -231,8 +248,7 @@ class MergeGateTests(unittest.TestCase):
              patch.object(self.co,'_configs',return_value=(self.github,{'acme/backend':self.conf})),\
              patch.object(self.co,'board',return_value=self.board),\
              patch.object(self.co.app,'database',self.fake_db([self.row])),\
-             patch.object(pipeline,'read',return_value={'state':'open','head':{'sha':D},
-                'base':{'ref':'main'},'mergeable':True,'mergeable_state':'clean','title':'Feature'}),\
+             patch.object(pipeline,'read',side_effect=self.read_github),\
              patch.object(pipeline,'checks_state',return_value=('pending',{'factory-tests':'pending'})):
             outcome=self.co.merge_ready()
         self.assertEqual(outcome['merged'],[])
@@ -240,13 +256,12 @@ class MergeGateTests(unittest.TestCase):
         self.github.request.assert_not_called()
 
     def test_successful_review_and_ci_can_squash_merge(self):
-        self.github.issue.return_value={'state':'closed'}
+        self.github.issue.side_effect=[{'number':42,'state':'open'}, {'number':42,'state':'closed'}]
         with patch.dict(pipeline.os.environ,{'FACTORY_GITHUB_AUTOMERGE_ENABLED':'true'}),\
              patch.object(self.co,'_configs',return_value=(self.github,{'acme/backend':self.conf})),\
              patch.object(self.co,'board',return_value=self.board),\
              patch.object(self.co.app,'database',self.fake_db([self.row])),\
-             patch.object(pipeline,'read',return_value={'state':'open','head':{'sha':D},
-                'base':{'ref':'main'},'mergeable':True,'mergeable_state':'clean','title':'Feature'}),\
+             patch.object(pipeline,'read',side_effect=self.read_github),\
              patch.object(pipeline,'checks_state',return_value=('success',{'factory-tests':'success'})),\
              patch.object(self.co,'_post_once'):
             result=self.co.merge_ready()
@@ -262,8 +277,7 @@ class MergeGateTests(unittest.TestCase):
              patch.object(self.co,'_configs',return_value=(self.github,{'acme/backend':self.conf})),\
              patch.object(self.co,'board',return_value=self.board),\
              patch.object(self.co.app,'database',self.fake_db([self.row])),\
-             patch.object(pipeline,'read',return_value={'state':'open','head':{'sha':D},
-                'base':{'ref':'main'},'mergeable':True,'mergeable_state':'clean','title':'Feature'}),\
+             patch.object(pipeline,'read',side_effect=self.read_github),\
              patch.object(pipeline,'checks_state',return_value=('failure',{'factory-tests':'failure'})),\
              patch.object(self.co,'_defect_once',return_value=177) as created,\
              patch.object(pipeline,'publish_status') as status,\

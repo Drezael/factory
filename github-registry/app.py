@@ -269,6 +269,7 @@ def make_event(issue, config):
         'labels': [x.get('name') for x in issue.get('labels', []) if isinstance(x, dict) and isinstance(x.get('name'), str)],
         'updated_at': updated_at.isoformat(timespec='seconds').replace('+00:00', 'Z'),
         'created_at': issue.get('created_at'),
+        'issues': {'ignored_labels':config.get('issues',{}).get('ignored_labels',[])},
         'agent': config['agent'],
         'kanban': config['kanban'],
         'pipeline': config.get('pipeline', {'enabled':False}),
@@ -434,6 +435,7 @@ CREATE TABLE IF NOT EXISTS factory_registry.issue_events (
   acknowledged_at TIMESTAMPTZ
 );
 ALTER TABLE factory_registry.issue_events ADD COLUMN IF NOT EXISTS next_claim_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+ALTER TABLE factory_registry.issue_events ADD COLUMN IF NOT EXISTS claim_error TEXT;
 ALTER TABLE factory_registry.issue_events ADD COLUMN IF NOT EXISTS claim_deferrals INTEGER NOT NULL DEFAULT 0;
 CREATE INDEX IF NOT EXISTS ix_issue_events_due ON factory_registry.issue_events(next_claim_at,id) WHERE status='pending';
 CREATE INDEX IF NOT EXISTS ix_issue_events_status ON factory_registry.issue_events(status, created_at);
@@ -464,6 +466,8 @@ CREATE TABLE IF NOT EXISTS factory_registry.pr_tracking (
 );
 ALTER TABLE factory_registry.issue_runs ADD COLUMN IF NOT EXISTS dispatch JSONB;
 ALTER TABLE factory_registry.issue_runs ADD COLUMN IF NOT EXISTS publication JSONB;
+ALTER TABLE factory_registry.issue_runs ADD COLUMN IF NOT EXISTS completion_board_target TEXT;
+ALTER TABLE factory_registry.issue_runs ADD COLUMN IF NOT EXISTS preserve_workspace BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE factory_registry.issue_runs ADD COLUMN IF NOT EXISTS workspace_acknowledged BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE factory_registry.pr_tracking ADD COLUMN IF NOT EXISTS review_generation BIGINT NOT NULL DEFAULT 0;
 ALTER TABLE factory_registry.pr_tracking ADD COLUMN IF NOT EXISTS reviewed_basis TEXT;
@@ -725,10 +729,11 @@ def list_events(status_filter='pending', limit=50):
     with database() as conn:
         with conn.cursor() as cur:
             if status_filter == 'all':
-                cur.execute('SELECT id, status, payload FROM factory_registry.issue_events ORDER BY created_at DESC LIMIT %s', (limit,))
+                cur.execute('SELECT id, status, payload, claim_error FROM factory_registry.issue_events ORDER BY created_at DESC LIMIT %s', (limit,))
             else:
-                cur.execute('SELECT id, status, payload FROM factory_registry.issue_events WHERE status=%s ORDER BY created_at DESC LIMIT %s', (status_filter,limit))
-            return [{'id':id,'status':status,**(payload if isinstance(payload,dict) else json.loads(payload))} for id,status,payload in cur.fetchall()]
+                cur.execute('SELECT id, status, payload, claim_error FROM factory_registry.issue_events WHERE status=%s ORDER BY created_at DESC LIMIT %s', (status_filter,limit))
+            return [{'id':id,'status':status,**(payload if isinstance(payload,dict) else json.loads(payload)),
+                     'claim_error':claim_error} for id,status,payload,claim_error in cur.fetchall()]
 
 
 def ack_event(event_id):

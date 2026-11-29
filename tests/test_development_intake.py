@@ -1,6 +1,7 @@
 """v5.14: Development is a mandatory planned intake and the top queue priority."""
 import importlib.util
 import os
+from contextlib import nullcontext
 import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
@@ -50,10 +51,11 @@ class FakeCursor:
     def __exit__(self,*args):return False
     def execute(self,sql,params=None):self.sql.append(sql)
     def fetchall(self):return [] if "WITH stale" in self.sql[-1] else self.events
-    def fetchone(self):return None
+    def fetchone(self):return ('claimed-id',) if 'RETURNING id' in self.sql[-1] else None
 
 
 class FakeDB:
+    def transaction(self):return nullcontext()
     def __init__(self,cursor):self._cursor=cursor
     def __enter__(self):return self
     def __exit__(self,*args):return False
@@ -107,7 +109,8 @@ class DevelopmentIntakeTests(unittest.TestCase):
         issue=mk_issue(50,'factory:development')
         board=Board(self.conf,[card(issue,'Entwicklung Eingang')])
         gh=Mock();gh.issue.return_value=issue
-        with patch.object(app.COORD,'board',return_value=board),patch.object(app.COORD,'_track',return_value=None):
+        with patch.object(app.COORD,'board',return_value=board),patch.object(app.COORD,'_track',return_value=None), \
+             patch.object(app.COORD,'_child_record',return_value=None):
             events=app.COORD.collect_events(gh,self.conf)
         self.assertEqual(len(events),1)
         self.assertEqual(events[0]['work_type'],'development')

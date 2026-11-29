@@ -66,6 +66,10 @@ def quota_ready(provider, role):
         return False
 
 
+class ProjectItemUnavailable(RuntimeError):
+    pass
+
+
 class ProjectBoard:
     def __init__(self, client, config):
         self.client = client
@@ -181,16 +185,24 @@ class ProjectBoard:
             self.set_status(item['id'],initial_status)
         return item['id']
 
-    def current_status(self, item_id):
+    def current_card(self, item_id):
         query = '''query($id:ID!, $name:String!) { node(id:$id) {
-          ... on ProjectV2Item { id fieldValueByName(name:$name) {
-            ... on ProjectV2ItemFieldSingleSelectValue { name }
-          } }
+          ... on ProjectV2Item {
+            id isArchived
+            content { ... on Issue { number repository { nameWithOwner } } }
+            fieldValueByName(name:$name) {
+              ... on ProjectV2ItemFieldSingleSelectValue { name updatedAt }
+            }
+          }
         } }'''
         item = self.client.graphql(query, {'id':item_id,'name':self.board['status_field']}).get('node')
-        if not item or item.get('id') != item_id:
-            raise RuntimeError('GitHub Project item no longer exists')
-        return (item.get('fieldValueByName') or {}).get('name')
+        if not item or item.get('id') != item_id or item.get('isArchived'):
+            raise ProjectItemUnavailable('GitHub Project item no longer exists or is archived')
+        status=item.get('fieldValueByName') or {}
+        return {'status':status.get('name'),'version':status.get('updatedAt'),'issue':item.get('content') or {}}
+
+    def current_status(self, item_id):
+        return self.current_card(item_id)['status']
 
     def set_status(self, item_id, key):
         self.ensure_meta()

@@ -26,6 +26,21 @@ daran erfordern eine neue Freigabe. Geschlossene Issues, konfigurierte
 Hold-Labels und Karten außerhalb von **Review** blockieren einen neuen Merge.
 Bereits bestätigte Merges werden weiterhin abgeschlossen.
 
+Eine seit dem Worker-Start geänderte Kanban-Freigabe stoppt den automatischen
+Abschluss. Der Worker-Workspace bleibt zur Sicherung bis zum Ablauf der
+Quarantänefrist verfügbar. Für eine Fortsetzung ist eine erneute Freigabe
+erforderlich.
+
+Die Erstveröffentlichung erhält ausführbare Git-Dateimodi. Änderungen an
+ausführbaren Dateien oder an deren Modus in einem bestehenden PR erfordern
+einen manuellen Commit. Der atomare GraphQL-Rework-Pfad kann diese Modi
+nicht zuverlässig setzen.
+
+Fehlende oder archivierte Kanban-Karten beenden das betroffene Queue-Event.
+Andere Events bleiben ausführbar. Vorübergehende API-Fehler werden pro Event
+mit Backoff erneut geprüft. Das Event-Feld `claim_error` zeigt den Fehler oder
+den Grund für die Beendigung.
+
 ## Grundregel
 
 **Nur das private Registry-Repository musst du selbst anlegen.** Danach reichen

@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 from unittest.mock import Mock, patch
+from contextlib import nullcontext
 import unittest
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -82,9 +83,10 @@ class FakeCursor:
     def __exit__(self,*args):return False
     def execute(self, sql, params=None): self.sql.append((sql,params))
     def fetchall(self): return [] if "WITH stale" in self.sql[-1][0] else self.events
-    def fetchone(self):return None
+    def fetchone(self):return ('claimed-id',) if 'RETURNING id' in self.sql[-1][0] else None
 
 class FakeDB:
+    def transaction(self):return nullcontext()
     def __init__(self,cur):self.cur=cur
     def __enter__(self):return self
     def __exit__(self,*args):return False
@@ -155,7 +157,7 @@ class TypedIntakeTests(unittest.TestCase):
         gh=Mock()
         gh.issue.return_value={**card['issue'],'labels':[{'name':'factory:bug'}]}
         coord=app.COORD
-        with patch.object(coord,'board',return_value=board), patch.object(coord,'_track',return_value=None):
+        with patch.object(coord,'board',return_value=board), patch.object(coord,'_track',return_value=None), patch.object(coord,'_child_record',return_value=None):
             events=coord.collect_events(gh,self.conf)
         self.assertEqual(len(events),1)
         self.assertEqual(events[0]['work_type'],'bug')
@@ -167,7 +169,7 @@ class TypedIntakeTests(unittest.TestCase):
         gh=Mock()
         gh.issue.return_value={**card['issue'],'labels':[{'name':'factory:review-defect'}]}
         coord=app.COORD
-        with patch.object(coord,'board',return_value=board), patch.object(coord,'_track',return_value=None):
+        with patch.object(coord,'board',return_value=board), patch.object(coord,'_track',return_value=None), patch.object(coord,'_child_record',return_value=None):
             self.assertEqual(coord.collect_events(gh,self.conf),[])
 
     def test_claim_on_bug_intake_dispatches_planner_and_priority_query(self):

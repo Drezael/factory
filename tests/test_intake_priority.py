@@ -148,6 +148,7 @@ class IntakeTests(unittest.TestCase):
 
     def test_bug_and_feature_ready_both_plan_first(self):
         co=pipeline.PipelineCoordinator(app.COORD.app)
+        co._child_record=Mock(return_value=None)
         original=issue(42,['factory:bug'])
         card={'issue':original,'status':'Bug-Eingang','item_id':'ITEM42','item_updated_at':'2026-11-18T13:05:00Z'}
         board=Mock();board.all_cards.return_value=[card];board.board=self.conf['kanban']
