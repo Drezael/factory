@@ -36,6 +36,9 @@ class Board:
                 card['status']=self.board['columns'][key]
                 return
         raise AssertionError(item_id)
+    def current_card(self,item_id):
+        return {'status':self.current_status(item_id),'version':'2026-11-18T21:30:00Z',
+                'field_id':'STATUS','option_id':'READY'}
     def current_status(self,item_id):
         return next(c['status'] for c in self.cards if c['item_id']==item_id)
 
@@ -130,11 +133,13 @@ class DevelopmentIntakeTests(unittest.TestCase):
         board=Board(self.conf,[card(issue,'Entwicklung Eingang')])
         gh=Mock();gh.issue_comments.return_value=[];gh.issue.return_value=issue
         event={'board_item_id':board.cards[0]['item_id'],'repository':'acme/backend',
-               'issue_number':50,'work_type':'development','kanban':self.conf['kanban'],
+               'issue_number':50,'status_approval':board.current_card(board.cards[0]['item_id']),'work_type':'development','kanban':self.conf['kanban'],
                'planning':self.conf['planning'],'pipeline':self.conf['pipeline']}
+        event['board_updated_at']='2026-11-18T23:00:00Z'
         gh.issue_comments.return_value=[
             {'body':'Approved clarification','author_association':'MEMBER','created_at':'2026-11-18T19:00:00Z'},
             {'body':'Untrusted scope expansion','author_association':'NONE','created_at':'2026-11-18T19:00:00Z'},
+            {'body':'Edited scope expansion','author_association':'MEMBER','created_at':'2026-11-18T19:00:00Z','updated_at':'2026-11-18T22:00:00Z'},
             {'body':'Later scope expansion','author_association':'MEMBER','created_at':'2026-11-18T22:00:00Z'},
         ]
         cursor=FakeCursor([(25,event)])

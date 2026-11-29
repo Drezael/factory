@@ -70,6 +70,8 @@ class ClaimSchedulerTests(unittest.TestCase):
         self.board = Mock()
         self.board.board = config['kanban']
         self.board.current_status.return_value = config['kanban']['columns']['development_intake']
+        self.board.current_card.return_value = {'status':config['kanban']['columns']['development_intake'],
+            'version':'2026-11-18T20:00:00Z','field_id':'STATUS','option_id':'INTAKE'}
         self.gh = Mock()
         self.gh.issue_comments.return_value = []
         self.gh.issue.side_effect = lambda repo, number: {
@@ -89,7 +91,7 @@ class ClaimSchedulerTests(unittest.TestCase):
     def enqueue(self, number, *, key=None, status='pending'):
         event = {'repository': REPO, 'issue_number': number,
                  'board_item_id': f'ITEM_{number}', 'work_type': 'development',
-                 'kanban': self.config['kanban']}
+                 'kanban': self.config['kanban'], 'status_approval': self.board.current_card.return_value}
         with self.connect() as conn:
             return conn.execute('''INSERT INTO factory_registry.issue_events
                 (event_key,repository,issue_number,issue_updated_at,payload,status)
@@ -165,7 +167,7 @@ class ClaimSchedulerTests(unittest.TestCase):
     def test_changed_approval_rejects_waiting_run(self):
         blocked = self.seed_run(2, 'claimed')
         ready = self.board.board['columns']['ready']
-        self.coordinator._wait_for_prerequisites(blocked, PREREQUISITE, {'status': ready, 'version': 'old'})
+        self.coordinator._wait_for_prerequisites(blocked, PREREQUISITE, {'status': ready, 'version': 'old','field_id':None,'option_id':None})
         self.due(blocked)
         self.board.current_card.return_value = {
             'status': ready, 'version': 'new',
@@ -175,7 +177,7 @@ class ClaimSchedulerTests(unittest.TestCase):
         with patch.object(self.coordinator, 'client', return_value=self.gh), \
              patch.object(self.coordinator, '_post_once'), \
              patch.object(app.lifecycle, '_manager') as manager:
-            with self.assertRaisesRegex(app.RegistryError, 'Kanban approval changed'):
+            with self.assertRaisesRegex(app.RegistryError, 'approval.*changed'):
                 self.coordinator.start(blocked)
         manager.assert_not_called()
         self.assertEqual(self.coordinator.read_run(blocked)['state'], 'failed')
@@ -192,6 +194,37 @@ class ClaimSchedulerTests(unittest.TestCase):
         with self.connect() as conn:
             self.assertEqual(conn.execute('SELECT slot FROM factory_registry.runner_schedule').fetchall(), [(2,)])
             self.assertEqual(conn.execute('SELECT COUNT(*) FROM factory_registry.issue_runs WHERE issue_number=1').fetchone(), (1,))
+
+    def test_owned_and_free_sequences_migrate_transactionally(self):
+        from psycopg import sql
+        module_spec=importlib.util.spec_from_file_location('factory_database_setup',ROOT/'database-setup.py')
+        setup=importlib.util.module_from_spec(module_spec)
+        module_spec.loader.exec_module(setup)
+        role='legacy_'+uuid4().hex
+        with self.connect() as conn:
+            target=conn.execute('SELECT current_user').fetchone()[0]
+            conn.execute(sql.SQL('CREATE ROLE {}').format(sql.Identifier(role)))
+            try:
+                conn.execute(sql.SQL('GRANT USAGE,CREATE ON SCHEMA public TO {}').format(sql.Identifier(role)))
+                conn.execute(sql.SQL('SET ROLE {}').format(sql.Identifier(role)))
+                conn.execute('CREATE TABLE ownership_serial(id serial)')
+                conn.execute('CREATE TABLE ownership_identity(id bigint GENERATED ALWAYS AS IDENTITY)')
+                conn.execute('CREATE SEQUENCE ownership_free')
+                conn.execute('INSERT INTO ownership_serial DEFAULT VALUES')
+                conn.execute('INSERT INTO ownership_identity DEFAULT VALUES')
+                conn.execute('RESET ROLE')
+                raw=conn.execute("SELECT relname FROM pg_class WHERE relname LIKE 'ownership_%' ORDER BY oid").fetchall()
+                self.assertLess(raw.index(('ownership_serial_id_seq',)),raw.index(('ownership_serial',)))
+                setup.transfer_public_ownership(conn,target)
+                setup.transfer_public_ownership(conn,target)
+                owners=conn.execute("SELECT DISTINCT pg_get_userbyid(relowner) FROM pg_class WHERE relname LIKE 'ownership_%'").fetchall()
+                self.assertEqual(owners,[(target,)])
+                self.assertEqual(conn.execute('SELECT id FROM ownership_serial').fetchall(),[(1,)])
+                self.assertEqual(conn.execute('SELECT id FROM ownership_identity').fetchall(),[(1,)])
+            finally:
+                conn.execute('RESET ROLE')
+                conn.execute(sql.SQL('DROP OWNED BY {}').format(sql.Identifier(role)))
+                conn.execute(sql.SQL('DROP ROLE {}').format(sql.Identifier(role)))
 
     def test_upgrade_restores_only_the_failed_prerequisite_run(self):
         recoverable = self.seed_run(1, 'failed', error=PREREQUISITE, attempts=7)

@@ -188,7 +188,9 @@ async function importServiceCredentials() {
   const file = path.join(directory, 'credentials.json');
   try {
     await fs.writeFile(file, JSON.stringify(entries), {mode:0o600});
-    credentialsReady = await runCli(['import:credentials', '--input=' + file], 'Service credential import failed');
+    const args = ['import:credentials', '--input=' + file];
+    if (projectId !== 'owner') args.push('--projectId=' + projectId);
+    credentialsReady = await runCli(args, 'Service credential import failed');
   } finally {
     await fs.rm(directory, {recursive:true, force:true});
   }

@@ -129,7 +129,7 @@ class ProjectBoard:
                 pageInfo { hasNextPage endCursor }
                 nodes { id updatedAt isArchived
                   fieldValueByName(name:$field) {
-                    ... on ProjectV2ItemFieldSingleSelectValue { name }
+                    ... on ProjectV2ItemFieldSingleSelectValue { name optionId updatedAt field { ... on ProjectV2SingleSelectField { id } } }
                   }
                   content { __typename ... on Issue {
                     id number title body url state updatedAt
@@ -150,7 +150,7 @@ class ProjectBoard:
                     continue
                 value = item.get('fieldValueByName') or {}
                 result.append({'item_id':item['id'], 'item_updated_at':item.get('updatedAt'),
-                               'status':value.get('name'), 'issue':{
+                               'status':value.get('name'), 'status_approval':{'status':value.get('name'),'version':value.get('updatedAt'),'field_id':(value.get('field') or {}).get('id'),'option_id':value.get('optionId')}, 'issue':{
                                    'node_id':content['id'], 'number':content['number'],
                                    'title':content.get('title') or '', 'body':content.get('body') or '',
                                    'html_url':content.get('url') or '',
@@ -191,7 +191,7 @@ class ProjectBoard:
             id isArchived
             content { ... on Issue { number repository { nameWithOwner } } }
             fieldValueByName(name:$name) {
-              ... on ProjectV2ItemFieldSingleSelectValue { name updatedAt }
+              ... on ProjectV2ItemFieldSingleSelectValue { name optionId updatedAt field { ... on ProjectV2SingleSelectField { id } } }
             }
           }
         } }'''
@@ -204,7 +204,7 @@ class ProjectBoard:
         if not item or item.get('id') != item_id or item.get('isArchived'):
             raise ProjectItemUnavailable('GitHub Project item no longer exists or is archived')
         status=item.get('fieldValueByName') or {}
-        return {'status':status.get('name'),'version':status.get('updatedAt'),'issue':item.get('content') or {}}
+        return {'status':status.get('name'),'version':status.get('updatedAt'),'field_id':(status.get('field') or {}).get('id'),'option_id':status.get('optionId'),'issue':item.get('content') or {}}
 
     def current_status(self, item_id):
         return self.current_card(item_id)['status']

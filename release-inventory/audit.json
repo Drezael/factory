@@ -1,717 +1,9 @@
 [
   {
     "artifact_sha256": {
-      "notices": "d5ad54888faf1e7907ae87235d2ca8f868febfc9f6e5aed2164a4f58c78cc4c2",
-      "spdx": "7d4ccb2a6ff3285faaca716e707d11c814bb7f903c358126169ed4cbc23aaca8",
-      "vulnerabilities": "4a3954a1627ff7bfd770702519616c38bd5a5a8f2a8e2a758a0c3f82821534c8"
-    },
-    "created": "2026-11-28T00:00:00Z",
-    "critical_matches_by_source": [
-      {
-        "matches": 29,
-        "namespace": "debian:distro:debian:12",
-        "package_type": "deb"
-      }
-    ],
-    "diff_ids": [
-      "sha256:606229031e76a82c486df00d2565c45a89bb848a4df0fb315d9c4c47b3682530",
-      "sha256:8f1ffe0922351af296205bb913d3c7e7a5026e3ef1544a86c3dfead5a2c718bf",
-      "sha256:f9d033038087595b1135e991f321c5e3df568e8d564de9b919d24d8dc1a1551d",
-      "sha256:7188c0df13412cf7f417235d4f1d9451997e32c56dc06c11e49eccb423757160",
-      "sha256:816aa737dfe5a742f211b6ebb4feb55b4718e1bb878f27f4ffd82c1d6e4aabc9",
-      "sha256:b5527312997afeedb2adac6d1940e96bfc2c83f9305443de7b8434f9376c12c5",
-      "sha256:b8603080173e3cfc93a68b379ed3dd5021c9cc6661188cacaf935035f462e86f",
-      "sha256:26ceb37e8f23cc950c578e47019bf18d07025b1f2eddd8e9c7ca34f8e9c023fa",
-      "sha256:08d641f2afff9f2122f69e59c4f8faa1d254513ed4c2072259891b8d0b21694d",
-      "sha256:ae0471f1b88a670ad9df78d7f4f79b3227793ae5b3c3a2d40cfa903d7679d044",
-      "sha256:eb0974b596c590ba457711ace23bf66ab22e1ce39552e39fa9ff210140898b48",
-      "sha256:1e4b30339ee998a62fe4842cd74e7fe93d3265d26c679b93dcec76032415494e",
-      "sha256:8f2abead865e1c72a4dab9c927e6f576da2cf46dee2e79df667d17c1b1217c92",
-      "sha256:1c893b65b0ced9a363ce3b5a8bccfd46df13432834f82ed593e13e7ab73f6262",
-      "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
-    ],
-    "grype_database": {
-      "providers": {
-        "alma": {
-          "captured": "2026-11-29T00:24:08Z",
-          "input": "xxh64:286a5e9d33fc1ddb"
-        },
-        "alpine": {
-          "captured": "2026-11-29T00:24:01Z",
-          "input": "xxh64:4df2e21166c7bfae"
-        },
-        "amazon": {
-          "captured": "2026-11-29T00:23:50Z",
-          "input": "xxh64:f2fd5d81d4b83c25"
-        },
-        "arch": {
-          "captured": "2026-11-29T00:23:48Z",
-          "input": "xxh64:cfd8a8b37112b238"
-        },
-        "bitnami": {
-          "captured": "2026-11-29T00:23:46Z",
-          "input": "xxh64:522787a27766b6e5"
-        },
-        "chainguard": {
-          "captured": "2026-11-29T00:23:53Z",
-          "input": "xxh64:ed5b2f0d55c038de"
-        },
-        "chainguard-libraries": {
-          "captured": "2026-11-29T00:24:04Z",
-          "input": "xxh64:39a7268e2a1a7e7e"
-        },
-        "debian": {
-          "captured": "2026-11-29T00:24:08Z",
-          "input": "xxh64:a083d124716aea59"
-        },
-        "dhi": {
-          "captured": "2026-11-29T00:24:13Z",
-          "input": "xxh64:64b081067a700086"
-        },
-        "echo": {
-          "captured": "2026-11-29T00:23:46Z",
-          "input": "xxh64:5b1e5fe849de6677"
-        },
-        "eol": {
-          "captured": "2026-11-29T00:23:56Z",
-          "input": "xxh64:66a48fd7a1709c27"
-        },
-        "epss": {
-          "captured": "2026-11-29T00:23:58Z",
-          "input": "xxh64:466311558efc853b"
-        },
-        "fedora": {
-          "captured": "2026-11-29T00:23:57Z",
-          "input": "xxh64:469bc18352f0bd36"
-        },
-        "github": {
-          "captured": "2026-11-29T00:24:02Z",
-          "input": "xxh64:4192a153531b34d4"
-        },
-        "govulndb": {
-          "captured": "2026-11-29T00:23:45Z",
-          "input": "xxh64:7c0831ef291b6feb"
-        },
-        "hummingbird": {
-          "captured": "2026-11-29T00:27:13Z",
-          "input": "xxh64:1a6d4dd79add8506"
-        },
-        "kev": {
-          "captured": "2026-11-29T00:23:53Z",
-          "input": "xxh64:0bbc18170b40c952"
-        },
-        "mariner": {
-          "captured": "2026-11-29T00:24:00Z",
-          "input": "xxh64:04a26817cef60140"
-        },
-        "minimos": {
-          "captured": "2026-11-29T00:23:58Z",
-          "input": "xxh64:8b2100ac76bbc766"
-        },
-        "nvd": {
-          "captured": "2026-11-29T00:25:18Z",
-          "input": "xxh64:71d25ac9f0eb93d7"
-        },
-        "oracle": {
-          "captured": "2026-11-29T00:24:11Z",
-          "input": "xxh64:7b9e03fac083c8e1"
-        },
-        "photon": {
-          "captured": "2026-11-29T00:23:52Z",
-          "input": "xxh64:8ed252903fbf6dd0"
-        },
-        "rhel": {
-          "captured": "2026-11-29T01:46:43Z",
-          "input": "xxh64:793c6da2b5c6b4e9"
-        },
-        "secureos": {
-          "captured": "2026-11-29T00:23:47Z",
-          "input": "xxh64:39537994d0f5f3f4"
-        },
-        "sles": {
-          "captured": "2026-11-29T00:26:17Z",
-          "input": "xxh64:291a29b4d8385596"
-        },
-        "ubuntu": {
-          "captured": "2026-11-29T00:24:52Z",
-          "input": "xxh64:c3577ebaacc34a05"
-        },
-        "wolfi": {
-          "captured": "2026-11-29T00:23:49Z",
-          "input": "xxh64:f5d4829a0ee73fa1"
-        }
-      },
-      "status": {
-        "built": "2026-11-29T06:20:13Z",
-        "from": "https://grype.anchore.io/databases/v6/vulnerability-db_v6.1.10_2026-11-29T00:23:45Z_1795933213.tar.zst?checksum=sha256%3A93ca664d02b2896bfcd4bc85859d15898d306760c6c156d192fccd3b06d93f23",
-        "path": "/database/6/vulnerability.db",
-        "schemaVersion": "v6.1.10",
-        "valid": true
-      }
-    },
-    "grype_version": "0.122.1",
-    "image": "factory-audit-codex:locked",
-    "image_id": "sha256:47df29c602aee459c4f146f33a58e0366e42736154121530ff89239dde4ee576",
-    "matches_with_vendor_fix": {
-      "High": 10,
-      "Low": 1,
-      "Medium": 12,
-      "Unknown": 1
-    },
-    "notice_paths": 371,
-    "packages": 393,
-    "packages_without_license_assertion": 4,
-    "platform": "linux/amd64",
-    "syft": {
-      "created": "2026-11-29T12:37:01Z",
-      "creators": [
-        "Organization: Anchore, Inc",
-        "Tool: syft-1.57.1"
-      ],
-      "licenseListVersion": "3.29"
-    },
-    "vulnerability_matches": {
-      "Critical": 29,
-      "High": 208,
-      "Low": 67,
-      "Medium": 316,
-      "Negligible": 720,
-      "Unknown": 31
-    }
-  },
-  {
-    "artifact_sha256": {
-      "notices": "852fbe07b755a383d41f8eb60c2f55c5011d7efc8d01fdcf3b19caec4df72390",
-      "spdx": "7c4e3001a160c2cddcc78c992ef87e9fc3f3a526f7bf9cb834f69234e117146b",
-      "vulnerabilities": "7b26846b919fc8fe8f2b95b9e9db4414289d6e13248dbecc046b2f76c4b9e1d8"
-    },
-    "created": "2026-11-28T00:00:00Z",
-    "critical_matches_by_source": [
-      {
-        "matches": 29,
-        "namespace": "debian:distro:debian:12",
-        "package_type": "deb"
-      }
-    ],
-    "diff_ids": [
-      "sha256:606229031e76a82c486df00d2565c45a89bb848a4df0fb315d9c4c47b3682530",
-      "sha256:8f1ffe0922351af296205bb913d3c7e7a5026e3ef1544a86c3dfead5a2c718bf",
-      "sha256:f9d033038087595b1135e991f321c5e3df568e8d564de9b919d24d8dc1a1551d",
-      "sha256:7188c0df13412cf7f417235d4f1d9451997e32c56dc06c11e49eccb423757160",
-      "sha256:816aa737dfe5a742f211b6ebb4feb55b4718e1bb878f27f4ffd82c1d6e4aabc9",
-      "sha256:b5527312997afeedb2adac6d1940e96bfc2c83f9305443de7b8434f9376c12c5",
-      "sha256:b8603080173e3cfc93a68b379ed3dd5021c9cc6661188cacaf935035f462e86f",
-      "sha256:26ceb37e8f23cc950c578e47019bf18d07025b1f2eddd8e9c7ca34f8e9c023fa",
-      "sha256:063055bb3bbe97f90e2a3c3349fb24178aa1b0ef49210a0c10f9c241209fd6ea",
-      "sha256:ef64ea35d5c345b2f317390abe0db69e03935a6e849fb9e192720f750e83c105",
-      "sha256:627ecd6d7636a40b169094c07104440b1d16e2811983113f4d876c89c7c8a7c4",
-      "sha256:1e4b30339ee998a62fe4842cd74e7fe93d3265d26c679b93dcec76032415494e",
-      "sha256:8f2abead865e1c72a4dab9c927e6f576da2cf46dee2e79df667d17c1b1217c92",
-      "sha256:1c893b65b0ced9a363ce3b5a8bccfd46df13432834f82ed593e13e7ab73f6262",
-      "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
-    ],
-    "grype_database": {
-      "providers": {
-        "alma": {
-          "captured": "2026-11-29T00:24:08Z",
-          "input": "xxh64:286a5e9d33fc1ddb"
-        },
-        "alpine": {
-          "captured": "2026-11-29T00:24:01Z",
-          "input": "xxh64:4df2e21166c7bfae"
-        },
-        "amazon": {
-          "captured": "2026-11-29T00:23:50Z",
-          "input": "xxh64:f2fd5d81d4b83c25"
-        },
-        "arch": {
-          "captured": "2026-11-29T00:23:48Z",
-          "input": "xxh64:cfd8a8b37112b238"
-        },
-        "bitnami": {
-          "captured": "2026-11-29T00:23:46Z",
-          "input": "xxh64:522787a27766b6e5"
-        },
-        "chainguard": {
-          "captured": "2026-11-29T00:23:53Z",
-          "input": "xxh64:ed5b2f0d55c038de"
-        },
-        "chainguard-libraries": {
-          "captured": "2026-11-29T00:24:04Z",
-          "input": "xxh64:39a7268e2a1a7e7e"
-        },
-        "debian": {
-          "captured": "2026-11-29T00:24:08Z",
-          "input": "xxh64:a083d124716aea59"
-        },
-        "dhi": {
-          "captured": "2026-11-29T00:24:13Z",
-          "input": "xxh64:64b081067a700086"
-        },
-        "echo": {
-          "captured": "2026-11-29T00:23:46Z",
-          "input": "xxh64:5b1e5fe849de6677"
-        },
-        "eol": {
-          "captured": "2026-11-29T00:23:56Z",
-          "input": "xxh64:66a48fd7a1709c27"
-        },
-        "epss": {
-          "captured": "2026-11-29T00:23:58Z",
-          "input": "xxh64:466311558efc853b"
-        },
-        "fedora": {
-          "captured": "2026-11-29T00:23:57Z",
-          "input": "xxh64:469bc18352f0bd36"
-        },
-        "github": {
-          "captured": "2026-11-29T00:24:02Z",
-          "input": "xxh64:4192a153531b34d4"
-        },
-        "govulndb": {
-          "captured": "2026-11-29T00:23:45Z",
-          "input": "xxh64:7c0831ef291b6feb"
-        },
-        "hummingbird": {
-          "captured": "2026-11-29T00:27:13Z",
-          "input": "xxh64:1a6d4dd79add8506"
-        },
-        "kev": {
-          "captured": "2026-11-29T00:23:53Z",
-          "input": "xxh64:0bbc18170b40c952"
-        },
-        "mariner": {
-          "captured": "2026-11-29T00:24:00Z",
-          "input": "xxh64:04a26817cef60140"
-        },
-        "minimos": {
-          "captured": "2026-11-29T00:23:58Z",
-          "input": "xxh64:8b2100ac76bbc766"
-        },
-        "nvd": {
-          "captured": "2026-11-29T00:25:18Z",
-          "input": "xxh64:71d25ac9f0eb93d7"
-        },
-        "oracle": {
-          "captured": "2026-11-29T00:24:11Z",
-          "input": "xxh64:7b9e03fac083c8e1"
-        },
-        "photon": {
-          "captured": "2026-11-29T00:23:52Z",
-          "input": "xxh64:8ed252903fbf6dd0"
-        },
-        "rhel": {
-          "captured": "2026-11-29T01:46:43Z",
-          "input": "xxh64:793c6da2b5c6b4e9"
-        },
-        "secureos": {
-          "captured": "2026-11-29T00:23:47Z",
-          "input": "xxh64:39537994d0f5f3f4"
-        },
-        "sles": {
-          "captured": "2026-11-29T00:26:17Z",
-          "input": "xxh64:291a29b4d8385596"
-        },
-        "ubuntu": {
-          "captured": "2026-11-29T00:24:52Z",
-          "input": "xxh64:c3577ebaacc34a05"
-        },
-        "wolfi": {
-          "captured": "2026-11-29T00:23:49Z",
-          "input": "xxh64:f5d4829a0ee73fa1"
-        }
-      },
-      "status": {
-        "built": "2026-11-29T06:20:13Z",
-        "from": "https://grype.anchore.io/databases/v6/vulnerability-db_v6.1.10_2026-11-29T00:23:45Z_1795933213.tar.zst?checksum=sha256%3A93ca664d02b2896bfcd4bc85859d15898d306760c6c156d192fccd3b06d93f23",
-        "path": "/database/6/vulnerability.db",
-        "schemaVersion": "v6.1.10",
-        "valid": true
-      }
-    },
-    "grype_version": "0.122.1",
-    "image": "factory-audit-claude:locked",
-    "image_id": "sha256:51919a5dd551e1ae4c9fb96ad503bf522b2f65f02d286f9557af6ff8c464e411",
-    "matches_with_vendor_fix": {
-      "High": 10,
-      "Low": 1,
-      "Medium": 12,
-      "Unknown": 1
-    },
-    "notice_paths": 365,
-    "packages": 393,
-    "packages_without_license_assertion": 4,
-    "platform": "linux/amd64",
-    "syft": {
-      "created": "2026-11-29T12:37:25Z",
-      "creators": [
-        "Organization: Anchore, Inc",
-        "Tool: syft-1.57.1"
-      ],
-      "licenseListVersion": "3.29"
-    },
-    "vulnerability_matches": {
-      "Critical": 29,
-      "High": 208,
-      "Low": 67,
-      "Medium": 316,
-      "Negligible": 720,
-      "Unknown": 31
-    }
-  },
-  {
-    "artifact_sha256": {
-      "notices": "114b44d7e29aebfc9c5dba43188f4f1d2f729aec7dcd67ac2966c38bb44dc9fc",
-      "spdx": "8c38e5ce0984382efad37bf99999d1b75bed2a0357a61b92bfd11486564b641e",
-      "vulnerabilities": "7fcf68b0672efdee1d1b26b4eb92c9dad18b2895664b1640024e658449f9a6e3"
-    },
-    "created": "2026-11-28T00:00:00Z",
-    "critical_matches_by_source": [
-      {
-        "matches": 29,
-        "namespace": "debian:distro:debian:12",
-        "package_type": "deb"
-      }
-    ],
-    "diff_ids": [
-      "sha256:606229031e76a82c486df00d2565c45a89bb848a4df0fb315d9c4c47b3682530",
-      "sha256:8f1ffe0922351af296205bb913d3c7e7a5026e3ef1544a86c3dfead5a2c718bf",
-      "sha256:f9d033038087595b1135e991f321c5e3df568e8d564de9b919d24d8dc1a1551d",
-      "sha256:7188c0df13412cf7f417235d4f1d9451997e32c56dc06c11e49eccb423757160",
-      "sha256:816aa737dfe5a742f211b6ebb4feb55b4718e1bb878f27f4ffd82c1d6e4aabc9",
-      "sha256:b5527312997afeedb2adac6d1940e96bfc2c83f9305443de7b8434f9376c12c5",
-      "sha256:b8603080173e3cfc93a68b379ed3dd5021c9cc6661188cacaf935035f462e86f",
-      "sha256:26ceb37e8f23cc950c578e47019bf18d07025b1f2eddd8e9c7ca34f8e9c023fa",
-      "sha256:430265a42b62043d679ad5a67958152938e84ce2ab91ab5ea980aaa1a631bb07",
-      "sha256:c40551b4dcfeadd3ace2ed4a1e5a11e24e35c012bf0a8663d3bf13409636fa87",
-      "sha256:2e4098f14ed42efd60ca25ff850ec7b2e493f9ab4400a27f257a4c5342818db5",
-      "sha256:1e4b30339ee998a62fe4842cd74e7fe93d3265d26c679b93dcec76032415494e",
-      "sha256:8f2abead865e1c72a4dab9c927e6f576da2cf46dee2e79df667d17c1b1217c92",
-      "sha256:1c893b65b0ced9a363ce3b5a8bccfd46df13432834f82ed593e13e7ab73f6262",
-      "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
-    ],
-    "grype_database": {
-      "providers": {
-        "alma": {
-          "captured": "2026-11-29T00:24:08Z",
-          "input": "xxh64:286a5e9d33fc1ddb"
-        },
-        "alpine": {
-          "captured": "2026-11-29T00:24:01Z",
-          "input": "xxh64:4df2e21166c7bfae"
-        },
-        "amazon": {
-          "captured": "2026-11-29T00:23:50Z",
-          "input": "xxh64:f2fd5d81d4b83c25"
-        },
-        "arch": {
-          "captured": "2026-11-29T00:23:48Z",
-          "input": "xxh64:cfd8a8b37112b238"
-        },
-        "bitnami": {
-          "captured": "2026-11-29T00:23:46Z",
-          "input": "xxh64:522787a27766b6e5"
-        },
-        "chainguard": {
-          "captured": "2026-11-29T00:23:53Z",
-          "input": "xxh64:ed5b2f0d55c038de"
-        },
-        "chainguard-libraries": {
-          "captured": "2026-11-29T00:24:04Z",
-          "input": "xxh64:39a7268e2a1a7e7e"
-        },
-        "debian": {
-          "captured": "2026-11-29T00:24:08Z",
-          "input": "xxh64:a083d124716aea59"
-        },
-        "dhi": {
-          "captured": "2026-11-29T00:24:13Z",
-          "input": "xxh64:64b081067a700086"
-        },
-        "echo": {
-          "captured": "2026-11-29T00:23:46Z",
-          "input": "xxh64:5b1e5fe849de6677"
-        },
-        "eol": {
-          "captured": "2026-11-29T00:23:56Z",
-          "input": "xxh64:66a48fd7a1709c27"
-        },
-        "epss": {
-          "captured": "2026-11-29T00:23:58Z",
-          "input": "xxh64:466311558efc853b"
-        },
-        "fedora": {
-          "captured": "2026-11-29T00:23:57Z",
-          "input": "xxh64:469bc18352f0bd36"
-        },
-        "github": {
-          "captured": "2026-11-29T00:24:02Z",
-          "input": "xxh64:4192a153531b34d4"
-        },
-        "govulndb": {
-          "captured": "2026-11-29T00:23:45Z",
-          "input": "xxh64:7c0831ef291b6feb"
-        },
-        "hummingbird": {
-          "captured": "2026-11-29T00:27:13Z",
-          "input": "xxh64:1a6d4dd79add8506"
-        },
-        "kev": {
-          "captured": "2026-11-29T00:23:53Z",
-          "input": "xxh64:0bbc18170b40c952"
-        },
-        "mariner": {
-          "captured": "2026-11-29T00:24:00Z",
-          "input": "xxh64:04a26817cef60140"
-        },
-        "minimos": {
-          "captured": "2026-11-29T00:23:58Z",
-          "input": "xxh64:8b2100ac76bbc766"
-        },
-        "nvd": {
-          "captured": "2026-11-29T00:25:18Z",
-          "input": "xxh64:71d25ac9f0eb93d7"
-        },
-        "oracle": {
-          "captured": "2026-11-29T00:24:11Z",
-          "input": "xxh64:7b9e03fac083c8e1"
-        },
-        "photon": {
-          "captured": "2026-11-29T00:23:52Z",
-          "input": "xxh64:8ed252903fbf6dd0"
-        },
-        "rhel": {
-          "captured": "2026-11-29T01:46:43Z",
-          "input": "xxh64:793c6da2b5c6b4e9"
-        },
-        "secureos": {
-          "captured": "2026-11-29T00:23:47Z",
-          "input": "xxh64:39537994d0f5f3f4"
-        },
-        "sles": {
-          "captured": "2026-11-29T00:26:17Z",
-          "input": "xxh64:291a29b4d8385596"
-        },
-        "ubuntu": {
-          "captured": "2026-11-29T00:24:52Z",
-          "input": "xxh64:c3577ebaacc34a05"
-        },
-        "wolfi": {
-          "captured": "2026-11-29T00:23:49Z",
-          "input": "xxh64:f5d4829a0ee73fa1"
-        }
-      },
-      "status": {
-        "built": "2026-11-29T06:20:13Z",
-        "from": "https://grype.anchore.io/databases/v6/vulnerability-db_v6.1.10_2026-11-29T00:23:45Z_1795933213.tar.zst?checksum=sha256%3A93ca664d02b2896bfcd4bc85859d15898d306760c6c156d192fccd3b06d93f23",
-        "path": "/database/6/vulnerability.db",
-        "schemaVersion": "v6.1.10",
-        "valid": true
-      }
-    },
-    "grype_version": "0.122.1",
-    "image": "factory-audit-gemini:locked",
-    "image_id": "sha256:e10f825e647577b59950f6e3f969f07a90f0456dd640fb38700d969d3b72db80",
-    "matches_with_vendor_fix": {
-      "High": 10,
-      "Low": 1,
-      "Medium": 12,
-      "Unknown": 1
-    },
-    "notice_paths": 368,
-    "packages": 397,
-    "packages_without_license_assertion": 5,
-    "platform": "linux/amd64",
-    "syft": {
-      "created": "2026-11-29T12:37:45Z",
-      "creators": [
-        "Organization: Anchore, Inc",
-        "Tool: syft-1.57.1"
-      ],
-      "licenseListVersion": "3.29"
-    },
-    "vulnerability_matches": {
-      "Critical": 29,
-      "High": 208,
-      "Low": 67,
-      "Medium": 316,
-      "Negligible": 720,
-      "Unknown": 31
-    }
-  },
-  {
-    "artifact_sha256": {
-      "notices": "f76712dfc22dca698467ca1a9b36e065c0d4a618f07bf5f950b445c1d0405e2a",
-      "spdx": "04fb6356d564aa248796f2d031c20177862c2b728ce2c39d0666e402a6df30fb",
-      "vulnerabilities": "0f1bfefb03977529faf4c0d2ad7dc65a7cbb92324e6e1a2155277720aed8f0fd"
-    },
-    "created": "2026-11-28T00:00:00Z",
-    "critical_matches_by_source": [],
-    "diff_ids": [
-      "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698",
-      "sha256:dc8af65e94dc68431087c659ec8fe872bd0554ddbfd8c82fdab7ce035d778857",
-      "sha256:e1beed03d15a898c7106b87ab2c37ddd392bd1f69b08600b6c886b5b80bc1ae6",
-      "sha256:7283aa26293991a17d79b1cdb1da7786e3242b5caa67439cec6964ee545ff2b8",
-      "sha256:baa7dfb3fe0e31133f52c8a0f7f1119561b45239e708efd2a35d639023af7f11",
-      "sha256:ea0342853e6f70fa4fb7182fa00bb231c4dc6d034da3b25a1302245db14a7a2f",
-      "sha256:11f3721d2ff41e49ed4cc89d84020ed3bb09cc68a77c01db0ae8d6eb476ed399",
-      "sha256:95ce04b4d710c45ac2ac24955325e18982eb2d981d7fee3c344fa85f5449eca3",
-      "sha256:6f1f438edba75ad9c85efa46081cd2f83d847b64c31334be3524c6070a35089a",
-      "sha256:b55265f04288bd1138361a89aee9af4fe9b3b91e1edce93e32ec1bb37032ed5d"
-    ],
-    "grype_database": {
-      "providers": {
-        "alma": {
-          "captured": "2026-11-29T00:24:08Z",
-          "input": "xxh64:286a5e9d33fc1ddb"
-        },
-        "alpine": {
-          "captured": "2026-11-29T00:24:01Z",
-          "input": "xxh64:4df2e21166c7bfae"
-        },
-        "amazon": {
-          "captured": "2026-11-29T00:23:50Z",
-          "input": "xxh64:f2fd5d81d4b83c25"
-        },
-        "arch": {
-          "captured": "2026-11-29T00:23:48Z",
-          "input": "xxh64:cfd8a8b37112b238"
-        },
-        "bitnami": {
-          "captured": "2026-11-29T00:23:46Z",
-          "input": "xxh64:522787a27766b6e5"
-        },
-        "chainguard": {
-          "captured": "2026-11-29T00:23:53Z",
-          "input": "xxh64:ed5b2f0d55c038de"
-        },
-        "chainguard-libraries": {
-          "captured": "2026-11-29T00:24:04Z",
-          "input": "xxh64:39a7268e2a1a7e7e"
-        },
-        "debian": {
-          "captured": "2026-11-29T00:24:08Z",
-          "input": "xxh64:a083d124716aea59"
-        },
-        "dhi": {
-          "captured": "2026-11-29T00:24:13Z",
-          "input": "xxh64:64b081067a700086"
-        },
-        "echo": {
-          "captured": "2026-11-29T00:23:46Z",
-          "input": "xxh64:5b1e5fe849de6677"
-        },
-        "eol": {
-          "captured": "2026-11-29T00:23:56Z",
-          "input": "xxh64:66a48fd7a1709c27"
-        },
-        "epss": {
-          "captured": "2026-11-29T00:23:58Z",
-          "input": "xxh64:466311558efc853b"
-        },
-        "fedora": {
-          "captured": "2026-11-29T00:23:57Z",
-          "input": "xxh64:469bc18352f0bd36"
-        },
-        "github": {
-          "captured": "2026-11-29T00:24:02Z",
-          "input": "xxh64:4192a153531b34d4"
-        },
-        "govulndb": {
-          "captured": "2026-11-29T00:23:45Z",
-          "input": "xxh64:7c0831ef291b6feb"
-        },
-        "hummingbird": {
-          "captured": "2026-11-29T00:27:13Z",
-          "input": "xxh64:1a6d4dd79add8506"
-        },
-        "kev": {
-          "captured": "2026-11-29T00:23:53Z",
-          "input": "xxh64:0bbc18170b40c952"
-        },
-        "mariner": {
-          "captured": "2026-11-29T00:24:00Z",
-          "input": "xxh64:04a26817cef60140"
-        },
-        "minimos": {
-          "captured": "2026-11-29T00:23:58Z",
-          "input": "xxh64:8b2100ac76bbc766"
-        },
-        "nvd": {
-          "captured": "2026-11-29T00:25:18Z",
-          "input": "xxh64:71d25ac9f0eb93d7"
-        },
-        "oracle": {
-          "captured": "2026-11-29T00:24:11Z",
-          "input": "xxh64:7b9e03fac083c8e1"
-        },
-        "photon": {
-          "captured": "2026-11-29T00:23:52Z",
-          "input": "xxh64:8ed252903fbf6dd0"
-        },
-        "rhel": {
-          "captured": "2026-11-29T01:46:43Z",
-          "input": "xxh64:793c6da2b5c6b4e9"
-        },
-        "secureos": {
-          "captured": "2026-11-29T00:23:47Z",
-          "input": "xxh64:39537994d0f5f3f4"
-        },
-        "sles": {
-          "captured": "2026-11-29T00:26:17Z",
-          "input": "xxh64:291a29b4d8385596"
-        },
-        "ubuntu": {
-          "captured": "2026-11-29T00:24:52Z",
-          "input": "xxh64:c3577ebaacc34a05"
-        },
-        "wolfi": {
-          "captured": "2026-11-29T00:23:49Z",
-          "input": "xxh64:f5d4829a0ee73fa1"
-        }
-      },
-      "status": {
-        "built": "2026-11-29T06:20:13Z",
-        "from": "https://grype.anchore.io/databases/v6/vulnerability-db_v6.1.10_2026-11-29T00:23:45Z_1795933213.tar.zst?checksum=sha256%3A93ca664d02b2896bfcd4bc85859d15898d306760c6c156d192fccd3b06d93f23",
-        "path": "/database/6/vulnerability.db",
-        "schemaVersion": "v6.1.10",
-        "valid": true
-      }
-    },
-    "grype_version": "0.122.1",
-    "image": "factory-audit-registry:locked",
-    "image_id": "sha256:14fa326308018fb0fe708ee9bb6d4e9bbd4a5517729915bf189abee6acb7ade1",
-    "matches_with_vendor_fix": {
-      "Low": 3,
-      "Medium": 14,
-      "Negligible": 2,
-      "Unknown": 3
-    },
-    "notice_paths": 93,
-    "packages": 100,
-    "packages_without_license_assertion": 8,
-    "platform": "linux/amd64",
-    "syft": {
-      "created": "2026-11-29T12:34:59Z",
-      "creators": [
-        "Organization: Anchore, Inc",
-        "Tool: syft-1.57.1"
-      ],
-      "licenseListVersion": "3.29"
-    },
-    "vulnerability_matches": {
-      "High": 82,
-      "Low": 13,
-      "Medium": 79,
-      "Negligible": 55,
-      "Unknown": 7
-    }
-  },
-  {
-    "artifact_sha256": {
       "notices": "33e213b1b46d9191d9b82002a7a612574dba5327dd530dac1b0b853db0468504",
-      "spdx": "bcc14a1f27155019f6e06c982f35e72985723659abde35981c8f0c2c09335edb",
-      "vulnerabilities": "e9667f06c5a749e6fb490495ee897568ef7092a3950c39d82021669f62792cd0"
+      "spdx": "29599533cd3a0c7c28ac81709d7d7eb3aeb0c6a64c7844b88fd6f1f5ba972952",
+      "vulnerabilities": "ecda85a56c7b825d751bfa7df655b78f8e4389f49b365e8c3b36f908b50815b7"
     },
     "created": "2026-11-28T00:00:00Z",
     "critical_matches_by_source": [],
@@ -722,7 +14,7 @@
       "sha256:33245a72efc0b5e9c6338ed25da088588bda96f70b9a58e02de970f1a72a55a4",
       "sha256:53350325c2a2b0866a2327f3ad37c385e5313e47e0fad8fe485ca1c46065df6b",
       "sha256:95ce04b4d710c45ac2ac24955325e18982eb2d981d7fee3c344fa85f5449eca3",
-      "sha256:38dda6571055579db7e88cfc9031591ec8182d1f5b600db0869e1080fa65ef13"
+      "sha256:7edbe9771b37e8f9699b64adc63f057045f58b511d3e844860a94e580bb1ca7e"
     ],
     "grype_database": {
       "providers": {
@@ -845,7 +137,7 @@
     },
     "grype_version": "0.122.1",
     "image": "factory-audit-manager:locked",
-    "image_id": "sha256:17baf192c5427bf5a36a86097427bb8da2fac8b7c24224f94e3d6b23f95d71df",
+    "image_id": "sha256:027fb12a06ca4cb9976fd29d4a4601cb18a5cb85c90ee18d808d2d30a8fcbbff",
     "matches_with_vendor_fix": {
       "Low": 3,
       "Medium": 14,
@@ -856,7 +148,7 @@
     "packages_without_license_assertion": 9,
     "platform": "linux/amd64",
     "syft": {
-      "created": "2026-11-29T12:39:58Z",
+      "created": "2026-11-29T13:20:56Z",
       "creators": [
         "Organization: Anchore, Inc",
         "Tool: syft-1.57.1"
@@ -872,11 +164,11 @@
   },
   {
     "artifact_sha256": {
-      "notices": "4505d81e0b6a799a3b2d61735ab0797ebee9097d35cc8b4da5f09ac508f3c347",
-      "spdx": "3cf74ab8b95a3c859c628f8d9403c7631370a0f839fca4a4fc0ee597d221c443",
-      "vulnerabilities": "1af6ea08b98ca94be57986c7a168f0c64552bf0776bc19ff0966b3bad47243bb"
+      "notices": "15383a98405d4425dc46ef439df9f0caace3906ccccc417c5cf2c6dd3cc4d28a",
+      "spdx": "d5fb67c7ec90816be297764759bc2b7e44b09f346dd9b1f66b9c0598e0aa3ac7",
+      "vulnerabilities": "b2835b3798d0749b6aa80aa7e5c4c10ef80730d356ae984da72eceb172e8aefa"
     },
-    "created": "2026-11-18T08:40:01.19531725Z",
+    "created": "2026-11-26T07:15:38.997134808Z",
     "critical_matches_by_source": [
       {
         "matches": 1,
@@ -890,16 +182,21 @@
       "sha256:6ae29673a95bbee4cd02f3c473a2f48fbd8e05abc1df83eeceefa909497eca47",
       "sha256:1c95f8d89b8e25ae7f76837dbc000dd8dc2f41e026f5ed5b1e1e76d445e639a5",
       "sha256:2f13ccc9065b22a7f8a3bde0bcf1e1e9fa6ab85d33123d14937c4210590b7381",
-      "sha256:e363a16cfb08c9510c82ea57c2e87bbac5824900d4e2048edd81bc2e904c60eb",
-      "sha256:7a22720a10f65ee21a8997beeb81d5c3a28517fb9ce4a208f287716ca39b62db",
+      "sha256:cb2ca0b5e9858da82ff6d72c0ae3eb1b3f841a6c539000f5a592954053795f28",
+      "sha256:03f72728b61eabd7704ae3e997130f7521e50a2ee5efa0d6a10f4372dd376e4e",
       "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+      "sha256:40802de22692d092c3003c35d6e141559e3d83ae74021e3031ddbf392f9ef680",
+      "sha256:3241e8381e10d667601c614ce34079b20db8ef680c58d6e1ab67cf8347753c3d",
+      "sha256:c4e9c2294e7aab4d6f40e192ce0e827ca3174a3f75ad82edb5d38ebbf63abcea",
+      "sha256:917b5f568c629025138ea9ff6dee77bd81c922c6da8a051e9036f64100d8b07d",
+      "sha256:2e27fadda2bcce3d238125c233f8150cd8be9a135dbdd0f5c5ba1b7dfcf191e6",
       "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
-      "sha256:2a4d53c88c4ae0c5b8770fb7ecb61713d4bf89972ec019e46a0bfe26879ff62a",
-      "sha256:9eb31722a864726f38f1bc35b03cd4f3a785474e22a588964451e545de4c7b75",
-      "sha256:b2ba51f5d0beefb600628936cedf577d38d9c99fc042fd8aa868e6d90d7834d9",
-      "sha256:88e9e8e06bb2540926c8b73b82c642ecb9bf39aff4a15036a7f21a6dd80a419c",
-      "sha256:f7a847b1af54cf9a4a2a2396107c18671310b7328ea75a5047be29214e5cb86d",
-      "sha256:2782ca157535686fbe12f8988000cfee6ac9ebdcdaeb6561fa2ef3b7c1edada5"
+      "sha256:c238bdccda7212fe344774f0b9f15ffe8dff580459fde14f362ffcfcbbc2da9d",
+      "sha256:1838fbebe6bcf339bf62efe79d6d7448c3d679caaab309c9aea7f074807566f6",
+      "sha256:90211f7b6d51b891f8b9d5c8ca8178b579077bbc6163ebcaf3b783126a7e5318",
+      "sha256:88e7d2d1a21d95b3db398bc805e4ee025e14b0079f8131307f96f02341537bd7",
+      "sha256:fc6889f2d376431390f16f8c1a3600b54c62403ec140890f790b253e10519c67",
+      "sha256:f0aecf6fd677b1273f11bf1ce9a470bc7f93bb4ce5ec8caff5dd0b0d42edec1b"
     ],
     "grype_database": {
       "providers": {
@@ -1021,19 +318,19 @@
       }
     },
     "grype_version": "0.122.1",
-    "image": "docker.n8n.io/n8nio/n8n:2.48.5@sha256:c0ea1246a81a34ce8e2b3cfb1f718b97de64b0a1b3747ad24d6d431826bb71ad",
-    "image_id": "sha256:df9d01105f92a0de18b194d5cdb7fefd68b2448d153b8ef15027f03acf2b9915",
+    "image": "docker.n8n.io/n8nio/n8n:2.50.2@sha256:a21f11aaec37ebda09d7dfcb5d4b7a87cc972dedd3556aff424c71ef49d052cd",
+    "image_id": "sha256:93598f55d1abd56b6815fbd9e2a307e5207562a524d37533dab07810a09342a4",
     "matches_with_vendor_fix": {
-      "High": 29,
-      "Low": 10,
-      "Medium": 36
+      "High": 22,
+      "Low": 7,
+      "Medium": 43
     },
-    "notice_paths": 1666,
-    "packages": 2006,
-    "packages_without_license_assertion": 38,
+    "notice_paths": 1806,
+    "packages": 2136,
+    "packages_without_license_assertion": 34,
     "platform": "linux/amd64",
     "syft": {
-      "created": "2026-11-29T11:53:25Z",
+      "created": "2026-11-29T13:22:28Z",
       "creators": [
         "Organization: Anchore, Inc",
         "Tool: syft-1.57.1"
@@ -1042,16 +339,16 @@
     },
     "vulnerability_matches": {
       "Critical": 1,
-      "High": 47,
-      "Low": 12,
-      "Medium": 55
+      "High": 40,
+      "Low": 9,
+      "Medium": 62
     }
   },
   {
     "artifact_sha256": {
       "notices": "1a972ce684837134fa85e038bca529cd5569e53df4d8a7f87009b30b1586b207",
-      "spdx": "183f2621b90739871d64976e7b781ceb88177f1ccfdaf36734b8e4aff89f11e5",
-      "vulnerabilities": "53114ed06084e0d2c2e8c6199ba67182d4b2b1ce0523a397c9373658eaa5011a"
+      "spdx": "ce603af626b3ebb459f35eb2ee34d7c2cdfbdff6657860ebf908a221ea7c2d8c",
+      "vulnerabilities": "9cd54ea3186903f1ad6df3df14f058e7fa151067f8d21fc3419c67293d39142c"
     },
     "created": "2026-11-18T21:32:20.422594833Z",
     "critical_matches_by_source": [
@@ -1205,7 +502,7 @@
     "packages_without_license_assertion": 6,
     "platform": "linux/amd64",
     "syft": {
-      "created": "2026-11-29T11:54:17Z",
+      "created": "2026-11-29T13:24:06Z",
       "creators": [
         "Organization: Anchore, Inc",
         "Tool: syft-1.57.1"
@@ -1217,6 +514,711 @@
       "High": 57,
       "Low": 5,
       "Medium": 36
+    }
+  },
+  {
+    "artifact_sha256": {
+      "notices": "964da1ca406cfbb2bb88a90ac860506e9499e0d1de5e0197eda6c5694400e17b",
+      "spdx": "e96cba6e61b66cbaeb40ddb3a72a5bb0ddf931ab04af344f532e5380a5fb26c5",
+      "vulnerabilities": "b70a8cb67ee63eb81512071d90cfa6056e950a5d19fabc0a527d465ab22767e9"
+    },
+    "created": "2026-11-28T00:00:00Z",
+    "critical_matches_by_source": [
+      {
+        "matches": 29,
+        "namespace": "debian:distro:debian:12",
+        "package_type": "deb"
+      }
+    ],
+    "diff_ids": [
+      "sha256:606229031e76a82c486df00d2565c45a89bb848a4df0fb315d9c4c47b3682530",
+      "sha256:8f1ffe0922351af296205bb913d3c7e7a5026e3ef1544a86c3dfead5a2c718bf",
+      "sha256:f9d033038087595b1135e991f321c5e3df568e8d564de9b919d24d8dc1a1551d",
+      "sha256:7188c0df13412cf7f417235d4f1d9451997e32c56dc06c11e49eccb423757160",
+      "sha256:816aa737dfe5a742f211b6ebb4feb55b4718e1bb878f27f4ffd82c1d6e4aabc9",
+      "sha256:b5527312997afeedb2adac6d1940e96bfc2c83f9305443de7b8434f9376c12c5",
+      "sha256:b8603080173e3cfc93a68b379ed3dd5021c9cc6661188cacaf935035f462e86f",
+      "sha256:26ceb37e8f23cc950c578e47019bf18d07025b1f2eddd8e9c7ca34f8e9c023fa",
+      "sha256:7551694b7bd14b4679407581d7c3c788d6fc0db94fc6a5071b5afb59f9645819",
+      "sha256:08d641f2afff9f2122f69e59c4f8faa1d254513ed4c2072259891b8d0b21694d",
+      "sha256:ae0471f1b88a670ad9df78d7f4f79b3227793ae5b3c3a2d40cfa903d7679d044",
+      "sha256:eb0974b596c590ba457711ace23bf66ab22e1ce39552e39fa9ff210140898b48",
+      "sha256:5fcfcc71ae3a89cf4b5bdd080f1179d8b6fa66bb3e41a9cd5514ecff204135e2",
+      "sha256:8f2abead865e1c72a4dab9c927e6f576da2cf46dee2e79df667d17c1b1217c92",
+      "sha256:1c893b65b0ced9a363ce3b5a8bccfd46df13432834f82ed593e13e7ab73f6262",
+      "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+    ],
+    "grype_database": {
+      "providers": {
+        "alma": {
+          "captured": "2026-11-29T00:24:08Z",
+          "input": "xxh64:286a5e9d33fc1ddb"
+        },
+        "alpine": {
+          "captured": "2026-11-29T00:24:01Z",
+          "input": "xxh64:4df2e21166c7bfae"
+        },
+        "amazon": {
+          "captured": "2026-11-29T00:23:50Z",
+          "input": "xxh64:f2fd5d81d4b83c25"
+        },
+        "arch": {
+          "captured": "2026-11-29T00:23:48Z",
+          "input": "xxh64:cfd8a8b37112b238"
+        },
+        "bitnami": {
+          "captured": "2026-11-29T00:23:46Z",
+          "input": "xxh64:522787a27766b6e5"
+        },
+        "chainguard": {
+          "captured": "2026-11-29T00:23:53Z",
+          "input": "xxh64:ed5b2f0d55c038de"
+        },
+        "chainguard-libraries": {
+          "captured": "2026-11-29T00:24:04Z",
+          "input": "xxh64:39a7268e2a1a7e7e"
+        },
+        "debian": {
+          "captured": "2026-11-29T00:24:08Z",
+          "input": "xxh64:a083d124716aea59"
+        },
+        "dhi": {
+          "captured": "2026-11-29T00:24:13Z",
+          "input": "xxh64:64b081067a700086"
+        },
+        "echo": {
+          "captured": "2026-11-29T00:23:46Z",
+          "input": "xxh64:5b1e5fe849de6677"
+        },
+        "eol": {
+          "captured": "2026-11-29T00:23:56Z",
+          "input": "xxh64:66a48fd7a1709c27"
+        },
+        "epss": {
+          "captured": "2026-11-29T00:23:58Z",
+          "input": "xxh64:466311558efc853b"
+        },
+        "fedora": {
+          "captured": "2026-11-29T00:23:57Z",
+          "input": "xxh64:469bc18352f0bd36"
+        },
+        "github": {
+          "captured": "2026-11-29T00:24:02Z",
+          "input": "xxh64:4192a153531b34d4"
+        },
+        "govulndb": {
+          "captured": "2026-11-29T00:23:45Z",
+          "input": "xxh64:7c0831ef291b6feb"
+        },
+        "hummingbird": {
+          "captured": "2026-11-29T00:27:13Z",
+          "input": "xxh64:1a6d4dd79add8506"
+        },
+        "kev": {
+          "captured": "2026-11-29T00:23:53Z",
+          "input": "xxh64:0bbc18170b40c952"
+        },
+        "mariner": {
+          "captured": "2026-11-29T00:24:00Z",
+          "input": "xxh64:04a26817cef60140"
+        },
+        "minimos": {
+          "captured": "2026-11-29T00:23:58Z",
+          "input": "xxh64:8b2100ac76bbc766"
+        },
+        "nvd": {
+          "captured": "2026-11-29T00:25:18Z",
+          "input": "xxh64:71d25ac9f0eb93d7"
+        },
+        "oracle": {
+          "captured": "2026-11-29T00:24:11Z",
+          "input": "xxh64:7b9e03fac083c8e1"
+        },
+        "photon": {
+          "captured": "2026-11-29T00:23:52Z",
+          "input": "xxh64:8ed252903fbf6dd0"
+        },
+        "rhel": {
+          "captured": "2026-11-29T01:46:43Z",
+          "input": "xxh64:793c6da2b5c6b4e9"
+        },
+        "secureos": {
+          "captured": "2026-11-29T00:23:47Z",
+          "input": "xxh64:39537994d0f5f3f4"
+        },
+        "sles": {
+          "captured": "2026-11-29T00:26:17Z",
+          "input": "xxh64:291a29b4d8385596"
+        },
+        "ubuntu": {
+          "captured": "2026-11-29T00:24:52Z",
+          "input": "xxh64:c3577ebaacc34a05"
+        },
+        "wolfi": {
+          "captured": "2026-11-29T00:23:49Z",
+          "input": "xxh64:f5d4829a0ee73fa1"
+        }
+      },
+      "status": {
+        "built": "2026-11-29T06:20:13Z",
+        "from": "https://grype.anchore.io/databases/v6/vulnerability-db_v6.1.10_2026-11-29T00:23:45Z_1795933213.tar.zst?checksum=sha256%3A93ca664d02b2896bfcd4bc85859d15898d306760c6c156d192fccd3b06d93f23",
+        "path": "/database/6/vulnerability.db",
+        "schemaVersion": "v6.1.10",
+        "valid": true
+      }
+    },
+    "grype_version": "0.122.1",
+    "image": "factory-audit-codex:locked",
+    "image_id": "sha256:78e8eaea96daadb871f450b9704dd768ae3d69a5453403f259a9dad7bccf4d1e",
+    "matches_with_vendor_fix": {
+      "Medium": 2,
+      "Unknown": 1
+    },
+    "notice_paths": 327,
+    "packages": 345,
+    "packages_without_license_assertion": 4,
+    "platform": "linux/amd64",
+    "syft": {
+      "created": "2026-11-29T13:28:25Z",
+      "creators": [
+        "Organization: Anchore, Inc",
+        "Tool: syft-1.57.1"
+      ],
+      "licenseListVersion": "3.29"
+    },
+    "vulnerability_matches": {
+      "Critical": 29,
+      "High": 198,
+      "Low": 66,
+      "Medium": 306,
+      "Negligible": 720,
+      "Unknown": 31
+    }
+  },
+  {
+    "artifact_sha256": {
+      "notices": "cab6d6ceacdd4b4232aa3f68d88adf6f3a3ef2bf62d729dbca1553f6e50b26a0",
+      "spdx": "d542906b11c2df2933c71138df314dce7ea91c35d43d1558e6d99997d15316f1",
+      "vulnerabilities": "270f43edf34aecd7a46cdca751b0c63433fc02961cbc8dfb603e042de458d98b"
+    },
+    "created": "2026-11-28T00:00:00Z",
+    "critical_matches_by_source": [
+      {
+        "matches": 29,
+        "namespace": "debian:distro:debian:12",
+        "package_type": "deb"
+      }
+    ],
+    "diff_ids": [
+      "sha256:606229031e76a82c486df00d2565c45a89bb848a4df0fb315d9c4c47b3682530",
+      "sha256:8f1ffe0922351af296205bb913d3c7e7a5026e3ef1544a86c3dfead5a2c718bf",
+      "sha256:f9d033038087595b1135e991f321c5e3df568e8d564de9b919d24d8dc1a1551d",
+      "sha256:7188c0df13412cf7f417235d4f1d9451997e32c56dc06c11e49eccb423757160",
+      "sha256:816aa737dfe5a742f211b6ebb4feb55b4718e1bb878f27f4ffd82c1d6e4aabc9",
+      "sha256:b5527312997afeedb2adac6d1940e96bfc2c83f9305443de7b8434f9376c12c5",
+      "sha256:b8603080173e3cfc93a68b379ed3dd5021c9cc6661188cacaf935035f462e86f",
+      "sha256:26ceb37e8f23cc950c578e47019bf18d07025b1f2eddd8e9c7ca34f8e9c023fa",
+      "sha256:7551694b7bd14b4679407581d7c3c788d6fc0db94fc6a5071b5afb59f9645819",
+      "sha256:063055bb3bbe97f90e2a3c3349fb24178aa1b0ef49210a0c10f9c241209fd6ea",
+      "sha256:ef64ea35d5c345b2f317390abe0db69e03935a6e849fb9e192720f750e83c105",
+      "sha256:627ecd6d7636a40b169094c07104440b1d16e2811983113f4d876c89c7c8a7c4",
+      "sha256:5fcfcc71ae3a89cf4b5bdd080f1179d8b6fa66bb3e41a9cd5514ecff204135e2",
+      "sha256:8f2abead865e1c72a4dab9c927e6f576da2cf46dee2e79df667d17c1b1217c92",
+      "sha256:1c893b65b0ced9a363ce3b5a8bccfd46df13432834f82ed593e13e7ab73f6262",
+      "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+    ],
+    "grype_database": {
+      "providers": {
+        "alma": {
+          "captured": "2026-11-29T00:24:08Z",
+          "input": "xxh64:286a5e9d33fc1ddb"
+        },
+        "alpine": {
+          "captured": "2026-11-29T00:24:01Z",
+          "input": "xxh64:4df2e21166c7bfae"
+        },
+        "amazon": {
+          "captured": "2026-11-29T00:23:50Z",
+          "input": "xxh64:f2fd5d81d4b83c25"
+        },
+        "arch": {
+          "captured": "2026-11-29T00:23:48Z",
+          "input": "xxh64:cfd8a8b37112b238"
+        },
+        "bitnami": {
+          "captured": "2026-11-29T00:23:46Z",
+          "input": "xxh64:522787a27766b6e5"
+        },
+        "chainguard": {
+          "captured": "2026-11-29T00:23:53Z",
+          "input": "xxh64:ed5b2f0d55c038de"
+        },
+        "chainguard-libraries": {
+          "captured": "2026-11-29T00:24:04Z",
+          "input": "xxh64:39a7268e2a1a7e7e"
+        },
+        "debian": {
+          "captured": "2026-11-29T00:24:08Z",
+          "input": "xxh64:a083d124716aea59"
+        },
+        "dhi": {
+          "captured": "2026-11-29T00:24:13Z",
+          "input": "xxh64:64b081067a700086"
+        },
+        "echo": {
+          "captured": "2026-11-29T00:23:46Z",
+          "input": "xxh64:5b1e5fe849de6677"
+        },
+        "eol": {
+          "captured": "2026-11-29T00:23:56Z",
+          "input": "xxh64:66a48fd7a1709c27"
+        },
+        "epss": {
+          "captured": "2026-11-29T00:23:58Z",
+          "input": "xxh64:466311558efc853b"
+        },
+        "fedora": {
+          "captured": "2026-11-29T00:23:57Z",
+          "input": "xxh64:469bc18352f0bd36"
+        },
+        "github": {
+          "captured": "2026-11-29T00:24:02Z",
+          "input": "xxh64:4192a153531b34d4"
+        },
+        "govulndb": {
+          "captured": "2026-11-29T00:23:45Z",
+          "input": "xxh64:7c0831ef291b6feb"
+        },
+        "hummingbird": {
+          "captured": "2026-11-29T00:27:13Z",
+          "input": "xxh64:1a6d4dd79add8506"
+        },
+        "kev": {
+          "captured": "2026-11-29T00:23:53Z",
+          "input": "xxh64:0bbc18170b40c952"
+        },
+        "mariner": {
+          "captured": "2026-11-29T00:24:00Z",
+          "input": "xxh64:04a26817cef60140"
+        },
+        "minimos": {
+          "captured": "2026-11-29T00:23:58Z",
+          "input": "xxh64:8b2100ac76bbc766"
+        },
+        "nvd": {
+          "captured": "2026-11-29T00:25:18Z",
+          "input": "xxh64:71d25ac9f0eb93d7"
+        },
+        "oracle": {
+          "captured": "2026-11-29T00:24:11Z",
+          "input": "xxh64:7b9e03fac083c8e1"
+        },
+        "photon": {
+          "captured": "2026-11-29T00:23:52Z",
+          "input": "xxh64:8ed252903fbf6dd0"
+        },
+        "rhel": {
+          "captured": "2026-11-29T01:46:43Z",
+          "input": "xxh64:793c6da2b5c6b4e9"
+        },
+        "secureos": {
+          "captured": "2026-11-29T00:23:47Z",
+          "input": "xxh64:39537994d0f5f3f4"
+        },
+        "sles": {
+          "captured": "2026-11-29T00:26:17Z",
+          "input": "xxh64:291a29b4d8385596"
+        },
+        "ubuntu": {
+          "captured": "2026-11-29T00:24:52Z",
+          "input": "xxh64:c3577ebaacc34a05"
+        },
+        "wolfi": {
+          "captured": "2026-11-29T00:23:49Z",
+          "input": "xxh64:f5d4829a0ee73fa1"
+        }
+      },
+      "status": {
+        "built": "2026-11-29T06:20:13Z",
+        "from": "https://grype.anchore.io/databases/v6/vulnerability-db_v6.1.10_2026-11-29T00:23:45Z_1795933213.tar.zst?checksum=sha256%3A93ca664d02b2896bfcd4bc85859d15898d306760c6c156d192fccd3b06d93f23",
+        "path": "/database/6/vulnerability.db",
+        "schemaVersion": "v6.1.10",
+        "valid": true
+      }
+    },
+    "grype_version": "0.122.1",
+    "image": "factory-audit-claude:locked",
+    "image_id": "sha256:6c62ad7d724673198d52c19f6cac3cb00e69491f021b79faf70632771df0cd1c",
+    "matches_with_vendor_fix": {
+      "Medium": 2,
+      "Unknown": 1
+    },
+    "notice_paths": 321,
+    "packages": 345,
+    "packages_without_license_assertion": 4,
+    "platform": "linux/amd64",
+    "syft": {
+      "created": "2026-11-29T13:28:46Z",
+      "creators": [
+        "Organization: Anchore, Inc",
+        "Tool: syft-1.57.1"
+      ],
+      "licenseListVersion": "3.29"
+    },
+    "vulnerability_matches": {
+      "Critical": 29,
+      "High": 198,
+      "Low": 66,
+      "Medium": 306,
+      "Negligible": 720,
+      "Unknown": 31
+    }
+  },
+  {
+    "artifact_sha256": {
+      "notices": "f1ece29ce0dee859687b8b487deda2cf39158ab51ecfebcb62c2cde8bd42f89c",
+      "spdx": "7154d9e095569e1b3033ef5e8bd1d37e558fef94fc333e0d4e379e21b0d0c9d4",
+      "vulnerabilities": "16fdccbbdbc1d419dead56807131940d847cc707d2b700648ba749eee7113250"
+    },
+    "created": "2026-11-28T00:00:00Z",
+    "critical_matches_by_source": [
+      {
+        "matches": 29,
+        "namespace": "debian:distro:debian:12",
+        "package_type": "deb"
+      }
+    ],
+    "diff_ids": [
+      "sha256:606229031e76a82c486df00d2565c45a89bb848a4df0fb315d9c4c47b3682530",
+      "sha256:8f1ffe0922351af296205bb913d3c7e7a5026e3ef1544a86c3dfead5a2c718bf",
+      "sha256:f9d033038087595b1135e991f321c5e3df568e8d564de9b919d24d8dc1a1551d",
+      "sha256:7188c0df13412cf7f417235d4f1d9451997e32c56dc06c11e49eccb423757160",
+      "sha256:816aa737dfe5a742f211b6ebb4feb55b4718e1bb878f27f4ffd82c1d6e4aabc9",
+      "sha256:b5527312997afeedb2adac6d1940e96bfc2c83f9305443de7b8434f9376c12c5",
+      "sha256:b8603080173e3cfc93a68b379ed3dd5021c9cc6661188cacaf935035f462e86f",
+      "sha256:26ceb37e8f23cc950c578e47019bf18d07025b1f2eddd8e9c7ca34f8e9c023fa",
+      "sha256:7551694b7bd14b4679407581d7c3c788d6fc0db94fc6a5071b5afb59f9645819",
+      "sha256:430265a42b62043d679ad5a67958152938e84ce2ab91ab5ea980aaa1a631bb07",
+      "sha256:c40551b4dcfeadd3ace2ed4a1e5a11e24e35c012bf0a8663d3bf13409636fa87",
+      "sha256:2e4098f14ed42efd60ca25ff850ec7b2e493f9ab4400a27f257a4c5342818db5",
+      "sha256:5fcfcc71ae3a89cf4b5bdd080f1179d8b6fa66bb3e41a9cd5514ecff204135e2",
+      "sha256:8f2abead865e1c72a4dab9c927e6f576da2cf46dee2e79df667d17c1b1217c92",
+      "sha256:1c893b65b0ced9a363ce3b5a8bccfd46df13432834f82ed593e13e7ab73f6262",
+      "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+    ],
+    "grype_database": {
+      "providers": {
+        "alma": {
+          "captured": "2026-11-29T00:24:08Z",
+          "input": "xxh64:286a5e9d33fc1ddb"
+        },
+        "alpine": {
+          "captured": "2026-11-29T00:24:01Z",
+          "input": "xxh64:4df2e21166c7bfae"
+        },
+        "amazon": {
+          "captured": "2026-11-29T00:23:50Z",
+          "input": "xxh64:f2fd5d81d4b83c25"
+        },
+        "arch": {
+          "captured": "2026-11-29T00:23:48Z",
+          "input": "xxh64:cfd8a8b37112b238"
+        },
+        "bitnami": {
+          "captured": "2026-11-29T00:23:46Z",
+          "input": "xxh64:522787a27766b6e5"
+        },
+        "chainguard": {
+          "captured": "2026-11-29T00:23:53Z",
+          "input": "xxh64:ed5b2f0d55c038de"
+        },
+        "chainguard-libraries": {
+          "captured": "2026-11-29T00:24:04Z",
+          "input": "xxh64:39a7268e2a1a7e7e"
+        },
+        "debian": {
+          "captured": "2026-11-29T00:24:08Z",
+          "input": "xxh64:a083d124716aea59"
+        },
+        "dhi": {
+          "captured": "2026-11-29T00:24:13Z",
+          "input": "xxh64:64b081067a700086"
+        },
+        "echo": {
+          "captured": "2026-11-29T00:23:46Z",
+          "input": "xxh64:5b1e5fe849de6677"
+        },
+        "eol": {
+          "captured": "2026-11-29T00:23:56Z",
+          "input": "xxh64:66a48fd7a1709c27"
+        },
+        "epss": {
+          "captured": "2026-11-29T00:23:58Z",
+          "input": "xxh64:466311558efc853b"
+        },
+        "fedora": {
+          "captured": "2026-11-29T00:23:57Z",
+          "input": "xxh64:469bc18352f0bd36"
+        },
+        "github": {
+          "captured": "2026-11-29T00:24:02Z",
+          "input": "xxh64:4192a153531b34d4"
+        },
+        "govulndb": {
+          "captured": "2026-11-29T00:23:45Z",
+          "input": "xxh64:7c0831ef291b6feb"
+        },
+        "hummingbird": {
+          "captured": "2026-11-29T00:27:13Z",
+          "input": "xxh64:1a6d4dd79add8506"
+        },
+        "kev": {
+          "captured": "2026-11-29T00:23:53Z",
+          "input": "xxh64:0bbc18170b40c952"
+        },
+        "mariner": {
+          "captured": "2026-11-29T00:24:00Z",
+          "input": "xxh64:04a26817cef60140"
+        },
+        "minimos": {
+          "captured": "2026-11-29T00:23:58Z",
+          "input": "xxh64:8b2100ac76bbc766"
+        },
+        "nvd": {
+          "captured": "2026-11-29T00:25:18Z",
+          "input": "xxh64:71d25ac9f0eb93d7"
+        },
+        "oracle": {
+          "captured": "2026-11-29T00:24:11Z",
+          "input": "xxh64:7b9e03fac083c8e1"
+        },
+        "photon": {
+          "captured": "2026-11-29T00:23:52Z",
+          "input": "xxh64:8ed252903fbf6dd0"
+        },
+        "rhel": {
+          "captured": "2026-11-29T01:46:43Z",
+          "input": "xxh64:793c6da2b5c6b4e9"
+        },
+        "secureos": {
+          "captured": "2026-11-29T00:23:47Z",
+          "input": "xxh64:39537994d0f5f3f4"
+        },
+        "sles": {
+          "captured": "2026-11-29T00:26:17Z",
+          "input": "xxh64:291a29b4d8385596"
+        },
+        "ubuntu": {
+          "captured": "2026-11-29T00:24:52Z",
+          "input": "xxh64:c3577ebaacc34a05"
+        },
+        "wolfi": {
+          "captured": "2026-11-29T00:23:49Z",
+          "input": "xxh64:f5d4829a0ee73fa1"
+        }
+      },
+      "status": {
+        "built": "2026-11-29T06:20:13Z",
+        "from": "https://grype.anchore.io/databases/v6/vulnerability-db_v6.1.10_2026-11-29T00:23:45Z_1795933213.tar.zst?checksum=sha256%3A93ca664d02b2896bfcd4bc85859d15898d306760c6c156d192fccd3b06d93f23",
+        "path": "/database/6/vulnerability.db",
+        "schemaVersion": "v6.1.10",
+        "valid": true
+      }
+    },
+    "grype_version": "0.122.1",
+    "image": "factory-audit-gemini:locked",
+    "image_id": "sha256:2953406be6816cf0cb389b314c812192a998cb53678ed9debc12084dd68fa679",
+    "matches_with_vendor_fix": {
+      "Medium": 2,
+      "Unknown": 1
+    },
+    "notice_paths": 324,
+    "packages": 349,
+    "packages_without_license_assertion": 5,
+    "platform": "linux/amd64",
+    "syft": {
+      "created": "2026-11-29T13:29:03Z",
+      "creators": [
+        "Organization: Anchore, Inc",
+        "Tool: syft-1.57.1"
+      ],
+      "licenseListVersion": "3.29"
+    },
+    "vulnerability_matches": {
+      "Critical": 29,
+      "High": 198,
+      "Low": 66,
+      "Medium": 306,
+      "Negligible": 720,
+      "Unknown": 31
+    }
+  },
+  {
+    "artifact_sha256": {
+      "notices": "f76712dfc22dca698467ca1a9b36e065c0d4a618f07bf5f950b445c1d0405e2a",
+      "spdx": "0190abdc910ed8c3ff0d2015a800cfc44fcccc338de24188dac851fdbc7f6153",
+      "vulnerabilities": "b33c72bf9e90f237b2115564e6f8f914f81ff14ae8b7fa403879b164f82beef5"
+    },
+    "created": "2026-11-28T00:00:00Z",
+    "critical_matches_by_source": [],
+    "diff_ids": [
+      "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698",
+      "sha256:dc8af65e94dc68431087c659ec8fe872bd0554ddbfd8c82fdab7ce035d778857",
+      "sha256:e1beed03d15a898c7106b87ab2c37ddd392bd1f69b08600b6c886b5b80bc1ae6",
+      "sha256:7283aa26293991a17d79b1cdb1da7786e3242b5caa67439cec6964ee545ff2b8",
+      "sha256:baa7dfb3fe0e31133f52c8a0f7f1119561b45239e708efd2a35d639023af7f11",
+      "sha256:ea0342853e6f70fa4fb7182fa00bb231c4dc6d034da3b25a1302245db14a7a2f",
+      "sha256:11f3721d2ff41e49ed4cc89d84020ed3bb09cc68a77c01db0ae8d6eb476ed399",
+      "sha256:95ce04b4d710c45ac2ac24955325e18982eb2d981d7fee3c344fa85f5449eca3",
+      "sha256:f57c73bf3c5de7be7621b22ed85ab62984899d60f0b5f68ae79f49e383095f14",
+      "sha256:b55265f04288bd1138361a89aee9af4fe9b3b91e1edce93e32ec1bb37032ed5d"
+    ],
+    "grype_database": {
+      "providers": {
+        "alma": {
+          "captured": "2026-11-29T00:24:08Z",
+          "input": "xxh64:286a5e9d33fc1ddb"
+        },
+        "alpine": {
+          "captured": "2026-11-29T00:24:01Z",
+          "input": "xxh64:4df2e21166c7bfae"
+        },
+        "amazon": {
+          "captured": "2026-11-29T00:23:50Z",
+          "input": "xxh64:f2fd5d81d4b83c25"
+        },
+        "arch": {
+          "captured": "2026-11-29T00:23:48Z",
+          "input": "xxh64:cfd8a8b37112b238"
+        },
+        "bitnami": {
+          "captured": "2026-11-29T00:23:46Z",
+          "input": "xxh64:522787a27766b6e5"
+        },
+        "chainguard": {
+          "captured": "2026-11-29T00:23:53Z",
+          "input": "xxh64:ed5b2f0d55c038de"
+        },
+        "chainguard-libraries": {
+          "captured": "2026-11-29T00:24:04Z",
+          "input": "xxh64:39a7268e2a1a7e7e"
+        },
+        "debian": {
+          "captured": "2026-11-29T00:24:08Z",
+          "input": "xxh64:a083d124716aea59"
+        },
+        "dhi": {
+          "captured": "2026-11-29T00:24:13Z",
+          "input": "xxh64:64b081067a700086"
+        },
+        "echo": {
+          "captured": "2026-11-29T00:23:46Z",
+          "input": "xxh64:5b1e5fe849de6677"
+        },
+        "eol": {
+          "captured": "2026-11-29T00:23:56Z",
+          "input": "xxh64:66a48fd7a1709c27"
+        },
+        "epss": {
+          "captured": "2026-11-29T00:23:58Z",
+          "input": "xxh64:466311558efc853b"
+        },
+        "fedora": {
+          "captured": "2026-11-29T00:23:57Z",
+          "input": "xxh64:469bc18352f0bd36"
+        },
+        "github": {
+          "captured": "2026-11-29T00:24:02Z",
+          "input": "xxh64:4192a153531b34d4"
+        },
+        "govulndb": {
+          "captured": "2026-11-29T00:23:45Z",
+          "input": "xxh64:7c0831ef291b6feb"
+        },
+        "hummingbird": {
+          "captured": "2026-11-29T00:27:13Z",
+          "input": "xxh64:1a6d4dd79add8506"
+        },
+        "kev": {
+          "captured": "2026-11-29T00:23:53Z",
+          "input": "xxh64:0bbc18170b40c952"
+        },
+        "mariner": {
+          "captured": "2026-11-29T00:24:00Z",
+          "input": "xxh64:04a26817cef60140"
+        },
+        "minimos": {
+          "captured": "2026-11-29T00:23:58Z",
+          "input": "xxh64:8b2100ac76bbc766"
+        },
+        "nvd": {
+          "captured": "2026-11-29T00:25:18Z",
+          "input": "xxh64:71d25ac9f0eb93d7"
+        },
+        "oracle": {
+          "captured": "2026-11-29T00:24:11Z",
+          "input": "xxh64:7b9e03fac083c8e1"
+        },
+        "photon": {
+          "captured": "2026-11-29T00:23:52Z",
+          "input": "xxh64:8ed252903fbf6dd0"
+        },
+        "rhel": {
+          "captured": "2026-11-29T01:46:43Z",
+          "input": "xxh64:793c6da2b5c6b4e9"
+        },
+        "secureos": {
+          "captured": "2026-11-29T00:23:47Z",
+          "input": "xxh64:39537994d0f5f3f4"
+        },
+        "sles": {
+          "captured": "2026-11-29T00:26:17Z",
+          "input": "xxh64:291a29b4d8385596"
+        },
+        "ubuntu": {
+          "captured": "2026-11-29T00:24:52Z",
+          "input": "xxh64:c3577ebaacc34a05"
+        },
+        "wolfi": {
+          "captured": "2026-11-29T00:23:49Z",
+          "input": "xxh64:f5d4829a0ee73fa1"
+        }
+      },
+      "status": {
+        "built": "2026-11-29T06:20:13Z",
+        "from": "https://grype.anchore.io/databases/v6/vulnerability-db_v6.1.10_2026-11-29T00:23:45Z_1795933213.tar.zst?checksum=sha256%3A93ca664d02b2896bfcd4bc85859d15898d306760c6c156d192fccd3b06d93f23",
+        "path": "/database/6/vulnerability.db",
+        "schemaVersion": "v6.1.10",
+        "valid": true
+      }
+    },
+    "grype_version": "0.122.1",
+    "image": "factory-audit-registry:locked",
+    "image_id": "sha256:4718eec4b17c32aaecac706b5e856e702cad03423f9f4b4ce5e9add12205ad1f",
+    "matches_with_vendor_fix": {
+      "Low": 3,
+      "Medium": 14,
+      "Negligible": 2,
+      "Unknown": 3
+    },
+    "notice_paths": 93,
+    "packages": 100,
+    "packages_without_license_assertion": 8,
+    "platform": "linux/amd64",
+    "syft": {
+      "created": "2026-11-29T13:26:16Z",
+      "creators": [
+        "Organization: Anchore, Inc",
+        "Tool: syft-1.57.1"
+      ],
+      "licenseListVersion": "3.29"
+    },
+    "vulnerability_matches": {
+      "High": 82,
+      "Low": 13,
+      "Medium": 79,
+      "Negligible": 55,
+      "Unknown": 7
     }
   }
 ]

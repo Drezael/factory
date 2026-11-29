@@ -185,6 +185,8 @@ repair_env() {
         set_env_value "$key" "$pinned" ;;
       POSTGRES_IMAGE:postgres:17-alpine|POSTGRES_IMAGE:postgres:17-alpine@sha256:266d3c257594e195b309ae9d1805e54c788f1d7b375f56bf6c367aac6c917e7b)
         set_env_value "$key" "$pinned" ;;
+      N8N_IMAGE:docker.n8n.io/n8nio/n8n:2.48.5|N8N_IMAGE:docker.n8n.io/n8nio/n8n:2.48.5@sha256:c0ea1246a81a34ce8e2b3cfb1f718b97de64b0a1b3747ad24d6d431826bb71ad)
+        set_env_value "$key" "$pinned" ;;
       N8N_IMAGE:*|POSTGRES_IMAGE:*)
         if [[ "$current" == "${pinned%@sha256:*}" ]]; then
           set_env_value "$key" "$pinned"
@@ -711,8 +713,9 @@ case "${1:-help}" in
       for provider in "${providers[@]}"; do ensure_image "$provider"; done
     fi
     # Quiesce database clients and back up an existing cluster before role migration.
-    if [[ -n "$(factory_compose ps -q --status running postgres)" ]]; then
+    if [[ -n "$(factory_compose ps -aq postgres)" || -f "$FACTORY_POSTGRES_DATA_DIR/PG_VERSION" ]]; then
       factory_compose stop n8n workflow-sync github-registry
+      factory_compose up -d --wait --no-deps postgres
       mkdir -p backups
       backup_file="backups/pre-service-migration-$(date +%Y%m%d-%H%M%S).sql"
       (umask 077; factory_compose exec -T postgres sh -c 'exec pg_dumpall -U "$POSTGRES_USER"' > "$backup_file")

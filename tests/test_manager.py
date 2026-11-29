@@ -127,6 +127,29 @@ class ValidationTests(unittest.TestCase):
         self.assertEqual(len(helper['HostConfig']['Mounts']),1)
         self.assertFalse(any('checkout' in name for name in fake.containers))
 
+    def test_no_repository_never_receives_clone_secret_for_any_provider_role(self):
+        fake=FakeEngine()
+        created=[]
+        def engine(method,path,payload=None,**kwargs):
+            if method=='POST' and path.startswith('/containers/create'):
+                created.append(payload)
+            return fake(method,path,payload,**kwargs)
+        with mock.patch.object(manager,'engine',side_effect=engine), \
+             mock.patch.object(manager,'GITHUB_TOKEN','synthetic-clone-marker'), \
+             mock.patch.object(manager,'auth_ready',return_value=True), \
+             mock.patch.object(manager,'claude_review_token',return_value='synthetic-review-marker'), \
+             mock.patch.object(manager,'limit_availability',return_value={'available':True}):
+            for provider in manager.PROVIDERS:
+                for role in manager.ROLES:
+                    for repository in ({},{'repository':''}):
+                        manager.create_job({'provider':provider,'role':role,'task':'test',**repository})
+        self.assertEqual(len(created),len(manager.PROVIDERS)*len(manager.ROLES)*2)
+        for config in created:
+            if config['Labels']['factory.provider']=='claude' and config['Labels']['factory.role'] not in ('developer','tester','smoke'):
+                self.assertFalse(any(mount['Target']=='/login-seed' for mount in config['HostConfig']['Mounts']))
+                self.assertTrue(any(value.startswith('FACTORY_CLAUDE_REVIEW_ACCESS_TOKEN=') for value in config['Env']))
+            self.assertFalse(any('synthetic-clone-marker' in value or value.startswith('FACTORY_GITHUB_TOKEN=') for value in config['Env']))
+
     def test_repository_and_branch_restrictions(self):
         self.assertEqual(manager.check_repository('my-org/my_repo'), 'my-org/my_repo')
         for bad in ['https://evil.com/r', '../x', 'x/../z', 'x/a b', '/private', 'x/x/extra']:
@@ -175,7 +198,7 @@ class ValidationTests(unittest.TestCase):
                 self.assertEqual(data['HostConfig']['Mounts'], [
                     {'Type': 'bind', 'Source': str(manager.HOST_WORKSPACE_ROOT / job['job_id']),
                      'Target': '/workspace', 'ReadOnly': False},
-                    {'Type': 'bind', 'Source': str(manager.HOST_WORKSPACE_ROOT / job['job_id'] / 'login-seed'),
+                    {'Type': 'bind', 'Source': str(manager.HOST_WORKSPACE_ROOT / '.login-seeds' / job['job_id']),
                      'Target': '/login-seed', 'ReadOnly': True},
                 ])
                 self.assertTrue((manager.WORKSPACE_ROOT / job['job_id']).is_dir())
@@ -244,7 +267,7 @@ class ValidationTests(unittest.TestCase):
                     data = fake.containers[manager.job_name(job['job_id'])]['Config']
                     self.assertEqual(data['Image'], manager.IMAGE_PREFIX + '-' + provider + ':' + manager.IMAGE_TAG)
                     self.assertEqual(data['HostConfig']['Mounts'][1]['Source'],
-                                     str(manager.HOST_WORKSPACE_ROOT / job['job_id'] / 'login-seed'))
+                                     str(manager.HOST_WORKSPACE_ROOT / '.login-seeds' / job['job_id']))
                     self.assertEqual(data['Labels']['factory.provider'], provider)
                     self.assertEqual(data['Env'][1], 'FACTORY_AGENT_PROVIDER=' + provider)
                     self.assertFalse(any('ANTHROPIC_API_KEY' in e or 'GEMINI_API_KEY' in e for e in data['Env']))

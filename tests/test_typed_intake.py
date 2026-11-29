@@ -67,6 +67,9 @@ class FakeBoard:
         self.cards=cards
         self.transitions=[]
     def all_cards(self): return self.cards
+    def current_card(self,item_id):
+        return {'status':self.current_status(item_id),'version':'2026-11-18T21:30:00Z',
+                'field_id':'STATUS','option_id':'READY'}
     def current_status(self, item_id):
         return next(x['status'] for x in self.cards if x['item_id']==item_id)
     def set_status(self, item_id, status_key):
@@ -189,7 +192,7 @@ class TypedIntakeTests(unittest.TestCase):
         gh=Mock()
         gh.issue_comments.return_value=[]
         gh.issue.return_value={**card['issue'],'labels':[{'name':'factory:bug'}]}
-        event={'board_item_id':card['item_id'],'repository':'acme/widget','issue_number':42,'work_type':'bug',
+        event={'board_item_id':card['item_id'],'repository':'acme/widget','issue_number':42,'work_type':'bug','status_approval':board.current_card(card['item_id']),
                'kanban':self.conf['kanban'],'pipeline':self.conf['pipeline'], 'planning':self.conf['planning']}
         cur=FakeCursor([(11,event)])
         coord=app.COORD
@@ -211,7 +214,7 @@ class TypedIntakeTests(unittest.TestCase):
         gh=Mock()
         gh.issue_comments.return_value=[]
         gh.issue.return_value={**card['issue'],'labels':[{'name':'factory:bug'}]}
-        event={'board_item_id':card['item_id'],'repository':'acme/widget','issue_number':42,'work_type':'bug',
+        event={'board_item_id':card['item_id'],'repository':'acme/widget','issue_number':42,'work_type':'bug','status_approval':board.current_card(card['item_id']),
                'kanban':self.conf['kanban'],'pipeline':self.conf['pipeline'], 'planning':self.conf['planning']}
         cur=FakeCursor([(11,event)])
         coord=app.COORD

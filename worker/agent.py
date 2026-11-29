@@ -269,12 +269,17 @@ def call_model(provider, role, prompt, project, *, review_access_token=None):
                         'permissions': {'deny': [
                             f'{tool}(//{directory}/**)'
                             for tool in ('Read', 'Glob', 'Grep')
-                            for directory in ('auth', 'proc', 'sys')
+                            for directory in ('auth', 'login-seed', 'workspace/login-seed', 'proc', 'sys')
                         ]},
                     }),
                     '--tools', 'Read,Glob,Grep', '--add-dir', str(WORKSPACE)]
         if role!='reviewer':
-            completed = invoke(cmd, cwd, prompt=prompt, capture=True)
+            auth_env=None
+            if not writing:
+                if not review_access_token:
+                    raise ValueError('Claude read-only role requires a short-lived OAuth access token')
+                auth_env={**os.environ,'CLAUDE_CODE_OAUTH_TOKEN':review_access_token}
+            completed = invoke(cmd, cwd, prompt=prompt, capture=True,env=auth_env)
         try:
             parsed = json.loads(completed.stdout)
             summary = parsed.get('result') or parsed.get('error') or 'No final Claude response'
@@ -336,7 +341,7 @@ def main():
     checkout_only=os.getenv('FACTORY_CHECKOUT_ONLY')=='true'
     if not checkout_only and Path('/login-seed').is_dir():
         shutil.copytree('/login-seed','/auth',dirs_exist_ok=True)
-    login_ready=checkout_only or (bool(review_access_token) if isolated_review else ensure_login(provider))
+    login_ready=checkout_only or (bool(review_access_token) if provider=='claude' and role not in ('developer','tester') else ensure_login(provider))
     if not login_ready:
         result('error', f'No valid {provider} subscription login. Run ./factory.sh auth-login {provider} default')
         return 2

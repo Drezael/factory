@@ -388,7 +388,9 @@ def read_profile_file(provider,profile,relative):
 def prepare_job_auth(provider,profile,workspace):
     files={'codex':['auth.json'],'claude':['.claude/.credentials.json'],
            'gemini':['.gemini/oauth_creds.json','.gemini/google_accounts.json']}
-    destination=workspace/'login-seed'
+    seed_root=workspace.parent/'.login-seeds'
+    seed_root.mkdir(mode=0o700,exist_ok=True)
+    destination=seed_root/workspace.name
     if destination.is_symlink():
         destination.unlink()
     elif destination.exists():
@@ -583,7 +585,7 @@ def _start_limit_probe(provider, profile, existing=None):
             'WorkingDir': '/tmp', 'Tty': True, 'OpenStdin': False,
             'HostConfig': {'NetworkMode': NETWORK_MODE,
                 'Mounts': [{'Type': 'bind',
-                            'Source': str(HOST_WORKSPACE_ROOT / job_id / 'login-seed'),
+                            'Source': str(HOST_WORKSPACE_ROOT / '.login-seeds' / job_id),
                             'Target': '/login-seed', 'ReadOnly': True}],
                 'Memory': min(MEMORY_MB, 1024) * 1024 * 1024,
                 'NanoCpus': int(min(CPUS, 1.0) * 1e9),
@@ -670,6 +672,11 @@ def quarantine_root():
 
 
 def quarantine_workspace(job_id, record, now):
+    seed=WORKSPACE_ROOT/'.login-seeds'/job_id
+    if seed.is_symlink():
+        seed.unlink()
+    elif seed.is_dir():
+        shutil.rmtree(seed)
     source = WORKSPACE_ROOT / job_id
     target = quarantine_root() / job_id
     if not target.exists():
@@ -694,6 +701,11 @@ def purge_quarantine(job_id):
 def delete_workspace(job_id):
     if not JOB_ID.fullmatch(job_id):
         raise ValueError('Invalid workspace ID')
+    seed=WORKSPACE_ROOT/'.login-seeds'/job_id
+    if seed.is_symlink():
+        seed.unlink()
+    elif seed.is_dir():
+        shutil.rmtree(seed)
     path = WORKSPACE_ROOT / job_id
     if path.is_symlink():
         path.unlink()
@@ -801,7 +813,7 @@ def create_job(payload):
         ):
             raise ApiError(429, f'{provider} profile {profile} is already in use; '
                            'use separate login profiles for parallel agents')
-        isolated_review=provider=='claude' and role=='reviewer'
+        isolated_review=provider=='claude' and role not in ('developer','tester','smoke')
         review_token=None
         if isolated_review:
             review_token=claude_review_token(profile)
@@ -845,9 +857,6 @@ def create_job(payload):
                 'GIT_TERMINAL_PROMPT=0',
                 'GIT_ASKPASS=/opt/factory/git-askpass.sh',
             ]
-            if GITHUB_TOKEN:
-                # Optional GitHub repository credential; NOT an AI API key.
-                env.append(f'FACTORY_GITHUB_TOKEN={GITHUB_TOKEN}')
         if isolated_review:
             env.append(f'FACTORY_CLAUDE_REVIEW_ACCESS_TOKEN={review_token}')
         # Each job owns a host bind-mounted workspace; no anonymous Docker volumes.
@@ -893,7 +902,7 @@ def create_job(payload):
                 prepare_job_auth(provider,profile,workspace)
             except (OSError,ValueError):
                 raise ApiError(409,'Invalid login profile structure; renew the selected provider login')
-            mounts.append({'Type':'bind','Source':str(HOST_WORKSPACE_ROOT/job_id/'login-seed'),
+            mounts.append({'Type':'bind','Source':str(HOST_WORKSPACE_ROOT/'.login-seeds'/job_id),
                            'Target':'/login-seed','ReadOnly':True})
         config = {
             'Image': image,
@@ -925,6 +934,8 @@ def create_job(payload):
             checkout=dict(config)
             checkout['Env']=[item for item in env if not item.startswith(('FACTORY_CLAUDE_REVIEW_ACCESS_TOKEN=','HOME=','CODEX_HOME=','CLAUDE_CONFIG_DIR='))]
             checkout['Env'].append('FACTORY_CHECKOUT_ONLY=true')
+            if GITHUB_TOKEN:
+                checkout['Env'].append(f'FACTORY_GITHUB_TOKEN={GITHUB_TOKEN}')
             checkout['HostConfig']={**config['HostConfig'],'Mounts':mounts[:1]}
             checkout['Labels']={**labels,'factory.role':'checkout'}
             helper=engine('POST','/containers/create?'+urlencode({'name':job_name(job_id)+'-checkout'}),checkout)

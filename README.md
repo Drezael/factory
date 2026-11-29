@@ -165,7 +165,9 @@ hast. `FACTORY_GITHUB_AUTO_PUBLISH=true` aktiviert nur den neuen Scanner.
 
 Ein Claude-Reviewer erhält aus seinem Loginprofil nur einen gültigen
 OAuth-Zugriffstoken mit begrenzter Restlaufzeit. Der Manager mountet weder das
-Loginprofil noch dessen Refresh-Token im Reviewer. Claude startet in einem
+Loginprofil noch dessen Refresh-Token im Reviewer. Auch Planner und andere
+Claude-Leserollen erhalten ausschließlich den kurzlebigen Zugriffstoken.
+Claude startet für Reviews in einem
 leeren temporären Profil ohne Tools, Projektkonfiguration, Hooks oder
 MCP-Server. Der Worker übergibt den vollständigen Text-Diff der gepinnten
 Commits als Daten. Diffs über 160 KiB, Binäränderungen und zu große
@@ -364,7 +366,9 @@ Rolle. Die alte Reviewer-Zuordnung auf `default` wird beim Upgrade auf
 `reviewer` umgestellt. Dieses Profil benötigt eine eigene Anmeldung.
 Der Manager verweigert gemeinsam konfigurierte Entwickler-/Reviewer-Profile. Der Checkout erfolgt in einem vorherigen kurzlebigen Container.
 Der nachfolgende KI-Container erhält den Clone-Token weder als Umgebung
-noch über einen Profilmount.
+noch über einen Profilmount, auch bei Aufträgen ohne Repository. Login-Seeds
+liegen außerhalb des eingebundenen Job-Verzeichnisses; Claude-Lesewerkzeuge
+sperren zusätzlich Auth-, Seed- und Prozessdateipfade.
 
 Auto-Merge benötigt für jeden erforderlichen Check eine Quellenbindung
 und strikte, für Administratoren erzwungene Branch-Protection.
@@ -374,9 +378,21 @@ verwendeten GitHub-App und zur Quellenbindung der Branchregel gehören.
 Alternativ können Repository-Konfigurationen `pipeline.check_sources`
 setzen. Ohne passende Bindung bleibt die Merge-Freigabe gesperrt.
 
-Aufträge speichern Issue-Text und vor der Freigabe verfasste Kommentare
+Die Statusfeld-ID, Option-ID und der Änderungszeitpunkt des Statuswerts
+binden Scan, Claim und Dispatch an dieselbe Kanban-Freigabe. Allgemeine
+Änderungen der Projektkarte verschieben den Freigabezeitpunkt nicht.
+Aufträge speichern Issue-Text und vor der Freigabe verfasste und zuletzt bearbeitete Kommentare
 von Ownern, Mitgliedern oder Collaborators zusammen mit einem Digest.
 Inhaltliche Änderungen nach der Kanban-Freigabe erfordern eine neue
 Freigabe. Der Publisher prüft alle ausgehenden geänderten Dateien vor
 einem GitHub-Schreibzugriff auf geschützte Pfade, Credential-Muster und
-bekannte Dienst-Secrets. Meldungen enthalten keine erkannten Secret-Werte.
+bekannte Dienst-Secrets. JSON, YAML und TOML werden zusätzlich strukturell
+geprüft, einschließlich kodierter Schlüssel und Refresh-Tokens. Das gilt auch
+für Nachbesserungen. Meldungen enthalten keine erkannten Secret-Werte.
+
+Der Standard-Pin verwendet n8n 2.50.2 mit den Korrekturen für
+GHSA-w6f8-8qh4-h3j4 und GHSA-p3cc-p7wp-f2x7. `repair-env` aktualisiert den
+vorherigen Standard-Pin 2.48.5. Ein vorhandener, gestoppter PostgreSQL-Cluster
+wird vor der Rollenmigration gestartet und gesichert. Tabellengebundene
+Sequenzen wechseln ihren Eigentümer zusammen mit der Tabelle; die
+Eigentumsübertragung läuft in einer Transaktion.

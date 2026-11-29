@@ -12,6 +12,8 @@ from __future__ import annotations
 from contextlib import contextmanager
 import base64
 import hashlib
+import tomllib
+import yaml
 import json
 import logging
 import os
@@ -203,6 +205,19 @@ def protected_path(path):
                for rule in FORBIDDEN_PATHS)
 
 
+def structured_secret(value):
+    if isinstance(value,dict):
+        for key,entry in value.items():
+            if (re.search(r'(?i)(password|secret|api[_-]?key|access[_-]?token|refresh[_-]?token)',str(key))
+                    and isinstance(entry,str) and len(entry)>=16):
+                return True
+            if structured_secret(entry):
+                return True
+    elif isinstance(value,list):
+        return any(structured_secret(entry) for entry in value)
+    return False
+
+
 def collect_changes(gh, endpoint, job_id, parent, *, atomic_rework=False):
     """Compare the worker snapshot against the pinned Git tree."""
     if not JOB_ID.fullmatch(str(job_id)) or not SHA.fullmatch(str(parent)):
@@ -242,11 +257,22 @@ def collect_changes(gh, endpoint, job_id, parent, *, atomic_rework=False):
             raise PublicationConflict(f'Cannot modify special Git file: {path}')
         if atomic_rework and (mode!='100644' or (previous and previous['mode']!=mode)):
             raise PublicationConflict(f'Rework with executable files or mode changes requires a manual commit: {path}')
+        suffix=Path(path).suffix.lower()
+        if suffix in ('.json','.yaml','.yml','.toml'):
+            try:
+                text=content.decode('utf-8')
+                document=(json.loads(text) if suffix=='.json' else
+                          tomllib.loads(text) if suffix=='.toml' else list(yaml.safe_load_all(text)))
+                contains_secret=structured_secret(document)
+            except (ValueError,UnicodeDecodeError,yaml.YAMLError,RecursionError):
+                raise PublicationConflict('Invalid structured outgoing file; publication refused') from None
+            if contains_secret:
+                raise PublicationConflict('Credential structure in outgoing file; publication refused')
         secrets=[value.encode() for key,value in os.environ.items()
                  if any(part in key for part in ('PASSWORD','TOKEN','SECRET','ENCRYPTION_KEY')) and len(value)>=16]
         if any(value in content for value in secrets):
             raise PublicationConflict('Known credential in outgoing file; publication refused')
-        if re.search(rb'(?:-----BEGIN [A-Z ]*PRIVATE KEY-----|(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[A-Z0-9]{16})|(?i:password|secret|api[_-]?key|access[_-]?token)\s*[=:]\s*["\']?[A-Za-z0-9/+_=.-]{16,})',content):
+        if re.search(rb'(?:-----BEGIN [A-Z ]*PRIVATE KEY-----|(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[A-Z0-9]{16})|(?i:password|secret|api[_-]?key|access[_-]?token|refresh[_-]?token)["\']?\s*[=:]\s*["\']?[A-Za-z0-9/+_=.-]{16,})',content):
             raise PublicationConflict('Potential credential in outgoing file; publication refused')
         changes.append(FileChange(path,content,mode))
     for path in sorted(set(remote)-set(files)):
@@ -667,7 +693,7 @@ class PipelineCoordinator(lifecycle.Coordinator):
                 if self.app.iso_dt(card.get('item_updated_at') or issue['updated_at'])<=first_scan_at:
                     continue
             event=self.app.make_event(issue,config)
-            event['board_item_id']=card['item_id'];event['board_updated_at']=card.get('item_updated_at')
+            event['board_item_id']=card['item_id'];event['board_updated_at']=card.get('item_updated_at');event['status_approval']=card.get('status_approval')
             event['work_type']=work_type
             event['event_type']='github.pipeline.'+('review' if status==statuses['review'] else
                 'plan' if child is None and config.get('planning',{}).get('enabled') else 'develop')
@@ -762,7 +788,11 @@ class PipelineCoordinator(lifecycle.Coordinator):
         if not isinstance(number,int) or isinstance(number,bool) or number<1:
             raise InvalidClaimEvent('Invalid issue number')
         board=self.board(gh,conf)
-        status=board.current_status(event['board_item_id'])
+        approval=event.get('status_approval')
+        current=board.current_card(event['board_item_id'])
+        if not approval or not approval.get('version') or self._board_approval(current)!=approval:
+            raise InvalidClaimEvent('Status approval changed or is missing; queue a fresh approval')
+        status=current['status']
         track=self._track(repo,number)
         stage=None
         planning_enabled=conf.get('planning',{}).get('enabled',False)
@@ -864,12 +894,12 @@ class PipelineCoordinator(lifecycle.Coordinator):
             quota[quota_key]=lifecycle.quota_ready(provider,stage)
         if not quota[quota_key]:
             return None
-        if event.get('board_updated_at') and issue.get('updated_at','')>event['board_updated_at']:
+        if issue.get('updated_at','')>approval['version']:
             raise InvalidClaimEvent('Issue changed after Kanban approval; approve the new scope')
         event['approved_issue']={key:issue.get(key) for key in ('title','body','html_url','updated_at')}
         event['approved_comments']=[comment for comment in gh.issue_comments(repo,number)
             if (comment.get('author_association') in ('OWNER','MEMBER','COLLABORATOR')
-                and comment.get('created_at','') <= (event.get('board_updated_at') or issue.get('updated_at','')))]
+                and max(comment.get('created_at',''),comment.get('updated_at',comment.get('created_at',''))) <= approval['version'])]
         event['task_digest']=hashlib.sha256(json.dumps(
             [event['approved_issue'],event['approved_comments']],sort_keys=True).encode()).hexdigest()
         event['claim_status']=status
@@ -1068,6 +1098,8 @@ class PipelineCoordinator(lifecycle.Coordinator):
         except lifecycle.ProjectItemUnavailable as exc:
             raise DispatchTargetUnavailable(str(exc)) from exc
         current_status=initial['status']
+        if not dispatch and event.get('status_approval')!=self._board_approval(initial):
+            raise DispatchRejected('Status approval revision changed before worker start')
         prior_approval=run.get('prerequisite_approval')
         if not dispatch and ((prior_approval is not None and self._board_approval(initial)!=prior_approval)
                 or (run.get('waiting_for_prerequisites') and prior_approval is None
@@ -1199,7 +1231,7 @@ class PipelineCoordinator(lifecycle.Coordinator):
 
     @staticmethod
     def _board_approval(card):
-        return {key:card[key] for key in ('status','version')}
+        return {key:card.get(key) for key in ('status','version','field_id','option_id')}
 
     def _record_dispatch(self,board,run,dispatch,initial,expected,move_card):
         try:

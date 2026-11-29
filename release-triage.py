@@ -129,30 +129,27 @@ def main():
         images = list(csv.DictReader(file, delimiter='\t'))
     writer = csv.writer(sys.stdout, delimiter='\t', lineterminator='\n')
     if args.report == 'assessments':
-        writer.writerow(('severity','namespace','advisory','component','installed_version','assessment','reachability','measure'))
-        for row in advisory_rows(args.inventory, images):
-            severity,namespace,advisory,component,version,*_ = row
-            if namespace.startswith('govulndb:'):
-                assessment='module_match'
-                reachability='gosu privilege-switch helper; no HTTP/TLS server; Windows-only APIs unavailable on Linux'
-                measure='Retain upstream gosu source assessment and monitor a rebuilt upstream image'
-            elif component=='graphicsmagick':
-                assessment='fixed_in_distributed_source'
-                reachability='Source tarball changelog includes the cited OSS-Fuzz correction'
-                measure='Retain source hash and changelog comparison in THIRD-PARTY.md'
-            elif namespace.startswith('debian:'):
-                assessment='vendor_bookworm_issue'
-                reachability='Worker tasks may invoke this library; Factory does not enable the affected optional protocols'
-                measure='Keep the pinned Debian vendor assessment; review package updates before the next release'
-            elif namespace.startswith('github:'):
-                assessment='affected_package'
-                reachability='npm tooling in workers or n8n request/workflow code; exact vulnerable operation depends on task and workflow'
-                measure='Track the recorded fixed versions with the owning upstream CLI/image; preserve restricted job isolation'
-            else:
-                assessment='affected_package'
-                reachability='Shared libraries in n8n/PostgreSQL; applicability depends on calls from the service'
-                measure='Track Alpine fixed versions in advisory-sources.tsv and the upstream image release'
-            writer.writerow((severity,namespace,advisory,component,version,assessment,reachability,measure))
+        # Assessments are reviewed, version-bound release decisions. Never invent
+        # a reachability conclusion from an ecosystem or package name.
+        with (args.inventory / 'assessments.tsv').open(newline='', encoding='utf-8') as file:
+            reader = csv.DictReader(file, delimiter='\t')
+            fields = reader.fieldnames
+            decisions = list(reader)
+        required = {'severity', 'namespace', 'advisory', 'component', 'installed_version',
+                    'assessment', 'reachability', 'measure', 'advisory_condition', 'evidence'}
+        if not fields or not required.issubset(fields):
+            raise ValueError('Incomplete assessment schema')
+        def key(row):
+            return tuple(row[field] for field in
+                         ('severity', 'namespace', 'advisory', 'component', 'installed_version'))
+        expected = {tuple(row[:5]) for row in advisory_rows(args.inventory, images)}
+        actual = [key(row) for row in decisions]
+        if len(set(actual)) != len(actual) or set(actual) != expected:
+            raise ValueError('Assessments must cover exactly the current advisory/package versions')
+        if any(not row[field].strip() for row in decisions for field in required):
+            raise ValueError('Assessment lacks a condition, evidence, decision or measure')
+        writer.writerow(fields)
+        writer.writerows(tuple(row[field] for field in fields) for row in decisions)
     elif args.report == 'advisories':
         writer.writerow(('severity', 'namespace', 'advisory', 'source_component', 'installed_version',
                          'scanner_fix_state', 'fix_versions', 'advisory_source', 'image_packages'))

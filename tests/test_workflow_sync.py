@@ -170,6 +170,8 @@ exit 0
         self.start({'FACTORY_N8N_IMPORT_PROJECT_ID': 'factoryProject123'})
         calls = self.wait_calls(2)
         self.assertTrue(all('--projectId=factoryProject123' in call for call in calls))
+        self.assertTrue(any('import:credentials' in call and '--projectId=factoryProject123' in call
+                            for call in self.calls.read_text().splitlines()))
         self.stop()
 
     def test_opt_in_publish_only_specific_github_workflow(self):

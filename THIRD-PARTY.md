@@ -67,7 +67,7 @@ Fixversion gegen die jeweils zuständige Quelle fest.
 
 | Image | Kritische Grype-Treffer | Einordnung |
 | --- | ---: | --- |
-| Codex, Claude, Gemini | je 29 | Zehn Advisories betreffen curl, glibc und SQLite. Der Debian-Tracker führt die installierten Bookworm-Versionen als betroffen und dokumentiert die Behandlung für Bookworm. Die gepinnten Worker enthalten das PAM-Update auf `1.5.2-6+deb12u3`. Die verbleibenden hohen Treffer mit Fixversion betreffen Abhängigkeiten der gebündelten npm-Installation. |
+| Codex, Claude, Gemini | je 29 | Zehn Advisories betreffen curl, glibc und SQLite. Der Debian-Tracker führt die installierten Bookworm-Versionen als betroffen und dokumentiert die Behandlung für Bookworm. Die gepinnten Worker enthalten das PAM-Update auf `1.5.2-6+deb12u3`. Die Laufzeitinstallation von npm wurde mit verifiziertem Archiv auf 12.2.3 aktualisiert; die hohen Worker-Treffer mit Herstellerfix entfallen. |
 | GitHub Registry | 0 | Der Bericht enthält hohe Treffer aus der Debian-Basis ohne vom Scanner ausgewiesenen Fix für diese Distribution. |
 | Agent Manager | 0 | Die per SHA-256 gepinnten und von Alpine signierten APKs aktualisieren zlib auf `1.4-r0`, OpenSSL auf `3.5.9-r1` und Kerberos auf `1.22.3-r0`. Der zlib-Treffer und die 17 zuvor gemeldeten hohen Treffer mit Fixversion entfallen. |
 | n8n | 1 | Der NVD-CPE-Treffer zu GraphicsMagick ist durch den Upstream-Quellstand widerlegt. Das Alpine-Paket `1.3.47-r0` basiert auf dem Originaltarball `1.3.47`. Dessen Changelog dokumentiert die Korrektur zum selben OSS-Fuzz-Fall 406320404, den der CVE-Eintrag nennt. |
@@ -99,21 +99,51 @@ während die für Bookworm gemeldeten Pakettreffer im Inventar bleiben.
 [Debian glibc](https://security-tracker.debian.org/tracker/CVE-2026-5450) ·
 [Debian SQLite](https://security-tracker.debian.org/tracker/CVE-2025-7458)
 
-Die übrigen hohen Treffer mit Herstellerfix betreffen npm in den
-Worker-Images, npm und Alpine-Bibliotheken im gepinnten n8n-Image sowie
-Alpine-Bibliotheken und die Go-Version des `gosu`-Hilfsprogramms im
-PostgreSQL-Image. Die betroffenen Worker-Pakete liegen unter
-`/usr/local/lib/node_modules/npm` und werden mit der Node-Basis ausgeliefert.
-Sie sind relevant für npm-Aufrufe im jeweiligen Worker. n8n enthält
-unter anderem betroffene Bibliotheken für die Verarbeitung von
-HTTP-Anfragen und für Workflow-Ausgaben. Dort bestimmt die Verwendung des
-betroffenen Pakets im Dienst oder Workflow die Erreichbarkeit. Im
-PostgreSQL-Image beziehen sich Go-Treffer auf das Startprogramm und
-Alpine-Treffer auf die Bibliotheken des Images. Bei npm dokumentiert
-`observation` die betroffenen Versionszweige und die jeweils ersten
-korrigierten Versionen.
+Im aktuellen Inventar verbleiben 91 kritische und 787 hohe Image-/Paketmatches;
+69 hohe Matches weisen eine Fixversion aus (22 n8n, 47 PostgreSQL).
+Das sind Scannerzuordnungen, keine Anzahl unabhängig bestätigter Schwachstellen.
+Die 71 priorisierten Advisory-/Paket-/Versionsgruppen sind einzeln in
+[assessments.tsv](release-inventory/assessments.tsv) bewertet. Jede Entscheidung
+nennt die konkrete Advisory-Bedingung, den installierten Versionsstand,
+Erreichbarkeit, Maßnahme und Belege. Die vollständigen abgefragten
+Herstellerdokumente stehen in
+[advisory-details.json](release-inventory/advisory-details.json).
 
-Die [Lizenzprüfung](release-inventory/license-gaps.tsv) ordnet alle 74
+Bei n8n 2.50.2 betreffen die undici-6.28.0- und brace-expansion-5.0.9-Treffer
+das alte npm unter `/usr/local/lib/node_modules/npm`. Die n8n-Abhängigkeiten
+enthalten daneben korrigierte undici- und brace-expansion-Versionen. Die
+alten npm-Kopien bleiben für Paket- und Community-Node-Operationen relevant.
+Die Bewertung unterscheidet etwa den speziellen TLS-Pinning-Callback vom
+TLS-1.2-Renegotiationsfehler sowie beide unterschiedlichen rekursiven
+Brace-Parserpfade. Markdown-it setzt für den gemeldeten Smartquotes-Pfad
+`typographer:true` voraus. Bei Zod wird eine Erreichbarkeit großer,
+fehlschlagender Array-Validierungen vorsorglich beibehalten.
+
+Für Alpine werden die konkreten CMS-, AES-GCM-SIV-, QUIC-, XML- und
+XInclude-Bedingungen getrennt geführt. Aus normalem TLS-Verkehr folgt keine
+Erreichbarkeit der CMS-/QUIC-/GCM-SIV-Funktionen. Für XML-Verarbeitung in
+PostgreSQL und benutzerdefinierten n8n-Workflows ist dagegen keine vollständige
+Ausschlussaussage belegt. Diese Pakete bleiben als bedingt betroffen mit
+Herstellerfix und konkreter Upstream-Upgrade-Maßnahme dokumentiert.
+
+Die Go-Bewertungen nennen pro Advisory die betroffenen Imports und Symbole.
+Der [gosu-Quellabgleich](release-inventory/gosu-source-review.json) archiviert
+elf Quelldateien mit Herkunft und SHA-256 sowie den Hash des tatsächlich
+extrahierten gosu-Binaries. Der überprüfte Benutzerwechselpfad liest lokale
+passwd/group-Dateien und ruft die relevanten Netzwerk-, XML-, MIME- und
+`os.Root`-Funktionen nicht auf. Zwei Windows-Befunde sind plattformfremd.
+Dies ist ein Quellabgleich, kein vollständiger unabhängiger Beweis über den
+Binär-Callgraph.
+
+Die Bewertungen sind versionsgebundene Review-Entscheidungen.
+`release-triage.py release-inventory assessments` prüft und exportiert diese
+Entscheidungen; das Skript erzeugt keine pauschale Erreichbarkeitsaussage
+mehr. Fehlende, doppelte oder veraltete Paket-/Advisory-Versionen sowie
+unvollständige Belege führen zu einem Fehler. Ein neues Inventar erfordert
+somit einen erneuten Einzelreview. Offene Upstream-Paketrisiken gelten durch
+diese Dokumentation ausdrücklich nicht als behoben oder vom Benutzer akzeptiert.
+
+Die [Lizenzprüfung](release-inventory/license-gaps.tsv) ordnet alle 70
 fehlenden SPDX-Angaben einem Image-Pfad, einem versionsgenauen
 Upstream-Hinweis, internen Paketmetadaten oder einer dokumentierten Lücke
 zu. Ergänzende Hinweise für PostgreSQL, Go-Module, distlib, js-nacl, ssh2
