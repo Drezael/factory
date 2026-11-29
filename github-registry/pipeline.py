@@ -205,17 +205,101 @@ def protected_path(path):
                for rule in FORBIDDEN_PATHS)
 
 
-def structured_secret(value):
-    if isinstance(value,dict):
-        for key,entry in value.items():
-            if (re.search(r'(?i)(password|secret|api[_-]?key|access[_-]?token|refresh[_-]?token)',str(key))
-                    and isinstance(entry,str) and len(entry)>=16):
-                return True
-            if structured_secret(entry):
-                return True
-    elif isinstance(value,list):
-        return any(structured_secret(entry) for entry in value)
-    return False
+STRUCTURED_MAX_NODES = 50000
+STRUCTURED_MAX_EDGES = 100000
+STRUCTURED_MAX_DEPTH = 64
+SECRET_KEY = re.compile(r'(?i)(password|secret|api[_-]?key|access[_-]?token|refresh[_-]?token)')
+
+
+class BoundedYamlLoader(yaml.SafeLoader):
+    """Bound composition before constructing an attacker-controlled YAML graph."""
+    def __init__(self, stream):
+        super().__init__(stream)
+        self.factory_nodes = self.factory_depth = self.factory_merge_edges = 0
+        self.factory_flattened, self.factory_flattening = set(), set()
+
+    def compose_node(self, parent, index):
+        self.factory_nodes += 1
+        self.factory_depth += 1
+        try:
+            if self.factory_nodes > STRUCTURED_MAX_NODES or self.factory_depth > STRUCTURED_MAX_DEPTH:
+                raise PublicationConflict('Structured outgoing file exceeds parser budget')
+            return super().compose_node(parent, index)
+        finally:
+            self.factory_depth -= 1
+
+    def flatten_mapping(self, node):
+        # SafeLoader expands merge keys before constructing dictionaries. Bound
+        # that expansion too, otherwise a small alias DAG can allocate huge lists.
+        # Retain bounded node references across documents, avoiding reused ids.
+        identity=node
+        if identity in self.factory_flattened:
+            return
+        if identity in self.factory_flattening:
+            raise PublicationConflict('Cyclic YAML merge; publication refused')
+        self.factory_flattening.add(identity)
+        for key, value in node.value:
+            if key.tag != 'tag:yaml.org,2002:merge':
+                continue
+            sources=([value] if isinstance(value,yaml.MappingNode) else
+                     value.value if isinstance(value,yaml.SequenceNode) else [])
+            for source in sources:
+                if isinstance(source,yaml.MappingNode):
+                    self.flatten_mapping(source)
+                    self.factory_merge_edges += len(source.value)
+                    if self.factory_merge_edges > STRUCTURED_MAX_EDGES:
+                        raise PublicationConflict('YAML merge exceeds expansion budget')
+        super().flatten_mapping(node)
+        self.factory_flattening.remove(identity)
+        self.factory_flattened.add(identity)
+
+
+def structured_secret(value, *, max_nodes=STRUCTURED_MAX_NODES,
+                      max_edges=STRUCTURED_MAX_EDGES, max_depth=STRUCTURED_MAX_DEPTH,
+                      stats=None):
+    """Visit a graph once; cycles and exhausted budgets always block publication."""
+    complete, visiting, key_matches = set(), set(), {}
+    nodes = edges = 0
+
+    def visit(entry, depth):
+        nonlocal nodes, edges
+        if depth > max_depth:
+            raise PublicationConflict('Structured outgoing file exceeds depth budget')
+        identity = id(entry)
+        if identity in visiting:
+            raise PublicationConflict('Cyclic structured outgoing file; publication refused')
+        if identity in complete:
+            return False
+        nodes += 1
+        if nodes > max_nodes:
+            raise PublicationConflict('Structured outgoing file exceeds node budget')
+        if isinstance(entry, (dict, list)):
+            visiting.add(identity)
+            children = entry.items() if isinstance(entry, dict) else enumerate(entry)
+            for key, child in children:
+                edges += 2 if isinstance(entry, dict) else 1
+                if edges > max_edges:
+                    raise PublicationConflict('Structured outgoing file exceeds edge budget')
+                if isinstance(entry, dict):
+                    key_id = id(key)
+                    if key_id not in key_matches:
+                        nodes += 1
+                        if nodes > max_nodes:
+                            raise PublicationConflict('Structured outgoing file exceeds node budget')
+                        key_matches[key_id] = bool(SECRET_KEY.search(str(key)))
+                    if key_matches[key_id] and isinstance(child, str) and len(child) >= 16:
+                        return True
+                if visit(child, depth + 1):
+                    return True
+            visiting.remove(identity)
+        complete.add(identity)
+        return False
+
+    try:
+        return visit(value, 0)
+    finally:
+        if stats is not None:
+            stats.update(nodes=nodes, edges=edges)
 
 
 def collect_changes(gh, endpoint, job_id, parent, *, atomic_rework=False):
@@ -262,7 +346,7 @@ def collect_changes(gh, endpoint, job_id, parent, *, atomic_rework=False):
             try:
                 text=content.decode('utf-8')
                 document=(json.loads(text) if suffix=='.json' else
-                          tomllib.loads(text) if suffix=='.toml' else list(yaml.safe_load_all(text)))
+                          tomllib.loads(text) if suffix=='.toml' else list(yaml.load_all(text, Loader=BoundedYamlLoader)))
                 contains_secret=structured_secret(document)
             except (ValueError,UnicodeDecodeError,yaml.YAMLError,RecursionError):
                 raise PublicationConflict('Invalid structured outgoing file; publication refused') from None
@@ -582,7 +666,7 @@ class PipelineCoordinator(lifecycle.Coordinator):
         with self.app.database() as conn,conn.cursor() as cur:
             cur.execute('''UPDATE factory_registry.pr_tracking
                 SET head_sha=%s,reviewed_sha=NULL,reviewed_basis=NULL,review_verdict=%s,
-                    review_generation=review_generation+1,ci_rework=NULL,updated_at=NOW()
+                    review_generation=review_generation+1,ci_rework=NULL,rework_report=NULL,updated_at=NOW()
                 WHERE repository=%s AND issue_number=%s AND pr_number=%s AND head_sha=%s
                   AND review_generation=%s AND merge_sha IS NULL AND NOT merge_pending''',
                 (sha,'policy_blocked' if policy_blocked else None,repo,number,track['pr_number'],
@@ -612,23 +696,24 @@ class PipelineCoordinator(lifecycle.Coordinator):
 
     def _track(self,repo,number):
         with self.app.database() as conn,conn.cursor() as cur:
-            cur.execute('''SELECT branch,base_branch,pr_number,head_sha,reviewed_sha,review_verdict,retry_count,review_generation,reviewed_basis
+            cur.execute('''SELECT branch,base_branch,pr_number,head_sha,reviewed_sha,review_verdict,retry_count,review_generation,reviewed_basis,rework_report,updated_at
                 FROM factory_registry.pr_tracking WHERE repository=%s AND issue_number=%s''',(repo,number))
             row=cur.fetchone()
         if not row:
             return None
-        return dict(zip(('branch','base_branch','pr_number','head_sha','reviewed_sha','review_verdict','retry_count','review_generation','reviewed_basis'),row))
+        return dict(zip(('branch','base_branch','pr_number','head_sha','reviewed_sha','review_verdict','retry_count','review_generation','reviewed_basis','rework_report','updated_at'),row))
 
     def _save_track(self,repo,number,data):
         with self.app.database() as conn,conn.cursor() as cur:
             cur.execute('''INSERT INTO factory_registry.pr_tracking
-                (repository,issue_number,branch,base_branch,pr_number,head_sha,reviewed_sha,review_verdict,retry_count,reviewed_basis)
-                VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                (repository,issue_number,branch,base_branch,pr_number,head_sha,reviewed_sha,review_verdict,retry_count,reviewed_basis,rework_report)
+                VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s::jsonb)
                 ON CONFLICT(repository,issue_number) DO UPDATE SET
                 branch=EXCLUDED.branch,base_branch=EXCLUDED.base_branch,
                 pr_number=EXCLUDED.pr_number,head_sha=EXCLUDED.head_sha,
                 reviewed_sha=EXCLUDED.reviewed_sha,review_verdict=EXCLUDED.review_verdict,
                 reviewed_basis=EXCLUDED.reviewed_basis,retry_count=EXCLUDED.retry_count,
+                rework_report=EXCLUDED.rework_report,
                 ci_rework=CASE WHEN pr_tracking.pr_number IS DISTINCT FROM EXCLUDED.pr_number
                                   OR pr_tracking.head_sha IS DISTINCT FROM EXCLUDED.head_sha
                                THEN NULL ELSE pr_tracking.ci_rework END,
@@ -637,7 +722,8 @@ class PipelineCoordinator(lifecycle.Coordinator):
                 finalized_at=CASE WHEN pr_tracking.pr_number IS DISTINCT FROM EXCLUDED.pr_number THEN NULL ELSE pr_tracking.finalized_at END,
                 updated_at=NOW()''',
                 (repo,number,data['branch'],data['base_branch'],data.get('pr_number'),data.get('head_sha'),
-                 data.get('reviewed_sha'),data.get('review_verdict'),data.get('retry_count',0),data.get('reviewed_basis')))
+                 data.get('reviewed_sha'),data.get('review_verdict'),data.get('retry_count',0),data.get('reviewed_basis'),
+                 json.dumps(data['rework_report']) if data.get('rework_report') else None))
 
     def collect_events(self,gh,config,*,first_scan_at=None):
         if not config.get('pipeline',{}).get('enabled'):
@@ -860,7 +946,9 @@ class PipelineCoordinator(lifecycle.Coordinator):
             live=read(gh,f'{repo_path(repo)}/pulls/{track["pr_number"]}')
             if live.get('state')=='open':
                 track=self._observe_pull(gh,repo,number,track,live,conf['pipeline']['base_branch'])
-                if track and track.get('review_verdict')!='policy_blocked' and live['head']['sha']!=track.get('reviewed_sha'):
+                if track and track.get('review_verdict')!='policy_blocked' and (live['head']['sha']!=track.get('reviewed_sha') or
+                         (track.get('review_verdict')=='fail' and track.get('updated_at')
+                          and self.app.iso_dt(approval['version'])>self.app.iso_dt(str(track['updated_at'])))):
                     stage='reviewer'
         if stage in ('developer','reviewer') and track and track.get('pr_number') and status==conf['kanban']['columns']['ready']:
             live=read(gh,f'{repo_path(repo)}/pulls/{track["pr_number"]}')
@@ -1025,7 +1113,7 @@ class PipelineCoordinator(lifecycle.Coordinator):
                 raise PrerequisitesPending(problem)
         response=lifecycle._manager('POST','/jobs',
                                     {key:value for key,value in dispatch.items()
-                                     if key not in ('publication_target','publication_branch','publication_base','review_target','board_approval','plan_task')})
+                                     if key not in ('publication_target','publication_branch','publication_base','review_target','board_approval','plan_task','rework_approval','task_snapshot_version')})
         return self._mark_running(run_id,run['stage'],response['job_id'])
 
     def _fail_dispatch(self,run_id,reason):
@@ -1116,6 +1204,8 @@ class PipelineCoordinator(lifecycle.Coordinator):
             if problem:
                 raise PrerequisitesPending(problem,approval=self._board_approval(initial) if not dispatch else None)
         if dispatch:
+            if run['stage']=='developer' and dispatch.get('task_snapshot_version') != 2:
+                raise DispatchRejected('Legacy developer dispatch lacks a trusted task revision; queue a fresh approval')
             if child:
                 dispatch['plan_task']=child
             target=dispatch.get('publication_target') or dispatch.get('review_target')
@@ -1126,6 +1216,13 @@ class PipelineCoordinator(lifecycle.Coordinator):
                 pull=read(gh,f'{repo_path(repo)}/pulls/{target_number}')
                 if pull.get('state')!='open' or pull['base']['ref']!=config['pipeline']['base_branch']:
                     raise DispatchRejected('Pull request closed or retargeted. Restore its approved base or queue a fresh run.')
+            if run['stage']=='developer' and target and (dispatch.get('rework_approval') or
+                    (track and track.get('review_verdict')=='fail')):
+                if not track or track.get('review_verdict') != 'fail':
+                    raise DispatchRejected('Rework review is no longer current')
+                _, approval = self._approved_rework(gh, repo, track, pull, dispatch.get('commit'), child)
+                if dispatch.get('rework_approval') != approval:
+                    raise DispatchRejected('Rework approval changed or legacy dispatch lacks canonical findings')
             if dispatch_approval is not None:
                 return dispatch
             return self._record_dispatch(board,run,dispatch,initial,expected,move_card)
@@ -1135,6 +1232,7 @@ class PipelineCoordinator(lifecycle.Coordinator):
         review_target=None
         publication_target=None
         publication_branch=None
+        rework_approval=None
         settings=config['pipeline'];stage=run['stage']
         provider=(event.get('planning',{}).get('provider',event['agent']['provider']) if stage=='planner' else
                   (settings['reviewer_provider'] if stage=='reviewer' else settings['developer_provider']))
@@ -1186,16 +1284,9 @@ class PipelineCoordinator(lifecycle.Coordinator):
             task+=f'\n\nImplement using the pinned checkout {commit} on {branch}.'
             if publication_target and track.get('review_verdict')=='fail':
                 task+=f'\n\nAUTO-REWORK after failed review, PR #{track["pr_number"]}. '
-                task+='Fix the review defects linked in the issue, update tests. This is a fresh independent run.'
-                with self.app.database() as conn,conn.cursor() as cur:
-                    cur.execute('''SELECT defect_number FROM factory_registry.review_defects
-                                   WHERE repository=%s AND issue_number=%s
-                                   ORDER BY defect_number DESC LIMIT 3''',(repo,number))
-                    children=[row[0] for row in cur.fetchall()]
-                for defect in children:
-                    child=gh.issue(repo,defect)
-                    task+=(f'\n\nReview-Fehler-Issue #{defect}: '
-                           +str(child.get('body') or '')[:1800])
+                findings, rework_approval = self._approved_rework(gh, repo, track, pr, commit, child)
+                task += 'Fix only these canonical review findings; the linked GitHub issue is a display copy. '
+                task += json.dumps(findings, ensure_ascii=False)
         approved=event.get('approved_issue')
         if approved is None or any(live.get(key)!=approved.get(key) for key in ('title','body','updated_at')):
             raise DispatchRejected('Issue scope changed or legacy approval lacks a task snapshot; queue a fresh approval')
@@ -1210,9 +1301,33 @@ class PipelineCoordinator(lifecycle.Coordinator):
             kwargs['publication_target']=publication_target
         if publication_branch:
             kwargs.update(publication_branch=publication_branch,publication_base=settings['base_branch'])
+        if stage=='developer':
+            kwargs['task_snapshot_version']=2
+        if rework_approval:
+            kwargs['rework_approval']=rework_approval
         if child:
             kwargs['plan_task']=child
         return self._record_dispatch(board,run,kwargs,initial,expected,move_card)
+
+    @staticmethod
+    def _rework_report(pr, sha, basis, plan_revision, findings, defect_number=None):
+        digest = hashlib.sha256(json.dumps(findings, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+        return {'pr_number': pr, 'head_sha': sha, 'review_basis': basis,
+                'plan_revision': plan_revision or '', 'report_digest': digest,
+                'defect_number': defect_number, 'findings': findings}
+
+    def _approved_rework(self, gh, repo, track, pull, commit, plan_task):
+        report = track.get('rework_report')
+        if not isinstance(report, dict) or not report.get('findings') or not report.get('defect_number'):
+            raise DispatchRejected('No canonical rework report; move the issue to Review for a fresh independent review')
+        expected = self._rework_report(track['pr_number'], commit, track.get('reviewed_basis'),
+                                       (plan_task or {}).get('revision'), report['findings'], report['defect_number'])
+        if (report != expected or pull['head']['sha'] != commit or track.get('head_sha') != commit
+                or track.get('reviewed_sha') != commit or not SHA.fullmatch(str(commit))
+                or self._pull_basis(gh, repo, pull) != report['review_basis']):
+            raise DispatchRejected('Rework report no longer matches the approved PR, head or task revision')
+        approval = {key: value for key, value in report.items() if key != 'findings'}
+        return report['findings'], approval
 
     def _worker_status(self,run):
         if run['stage']=='reviewer':
@@ -1469,6 +1584,7 @@ class PipelineCoordinator(lifecycle.Coordinator):
                 previous_review_sha=track.get('reviewed_sha')
                 track.update(reviewed_sha=sha,review_verdict=verdict,reviewed_basis=dispatch['review_base'])
                 if verdict=='pass':
+                    track['rework_report']=None
                     self._completion_card(board,run)
                     publish_status(gh,repo,sha,'success','Independent Factory AI review passed')
                     try:
@@ -1484,6 +1600,8 @@ class PipelineCoordinator(lifecycle.Coordinator):
                         raise self.app.RegistryError('Failed review lacks actionable findings')
                     was_already_failed=(previous_review_sha==sha and previous_verdict=='fail')
                     child=self._defect_once(gh,repo,number,track['pr_number'],sha,findings)
+                    track['rework_report']=self._rework_report(track['pr_number'],sha,dispatch['review_base'],
+                        (dispatch.get('plan_task') or {}).get('revision'),findings,child)
                     publish_status(gh,repo,sha,'failure',f'Independent review failed: defect #{child}')
                     if not was_already_failed:
                         track['retry_count']+=1
@@ -1673,6 +1791,7 @@ class PipelineCoordinator(lifecycle.Coordinator):
         target='failed' if retries>=conf['pipeline']['max_review_cycles'] else 'in_progress'
         rework={
             'pr':track['pr_number'],'sha':sha,'base':track['base_branch'],'basis':basis,
+            'plan_revision':(planner.parse_child(issue) or {}).get('revision',''),
             'generation':track['review_generation'],'retry_count':retries,
             'item_id':card['item_id'],'approval':self._board_approval(current),
             'target':target,'target_status':conf['kanban']['columns'][target],
@@ -1681,21 +1800,26 @@ class PipelineCoordinator(lifecycle.Coordinator):
         }
         with self.app.database() as conn,conn.cursor() as cur:
             cur.execute('''UPDATE factory_registry.pr_tracking
-                SET ci_rework=%s::jsonb,review_verdict='fail',retry_count=%s,merge_pending=FALSE,updated_at=NOW()
+                SET ci_rework=%s::jsonb,review_verdict='fail',retry_count=%s,rework_report=%s::jsonb,merge_pending=FALSE,updated_at=NOW()
                 WHERE repository=%s AND issue_number=%s AND pr_number=%s AND head_sha=%s AND reviewed_sha=%s
                   AND review_generation=%s AND reviewed_basis=%s AND retry_count=%s
                   AND review_verdict='pass' AND ci_rework IS NULL AND merge_sha IS NULL''',
-                (json.dumps(rework),retries,repo,num,rework['pr'],sha,sha,rework['generation'],basis,retries-1))
+                (json.dumps(rework),retries,json.dumps(self._rework_report(rework['pr'],sha,basis,rework['plan_revision'],rework['findings'])),
+                 repo,num,rework['pr'],sha,sha,rework['generation'],basis,retries-1))
             if cur.rowcount!=1:
                 return {'reason':'Review changed during CI checks'}
         return self._resume_ci_rework(gh,conf,board,repo,num,rework)
 
     def _update_ci_rework(self,repo,num,rework,*,clear=False):
         with self.app.database() as conn,conn.cursor() as cur:
-            cur.execute('''UPDATE factory_registry.pr_tracking SET ci_rework=%s::jsonb,updated_at=NOW()
+            cur.execute('''UPDATE factory_registry.pr_tracking SET ci_rework=%s::jsonb,rework_report=COALESCE(%s::jsonb,rework_report),updated_at=NOW()
                 WHERE repository=%s AND issue_number=%s AND pr_number=%s AND head_sha=%s
                   AND review_generation=%s AND ci_rework IS NOT NULL''',
-                (None if clear else json.dumps(rework),repo,num,rework['pr'],rework['sha'],rework['generation']))
+                (None if clear else json.dumps(rework),
+                 json.dumps(self._rework_report(rework['pr'],rework['sha'],rework['basis'],
+                    rework.get('plan_revision'),rework['findings'],rework['defect_number']))
+                    if not clear and rework.get('defect_number') else None,
+                 repo,num,rework['pr'],rework['sha'],rework['generation']))
             return cur.rowcount==1
 
     def _ci_rework_card(self,gh,conf,board,repo,num,rework):
@@ -1736,7 +1860,7 @@ class PipelineCoordinator(lifecycle.Coordinator):
             publish_status(gh,repo,sha,'failure',f'CI failed: defect #{child}')
             self._post_once(gh,repo,num,f'<!-- factory:ci-failed sha={sha} -->',
                             f'### CI fehlgeschlagen\n\nFehler-Issue #{child}. Zurueck zur automatischen Entwicklung.')
-            rework={**rework,'reported':True}
+            rework={**rework,'reported':True,'defect_number':child}
             if not self._update_ci_rework(repo,num,rework):
                 return {'reason':'CI rework superseded'}
             card=self._ci_rework_card(gh,conf,board,repo,num,rework)

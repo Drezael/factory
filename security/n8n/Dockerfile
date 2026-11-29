@@ -7,6 +7,14 @@ RUN npm ci --ignore-scripts --omit=dev --no-audit --no-fund
 
 FROM python:3.12-alpine@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89 AS apk-tools
 
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS graphicsmagick-build
+ARG SOURCE_DATE_EPOCH=1795824000
+ARG TARGETARCH
+COPY --chmod=0644 security/n8n/GraphicsMagick-1.3.49.tar.xz /tmp/graphicsmagick.tar.xz
+RUN --mount=type=bind,source=security/n8n/graphicsmagick-build.lock,target=/tmp/graphicsmagick-build.lock \
+    --mount=type=bind,source=security/n8n/build-graphicsmagick.sh,target=/tmp/build-graphicsmagick.sh \
+    sh /tmp/build-graphicsmagick.sh "$TARGETARCH"
+
 FROM ${N8N_IMAGE}
 ARG SOURCE_DATE_EPOCH=1795824000
 ARG TARGETARCH
@@ -16,6 +24,12 @@ RUN --mount=type=bind,source=security/n8n/alpine-security.lock,target=/tmp/alpin
     --mount=type=bind,from=apk-tools,source=/sbin/apk,target=/tmp/apk \
     --mount=type=bind,from=apk-tools,source=/usr/lib/libapk.so.3.0.0,target=/tmp/libapk.so.3.0.0 \
     LD_LIBRARY_PATH=/tmp FACTORY_APK_BIN=/tmp/apk sh /tmp/apply-alpine.sh "$TARGETARCH"
+COPY --from=graphicsmagick-build /graphicsmagick.apk /tmp/graphicsmagick.apk
+RUN --mount=type=bind,from=apk-tools,source=/sbin/apk,target=/tmp/apk \
+    --mount=type=bind,from=apk-tools,source=/usr/lib/libapk.so.3.0.0,target=/tmp/libapk.so.3.0.0 \
+    LD_LIBRARY_PATH=/tmp /tmp/apk add --no-network --allow-untrusted /tmp/graphicsmagick.apk \
+    && rm /tmp/graphicsmagick.apk /var/log/apk.log \
+    && gm version
 ADD --checksum=sha256:fa0711dd513fa1386bbad3962a292cb813461cb57dedf07d6eb7efe76dffe897 \
     https://registry.npmjs.org/npm/-/npm-12.2.3.tgz /tmp/npm.tgz
 RUN rm -rf /usr/local/lib/node_modules/npm \

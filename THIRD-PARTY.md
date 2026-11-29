@@ -64,8 +64,8 @@ Die Auswertung archiviert weiterhin alle unveränderten Scanner-Rohmeldungen.
 Aktuell sind darin 73 kritische und 755 hohe Image-/Paketmatches enthalten.
 Das sind keine Zahlen bestätigter ausnutzbarer Schwachstellen. Alle
 kritischen Matches und alle hohen Matches mit ausgewiesenem Herstellerfix
-sind technisch korrigiert oder durch den konkreten Herstellerquellstand
-widerlegt. Die zehn deduplizierten priorisierten Gruppen sind wie folgt
+sind individuell durch Quellkorrekturen, den konkreten Herstellerquellstand
+oder die zurückgezogene Kennung bei erhaltener Härtung geklärt. Die zehn deduplizierten priorisierten Gruppen sind wie folgt
 abgeschlossen:
 
 * Acht curl-Advisories werden vom offenen Debian-Paketbereich weiterhin
@@ -75,14 +75,19 @@ abgeschlossen:
   Weitere im Scanner enthaltene hohe curl-Zuordnungen sind ebenfalls
   anhand der Herstellerdaten abgeglichen; insgesamt sind 31 curl-Advisories
   archiviert.
-* Der Zod-Match bleibt wegen des beibehaltenen Hauptversionsstands in der
-  Datenbank erhalten. Die tatsächlichen Parserbytes sind rückportiert;
+* CVE-2023-54404 wurde vom CNA am 28.10.2026 zurückgezogen (REJECTED).
+  Der zugehörige GHSA-Match bleibt in der Scanner-Datenbank erhalten.
+  Er wird als zurückgezogene Kennung mit erhaltener Härtung behandelt.
+  Die tatsächlichen Parserbytes sind rückportiert;
   Dateihashes und positive/negative Regressionen binden den Nachweis an
   das konkrete n8n-Image.
 * Der GraphicsMagick-CPE-Match bezieht sich auf alten `ReadJXLImage`-Code.
-  Das installierte Release 1.3.47 enthält laut ChangeLog vom 26. März 2025
-  bereits die Korrektur für OSS-Fuzz 406320404. Die SHA-512 des offiziellen
-  Quellarchivs stimmt mit dem archivierten Alpine-APKBUILD überein.
+  Das installierte Release 1.3.49 enthält die korrigierte Kanalzuordnung
+  für OSS-Fuzz 406320404. Das neue Herstellerarchiv ist im Repository
+  enthalten und per SHA-256 gebunden; Laufzeitdecoder und Bibliotheken
+  werden zusätzlich gehasht. WPG-Rekursion und SVG-Drawing-Commands
+  enthalten die neueren Herstellerkorrekturen, siehe
+  [zusätzliche Herstellerhinweise](release-inventory/vendor-advisories.json).
 
 [Auswertung](release-inventory/audit.json) ·
 [Advisory-Liste](release-inventory/advisories.tsv) ·
@@ -120,3 +125,16 @@ Lücken mit den Rechteinhabern voraus.
 
 [Pentest-Nachprüfung](PENTEST-FIXES.md) ·
 [Zusammengefasste Prüfergebnisse](release-inventory/pentest-verification.json)
+
+GraphicsMagick 1.3.49 wird mit den ursprünglichen Copyright-/Lizenzdateien
+als unverändertes Upstream-Quellarchiv mitgeliefert. Das Build-Rezept erzeugt
+ein lokales unsigned APK; ausschließlich dessen Installation verwendet
+`--allow-untrusted`. Alle heruntergeladenen APK-Build- und Laufzeitabhängigkeiten
+werden gegen SHA-256 und die Alpine-Signaturschlüssel geprüft.
+
+`manager/codex-seccomp.json` basiert auf dem Apache-2.0-lizenzierten
+[Moby-Standardprofil](https://github.com/moby/profiles/blob/main/seccomp/default.json)
+(SHA-256 des Ausgangsprofils:
+`3320527d4568265ac97a077609b1bfd4cfd0d789eeb9239b7e094b1526675406`).
+Factory ergänzt eine Allow-Regel für sechs Bubblewrap-Namespace-Aufrufe;
+die übrigen Standardregeln bleiben erhalten.

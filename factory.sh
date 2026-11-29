@@ -374,12 +374,17 @@ profile_active() {
   [[ -n "$(docker ps -q --filter "$worker_filter" --filter 'label=factory.managed=true' --filter "label=factory.provider=$provider" --filter "label=factory.profile=$profile")" ]]
 }
 ensure_image() {
-  local provider=$1
-  if ! docker image inspect "$(worker_image "$provider")" >/dev/null 2>&1; then
+  local provider=$1 image
+  image=$(worker_image "$provider")
+  if ! docker image inspect "$image" >/dev/null 2>&1; then
     echo "Baue fehlendes Worker-Image: $provider"
     factory_compose --profile agent-images build "image-$provider"
+  elif [[ "$provider" == codex && "$(docker image inspect --format '{{ index .Config.Labels "factory.codex.credential-policy" }}' "$image")" != deny-auth-v1 ]]; then
+    echo 'Aktualisiere Codex-Image mit verwalteter Credential-Lesesperre.'
+    factory_compose --profile agent-images build image-codex
   fi
 }
+
 init_profile() {
   local provider=$1 profile=$2 vol
   valid_provider "$provider"; valid_profile "$profile"

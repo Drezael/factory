@@ -395,6 +395,28 @@ bekannte Dienst-Secrets. JSON, YAML und TOML werden zusätzlich strukturell
 geprüft, einschließlich kodierter Schlüssel und Refresh-Tokens. Das gilt auch
 für Nachbesserungen. Meldungen enthalten keine erkannten Secret-Werte.
 
+Rework verwendet den kanonischen Review-Bericht aus PostgreSQL, gebunden an
+PR, Head-SHA, Reviewbasis, Berichtsdigest und native Planrevision. Das verlinkte
+Defekt-Issue dient der Anzeige; seine nachträglich bearbeitete Beschreibung
+wird nicht zum Auftrag. Alte ungebundene Dispatches werden abgewiesen. Für
+Altaufträge ohne kanonischen Bericht muss die Karte erneut nach Review bewegt
+werden; ein neuer unabhängiger Review erzeugt die benötigte Bindung.
+
+Die Strukturprüfung begrenzt YAML-Komposition, Merge-Expansion, Knoten,
+Kanten und Tiefe. Gemeinsame Alias-Knoten werden einmal geprüft, Zyklen und
+Budgetüberschreitungen blockieren vor dem ersten GitHub-Schreibzugriff.
+
+Codex erhält verwaltete Leseverbote für `/auth/auth.json`, `/auth/config.toml`
+und alle Login-Seed-Pfade. Sie gelten auch mit `--ignore-user-config` und
+nach einem neuen CLI-Start; der vertrauenswürdige Client kann sich weiterhin
+anmelden. Das Image enthält die Policy in `/etc/codex/requirements.toml`.
+Der Manager weist alte Codex-Images ohne Policy-Kennzeichnung ab;
+`factory.sh start` baut solche lokalen Images neu. Das Codex-spezifische
+Seccomp-Profil erweitert das Docker-Standardprofil um die für Bubblewrap
+benötigten Namespace-Aufrufe. Read-only RootFS, CapDrop ALL und
+no-new-privileges bleiben aktiv. Ohne funktionierende Kernel-Sandbox wird
+kein ungesicherter Ersatzmodus gestartet.
+
 Der Standard-Pin verwendet n8n 2.50.3 mit den Korrekturen für
 GHSA-w6f8-8qh4-h3j4 und GHSA-p3cc-p7wp-f2x7. `repair-env` aktualisiert den
 vorherigen Standard-Pin 2.48.5. Ein vorhandener, gestoppter PostgreSQL-Cluster
@@ -407,10 +429,18 @@ Die Worker verwenden Debian Trixie, curl 8.23.0 und CPython 3.12.16.
 Git erhält eine ABI-kompatible GnuTLS-libcurl; die curl-CLI verwendet die
 aktuelle OpenSSL-libcurl. PostgreSQL erhält die signierten Alpine-Updates
 und einen mit Go 1.27.4 neu gebauten gosu-Helfer. Das n8n-Dienst-Image
-aktualisiert die betroffenen Systembibliotheken, npm und Markdown-it.
+aktualisiert die betroffenen Systembibliotheken, npm und Markdown-it sowie
+GraphicsMagick auf 1.3.49. Dessen Quellarchiv und signierte Build-Abhängigkeiten
+sind per SHA-256 festgelegt; das daraus lokal erzeugte APK aktualisiert auch
+die Paketdatenbank. WPG-Rekursion und SVG-Drawing-Commands enthalten die
+aktuellen Herstellerkorrekturen.
 Ein gezielter Zod-Backport erhält die Zod-3-Schnittstelle und begrenzt
 die Arbeit an übergroßen bzw. fehlerhaften Collections; die enthaltene
-Zod-4-Implementierung stammt aus dem korrigierten Release 4.6.6.
+Zod-4-Implementierung stammt aus dem korrigierten Release 4.6.6. Der zugehörige
+CVE-2023-54404 wurde vom CNA zurückgezogen (REJECTED); der weiterhin sichtbare
+GHSA-Scanner-Match wird separat dokumentiert. Die Collection-Härtung bleibt
+erhalten. Aktuelle Herstellerhinweise stehen zusätzlich in
+[vendor-advisories.json](release-inventory/vendor-advisories.json).
 
 `release-security.py release-inventory --verify` kontrolliert alle kritischen
 Scanner-Matches sowie hohe Matches mit Herstellerfix. Verbleibende

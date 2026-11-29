@@ -31,13 +31,15 @@ RUN --network=none cd /opt/factory-deps \
 
 FROM worker-base
 COPY --from=curl-build /out /tmp/factory-curl
-RUN dpkg -i /tmp/factory-curl/*.deb && rm -rf /tmp/factory-curl /var/cache/ldconfig/aux-cache /var/log/dpkg.log
+RUN dpkg -i /tmp/factory-curl/*.deb && rm -rf /tmp/factory-curl /var/cache/ldconfig/aux-cache /var/log/dpkg.log \
+    && touch -d "@$SOURCE_DATE_EPOCH" /usr/local
 # Update the runtime package manager independently of the provider build locks.
 RUN curl --fail --silent --show-error --proto '=https' --tlsv1.2 \
       https://registry.npmjs.org/npm/-/npm-12.2.3.tgz -o /tmp/npm.tgz \
     && echo 'fa0711dd513fa1386bbad3962a292cb813461cb57dedf07d6eb7efe76dffe897  /tmp/npm.tgz' | sha256sum -c - \
     && npm install --global --ignore-scripts --offline /tmp/npm.tgz \
-    && rm -rf /tmp/npm.tgz /tmp/node-compile-cache /root/.npm
+    && rm -rf /tmp/npm.tgz /tmp/node-compile-cache /root/.npm \
+    && touch -d "@$SOURCE_DATE_EPOCH" /usr/local
 COPY --from=provider-deps /opt/factory-deps /opt/factory-deps
 RUN ln -s /opt/factory-deps/node_modules/.bin/claude /usr/local/bin/claude
 RUN mkdir -p /opt/factory /workspace /auth/.claude && chown -R node:node /workspace /auth

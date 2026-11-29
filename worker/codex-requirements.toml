@@ -1,0 +1,5 @@
+# Managed CLI constraints apply to model tools even with --ignore-user-config
+# and the legacy --sandbox flag. The trusted CLI itself can still authenticate.
+[permissions.filesystem]
+deny_read = ["/auth/auth.json", "/auth/config.toml", "/login-seed", "/workspace/login-seed"]
+# Keep CLI helper directories readable; only the trusted CLI reads credentials.

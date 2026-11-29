@@ -226,6 +226,27 @@ class ClaimSchedulerTests(unittest.TestCase):
                 conn.execute(sql.SQL('DROP OWNED BY {}').format(sql.Identifier(role)))
                 conn.execute(sql.SQL('DROP ROLE {}').format(sql.Identifier(role)))
 
+    def test_canonical_rework_report_survives_database_round_trip_and_supersession(self):
+        sha,basis='a'*40,'b'*40
+        report=self.coordinator._rework_report(99,sha,basis,'c'*32,
+            [{'title':'Canonical finding','detail':'Repair the pinned scope','path':'app.py'}],177)
+        track={'branch':'factory/42','base_branch':'main','pr_number':99,'head_sha':sha,
+               'reviewed_sha':sha,'reviewed_basis':basis,'review_verdict':'fail',
+               'retry_count':1,'rework_report':report}
+        self.coordinator._save_track(REPO,42,track)
+        app.ensure_schema()
+        stored=self.coordinator._track(REPO,42)
+        self.assertEqual(stored['rework_report'],report)
+        self.assertEqual(stored['review_verdict'],'fail')
+        pull={'head':{'sha':sha}}
+        with patch.object(self.coordinator,'_pull_basis',return_value=basis):
+            findings,approval=self.coordinator._approved_rework(self.gh,REPO,stored,pull,sha,{'revision':'c'*32})
+        self.assertEqual(findings,report['findings'])
+        self.assertEqual(approval['report_digest'],report['report_digest'])
+        track.update(head_sha='d'*40,reviewed_sha=None,review_verdict=None,rework_report=None)
+        self.coordinator._save_track(REPO,42,track)
+        self.assertIsNone(self.coordinator._track(REPO,42)['rework_report'])
+
     def test_upgrade_restores_only_the_failed_prerequisite_run(self):
         recoverable = self.seed_run(1, 'failed', error=PREREQUISITE, attempts=7)
         permanent = self.seed_run(2, 'failed', error='Issue no longer exists', attempts=7)

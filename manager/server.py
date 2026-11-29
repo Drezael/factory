@@ -22,7 +22,7 @@ import threading
 import time
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlencode, urlsplit, parse_qs
+from urllib.parse import urlencode, urlsplit, parse_qs, quote
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(message)s')
 LOG = logging.getLogger('factory-agent-manager')
@@ -820,6 +820,10 @@ def create_job(payload):
             if not review_token:
                 raise ApiError(409,f'Claude review requires a current OAuth access token. Renew with ./factory.sh auth-login claude {profile}')
         image = f'{IMAGE_PREFIX}-{provider}:{IMAGE_TAG}'
+        if provider == 'codex' and role != 'smoke':
+            metadata = engine('GET', '/images/' + quote(image, safe='') + '/json')
+            if (metadata.get('Config', {}).get('Labels') or {}).get('factory.codex.credential-policy') != 'deny-auth-v1':
+                raise ApiError(409, 'Codex image lacks the managed credential policy; rebuild with ./factory.sh build-workers codex')
         labels = {
             'factory.managed': 'true',
             'factory.owner': OWNER,
@@ -922,7 +926,9 @@ def create_job(payload):
                 'PidsLimit': PIDS_LIMIT,
                 'ReadonlyRootfs': True,
                 'CapDrop': ['ALL'],
-                'SecurityOpt': ['no-new-privileges'],
+                'SecurityOpt': ['no-new-privileges'] + (['seccomp=' + json.dumps(
+                    json.loads(Path(__file__).with_name('codex-seccomp.json').read_text()))]
+                    if provider=='codex' and role!='smoke' else []),
                 'Tmpfs': {'/tmp': 'rw,nosuid,noexec,size=256m','/auth':'rw,nosuid,noexec,size=16m,uid=1000,gid=1000'},
                 'AutoRemove': False,
                 'LogConfig': {'Type': 'json-file', 'Config': {'max-size': '10m', 'max-file': '2'}},

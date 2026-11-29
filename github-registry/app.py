@@ -498,6 +498,7 @@ ALTER TABLE factory_registry.issue_runs ADD COLUMN IF NOT EXISTS workspace_ackno
 ALTER TABLE factory_registry.pr_tracking ADD COLUMN IF NOT EXISTS review_generation BIGINT NOT NULL DEFAULT 0;
 ALTER TABLE factory_registry.pr_tracking ADD COLUMN IF NOT EXISTS reviewed_basis TEXT;
 ALTER TABLE factory_registry.pr_tracking ADD COLUMN IF NOT EXISTS ci_rework JSONB;
+ALTER TABLE factory_registry.pr_tracking ADD COLUMN IF NOT EXISTS rework_report JSONB;
 ALTER TABLE factory_registry.pr_tracking ADD COLUMN IF NOT EXISTS merge_pending BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE factory_registry.pr_tracking ADD COLUMN IF NOT EXISTS merge_sha TEXT;
 ALTER TABLE factory_registry.pr_tracking ADD COLUMN IF NOT EXISTS finalized_at TIMESTAMPTZ;

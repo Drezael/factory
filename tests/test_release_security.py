@@ -33,7 +33,7 @@ class ReleaseSecurityTests(unittest.TestCase):
     def test_no_namespace_or_version_only_exemption(self):
         for package in [{'name':'curl','version':'8.23.0-1+factory1'},
                         {'name':'zod','version':'3.25.76+factory.1'},
-                        {'name':'graphicsmagick','version':'1.3.47-r0'}]:
+                        {'name':'graphicsmagick','version':'1.3.49-r0'}]:
             with self.subTest(package=package),tempfile.TemporaryDirectory() as tmp:
                 root=Path(tmp);self.inventory(root,'Critical','fixed',**package)
                 with self.assertRaisesRegex(ValueError,'Unresolved prioritized'):

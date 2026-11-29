@@ -28,6 +28,8 @@ class FakeEngine:
     def __call__(self, method, path, payload=None, *, binary=False):
         url = urlsplit(path)
         segments = url.path.strip('/').split('/')
+        if segments[0] == 'images':
+            return {'Config':{'Labels':{'factory.codex.credential-policy':'deny-auth-v1'}}}
         if url.path == '/_ping':
             return b'OK' if binary else 'OK'
         if url.path == '/containers/json':
@@ -149,6 +151,35 @@ class ValidationTests(unittest.TestCase):
                 self.assertFalse(any(mount['Target']=='/login-seed' for mount in config['HostConfig']['Mounts']))
                 self.assertTrue(any(value.startswith('FACTORY_CLAUDE_REVIEW_ACCESS_TOKEN=') for value in config['Env']))
             self.assertFalse(any('synthetic-clone-marker' in value or value.startswith('FACTORY_GITHUB_TOKEN=') for value in config['Env']))
+
+    def test_old_codex_image_fails_before_any_container_is_created(self):
+        fake=FakeEngine()
+        def engine(method,path,payload=None,**kwargs):
+            if path.startswith('/images/'):
+                return {'Config':{'Labels':{}}}
+            return fake(method,path,payload,**kwargs)
+        with mock.patch.object(manager,'engine',side_effect=engine), \
+             mock.patch.object(manager,'auth_ready',return_value=True), \
+             mock.patch.object(manager,'limit_availability',return_value={'available':True}):
+            with self.assertRaisesRegex(manager.ApiError,'managed credential policy'):
+                manager.create_job({'role':'security','task':'inspect'})
+        self.assertFalse(fake.containers)
+
+    def test_codex_seccomp_keeps_default_denials_and_container_restrictions(self):
+        profile=json.loads((MODULE.parent/'codex-seccomp.json').read_text())
+        self.assertEqual(profile['defaultAction'],'SCMP_ACT_ERRNO')
+        self.assertEqual(set(profile['syscalls'][-1]['names']),
+                         {'clone','unshare','setns','mount','umount2','pivot_root'})
+        fake=FakeEngine()
+        with mock.patch.object(manager,'engine',fake), \
+             mock.patch.object(manager,'auth_ready',return_value=True), \
+             mock.patch.object(manager,'limit_availability',return_value={'available':True}):
+            job=manager.create_job({'role':'security','task':'inspect'})
+        host=fake.containers[manager.job_name(job['job_id'])]['Config']['HostConfig']
+        self.assertTrue(host['ReadonlyRootfs'])
+        self.assertEqual(host['CapDrop'],['ALL'])
+        self.assertIn('no-new-privileges',host['SecurityOpt'])
+        self.assertEqual(json.loads(host['SecurityOpt'][1].removeprefix('seccomp=')),profile)
 
     def test_repository_and_branch_restrictions(self):
         self.assertEqual(manager.check_repository('my-org/my_repo'), 'my-org/my_repo')

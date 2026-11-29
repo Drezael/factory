@@ -56,7 +56,9 @@ def evaluate(root, verify=False):
             elif proof.get('kind') == 'n8n':
                 if not {'/opt/factory-security/patches.json',
                         '/opt/factory-security/apply-patches.mjs',
-                        '/opt/factory-security/verify-patches.mjs', '/usr/bin/gm'}.issubset(files):
+                        '/opt/factory-security/verify-patches.mjs', '/usr/bin/gm',
+                        '/usr/lib/GraphicsMagick-1.3.49/modules-Q16/coders/svg.so',
+                        '/usr/lib/GraphicsMagick-1.3.49/modules-Q16/coders/wpg.so'}.issubset(files):
                     raise ValueError('n8n proof lacks required runtime files')
         if verify and proof:
             actual = command('docker','image','inspect','--format','{{.Id}}',image['image'])
@@ -70,6 +72,12 @@ def evaluate(root, verify=False):
                           "None if b'libcurl/8.23.0' in lib.curl_version() else sys.exit(1)) for lib in libs]")
                 command('docker','run','--rm','--network','none','--entrypoint','python3',image['image'],'-c',script)
             if proof['kind']=='n8n':
+                runtime=command('docker','run','--rm','--network','none','--entrypoint','gm',image['image'],'version')
+                if 'GraphicsMagick 1.3.49 ' not in runtime:
+                    raise ValueError('GraphicsMagick vendor fixes missing from runtime')
+                source=evidence['graphicsmagick_source']
+                if not all(cve in source.get('vendor_news','') for cve in ('CVE-2026-103118','CVE-2026-56379')):
+                    raise ValueError('GraphicsMagick vendor advisory evidence missing')
                 command('docker','run','--rm','--network','none','--entrypoint','node',image['image'],
                         '/opt/factory-security/verify-patches.mjs')
         path = root/(identity.removeprefix('sha256:')+'.vulnerabilities.json.gz')
@@ -89,15 +97,17 @@ def evaluate(root, verify=False):
                         and proof.get('curl_source_sha256')=='8dadd7d2536a314f982ad05a651b713f426bf7d02cc2c76cffb9796f2218e6c5'):
                     fixed='fixed_upstream_curl_source'
             if (identifier=='GHSA-mrhx-c7xc-m3w5' and package=='zod' and installed=='3.25.76+factory.1'
-                    and proof.get('kind')=='n8n' and proof.get('zod_regression')=='passed'):
-                fixed='fixed_downstream_zod_backport'
-            if (identifier=='CVE-2025-32460' and package=='graphicsmagick' and installed=='1.3.47-r0'
+                    and proof.get('kind')=='n8n' and proof.get('zod_regression')=='passed'
+                    and json.loads((root/'upstream/CVE-2023-54404.json').read_text())['cveMetadata']['state']=='REJECTED'):
+                fixed='rejected_cve_with_retained_zod_hardening'
+            if (identifier=='CVE-2025-32460' and package=='graphicsmagick' and installed=='1.3.49-r0'
                     and proof.get('kind')=='n8n'):
                 source=evidence['graphicsmagick_source']
-                if ('406320404' in source['fix_changelog'] and source['source_version']=='1.3.47'
-                        and source['source_sha256']=='95fb682dab0206a9db168d065963f4ffdf5a60b0b2a375aca1f4492fb18d0627'
-                        and source['source_sha512'] in (root/source['apkbuild']).read_text()
-                        and source['apkbuild_source_sha512_verified']):
+                archive=root.parent/'security/n8n/GraphicsMagick-1.3.49.tar.xz'
+                if ('pixel_format.num_channels=image->matte ? 2 : 1' in source['jxl_source_fix'] and source['source_version']=='1.3.49'
+                        and source['source_sha256']=='7efa070dc31116b4315061b39f84bc7181e8b060bf61214ec9af851131af9c81'
+                        and hashlib.sha256(archive.read_bytes()).hexdigest()==source['source_sha256']
+                        and source['runtime_version']=='1.3.49-r0'):
                     fixed='fixed_in_distributed_graphicsmagick_source'
             row={'image':image['image'],'image_id':identity,'package':package,'version':installed,
                  'advisory':identifier,'severity':advisory['severity'],'status':fixed or 'unresolved'}
@@ -105,7 +115,7 @@ def evaluate(root, verify=False):
             if not fixed:failures.append(row)
     if failures:
         raise ValueError('Unresolved prioritized matches: '+json.dumps(failures))
-    return {'policy':'Every Critical match and every High match with a vendor fix must be absent or have a verified source fix; no accepted-risk waivers.',
+    return {'policy':'Every Critical match and every High match with a vendor fix must be absent or have a verified source fix or authoritative rejected identifier with retained hardening; no accepted-risk waivers.',
             'unresolved_prioritized_matches':0,'verified_runtime_hashes':verify,'resolved_scanner_matches':decisions}
 
 

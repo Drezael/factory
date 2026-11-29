@@ -1,0 +1,42 @@
+{
+  "review": "factory-pentest-d7d79e1.zip",
+  "graphicsmagick_source_sha256": "7efa070dc31116b4315061b39f84bc7181e8b060bf61214ec9af851131af9c81",
+  "vendor_source": "https://graphicsmagick.org/NEWS.html",
+  "advisories": [
+    {
+      "id": "CVE-2026-103118",
+      "status": "fixed_upstream",
+      "package": "graphicsmagick",
+      "installed": "1.3.49-r0",
+      "scope": "GraphicsMagick WPG ExtractPostscript recursion limit; vendor NEWS identifies the fix.",
+      "cna_source": "https://cveawg.mitre.org/api/cve/CVE-2026-103118",
+      "cna_file": "upstream/CVE-2026-103118.json",
+      "cna_sha256": "0cc9822a4e628c104d8cec2b9aea59b6bbeadcfb7deb5843170723c48329de8b"
+    },
+    {
+      "id": "CVE-2026-56379",
+      "status": "vendor_equivalent_fix",
+      "package": "graphicsmagick",
+      "installed": "1.3.49-r0",
+      "scope": "CNA names ImageMagick; GraphicsMagick vendor explicitly records equivalent SVG drawing-command hardening in 1.3.49. Do not infer CNA product scope from the shared code.",
+      "cna_source": "https://cveawg.mitre.org/api/cve/CVE-2026-56379",
+      "cna_file": "upstream/CVE-2026-56379.json",
+      "cna_sha256": "2a7f4bb635ff7383c05fb134735abdc703b596330c453058b9653954d4cbedb1"
+    },
+    {
+      "id": "CVE-2023-54404",
+      "status": "rejected_by_cna",
+      "package": "zod",
+      "installed": "3.25.76+factory.1",
+      "scope": "CNA rejected identifier on 2026-10-28: linear-memory validation without request limits is expected behavior. Existing bounded collection hardening remains; scanner GHSA-mrhx-c7xc-m3w5 is retained separately and is not evidence of a currently valid CVE.",
+      "cna_source": "https://cveawg.mitre.org/api/cve/CVE-2023-54404",
+      "cna_file": "upstream/CVE-2023-54404.json",
+      "cna_sha256": "a1db7e5c6b06a2fb0b5e990d95473d573470fdd28a3d16eefbefb5ec58a24ef0"
+    }
+  ],
+  "n8n_image_id": "sha256:70abeea342c045b7441dbcb3cecf131842d607845a42315205b0677d190197b9",
+  "runtime_module_hashes": {
+    "/usr/lib/GraphicsMagick-1.3.49/modules-Q16/coders/svg.so": "5d1e4c37a1ed810b6cd21e77a11ef88ebc70eaa7e625f62d850b2ad4796f32da",
+    "/usr/lib/GraphicsMagick-1.3.49/modules-Q16/coders/wpg.so": "06ee5525d450acc765ac5f60c54ae30f132c0456008115c8ffc86c05779cb453"
+  }
+}
