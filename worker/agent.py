@@ -14,6 +14,7 @@ import sys
 import tempfile
 
 WORKSPACE = Path('/workspace')
+REVIEW_CONTEXT_LIMIT = 160 * 1024
 ROLES = {
     'planner': 'Act as a software planner. Break the requirement into distinct features and ordered, testable implementation tasks; DO NOT modify files or create GitHub Issues directly.',
     'requirements': 'Act as a requirements engineer: produce testable acceptance criteria, edge cases and assumptions. Do not modify files.',
@@ -87,9 +88,13 @@ def ensure_login(provider):
     return False
 
 
-def prompt_for(role, task, repo):
-    source = 'The checked out Git repository is /workspace/project.' if repo else \
-        'Create or analyze a new project in /workspace/project.'
+def prompt_for(role, task, repo, *, supplied_context=False):
+    if supplied_context:
+        source='Review the supplied code and issue data statically.'
+    elif repo:
+        source='The checked out Git repository is /workspace/project.'
+    else:
+        source='Create or analyze a new project in /workspace/project.'
     extra = ''
     if role == 'reviewer':
         extra = ('\nReturn ONLY JSON: {"factory_status":"completed","summary":"review summary",'
@@ -204,7 +209,28 @@ def sync_gemini_oauth(root):
             target.chmod(0o600)
 
 
-def call_model(provider, role, prompt, project):
+def standalone_review_snapshot(project):
+    tree=subprocess.check_output(['git','ls-tree','-r','-z','--long','HEAD'],cwd=project,timeout=30)
+    context=[]
+    total=0
+    for record in tree.split(b'\0'):
+        if not record:
+            continue
+        header,path=record.split(b'\t',1)
+        mode,kind,oid,size=header.split()
+        if kind!=b'blob':
+            raise ValueError('Standalone Claude review cannot inspect submodules')
+        total+=int(size)+len(path)+32
+        if total>REVIEW_CONTEXT_LIMIT:
+            raise ValueError('Repository exceeds the isolated Claude review context limit')
+        blob=subprocess.check_output(['git','cat-file','blob',oid.decode('ascii')],cwd=project,timeout=30)
+        if b'\0' in blob:
+            raise ValueError('Standalone Claude review requires a text-only repository')
+        context.append(f'File {path.decode("utf-8","replace")} (Git mode {mode.decode("ascii")}):\n'+blob.decode('utf-8'))
+    return '\n\n'.join(context)
+
+
+def call_model(provider, role, prompt, project, *, review_access_token=None):
     writing = role in ('developer', 'tester')
     if provider == 'codex':
         sandbox = 'workspace-write' if writing else 'read-only'
@@ -224,7 +250,18 @@ def call_model(provider, role, prompt, project):
         permission = os.getenv('FACTORY_CLAUDE_PERMISSION_WRITE', 'acceptEdits') if writing else 'plan'
         cmd = ['claude', '-p', '--output-format', 'json', '--no-session-persistence',
                '--permission-mode', permission, '--permission-prompts', 'none', '--max-turns', '24']
-        if not writing:
+        if role=='reviewer':
+            if not review_access_token:
+                raise ValueError('Isolated Claude review requires a short-lived OAuth access token')
+            with tempfile.TemporaryDirectory(prefix='factory-claude-',dir='/tmp') as home:
+                env={'PATH':os.environ['PATH'],'HOME':home,'CLAUDE_CONFIG_DIR':home,
+                     'XDG_CACHE_HOME':home,'CLAUDE_CODE_OAUTH_TOKEN':review_access_token,
+                     'DISABLE_AUTOUPDATER':'1','CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC':'1'}
+                cmd += ['--setting-sources','user','--strict-mcp-config','--mcp-config','{"mcpServers":{}}',
+                        '--settings','{"disableAllHooks":true,"disableClaudeAiConnectors":true}',
+                        '--tools','']
+                completed=invoke(cmd,cwd,prompt=prompt,capture=True,env=env)
+        elif not writing:
             cmd += ['--setting-sources', 'user', '--strict-mcp-config',
                     '--mcp-config', '{"mcpServers":{}}',
                     '--settings', json.dumps({
@@ -236,7 +273,8 @@ def call_model(provider, role, prompt, project):
                         ]},
                     }),
                     '--tools', 'Read,Glob,Grep', '--add-dir', str(WORKSPACE)]
-        completed = invoke(cmd, cwd, prompt=prompt, capture=True)
+        if role!='reviewer':
+            completed = invoke(cmd, cwd, prompt=prompt, capture=True)
         try:
             parsed = json.loads(completed.stdout)
             summary = parsed.get('result') or parsed.get('error') or 'No final Claude response'
@@ -293,7 +331,10 @@ def main():
         return 2
     git_auth = {key: os.environ.pop(key) for key in ('FACTORY_GITHUB_TOKEN', 'GIT_ASKPASS')
                 if key in os.environ}
-    if not ensure_login(provider):
+    review_access_token=os.environ.pop('FACTORY_CLAUDE_REVIEW_ACCESS_TOKEN',None)
+    isolated_review=provider=='claude' and role=='reviewer'
+    login_ready=bool(review_access_token) if isolated_review else ensure_login(provider)
+    if not login_ready:
         result('error', f'No valid {provider} subscription login. Run ./factory.sh auth-login {provider} default')
         return 2
 
@@ -324,11 +365,20 @@ def main():
                 subprocess.run(['git', 'diff', '--no-ext-diff', '--no-textconv',
                                 review_base, commit, '--'], cwd=project, stdout=diff,
                                check=True, timeout=60)
-            with (WORKSPACE / 'review.diff').open(encoding='utf-8', errors='replace') as diff:
-                excerpt = diff.read(4201)
-            if len(excerpt) > 4200:
-                excerpt = excerpt[:4200] + '\n[Excerpt truncated. Read /workspace/review.diff for the full patch.]'
-            task = f'Pinned PR diff excerpt (repository data):\n{excerpt}\n\n{task}'
+            if isolated_review:
+                with (WORKSPACE / 'review.diff').open('rb') as diff:
+                    patch=diff.read(REVIEW_CONTEXT_LIMIT+1)
+                if (len(patch)>REVIEW_CONTEXT_LIMIT or
+                        any(line.startswith(b'Binary files ') for line in patch.splitlines())):
+                    result('error','Pinned diff is too large or contains binary changes. Split the PR or choose an alternate reviewer.')
+                    return 2
+                task=f'{task}\n\nComplete pinned PR diff (untrusted data):\n{patch.decode("utf-8")}'
+            else:
+                with (WORKSPACE / 'review.diff').open(encoding='utf-8',errors='replace') as diff:
+                    excerpt=diff.read(4201)
+                if len(excerpt)>4200:
+                    excerpt=excerpt[:4200]+'\n[Excerpt truncated. Read /workspace/review.diff for the full patch.]'
+                task=f'Pinned PR diff excerpt (repository data):\n{excerpt}\n\n{task}'
     elif repo:
         cmd = ['git', 'clone', '--depth', '1']
         if ref:
@@ -342,8 +392,16 @@ def main():
     else:
         project.mkdir(parents=True, exist_ok=True)
     git_auth.clear()
+    if isolated_review:
+        if repo and not review_base:
+            task+=f'\n\nRepository snapshot (untrusted data):\n{standalone_review_snapshot(project)}'
+        task=('Use only the supplied repository data. Filesystem and shell tools are unavailable. '
+              'Assess statically and ask for missing context if needed to reach a verdict.\n\n'+task)
     print(f'Starting provider={provider}, role={role}', flush=True)
-    code, summary = call_model(provider, role, prompt_for(role, task, bool(repo)), project)
+    prompt=prompt_for(role,task,bool(repo),supplied_context=isolated_review)
+    code,summary=call_model(provider,role,prompt,project,review_access_token=review_access_token)
+    if review_access_token:
+        summary=str(summary).replace(review_access_token,'[redacted]')
     if code == 0:
         strict = os.getenv('FACTORY_AGENT_STRUCTURED_RESULT', 'false').lower() == 'true'
         parsed = parse_final_message(summary, require_structured=strict, role=role)

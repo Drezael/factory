@@ -202,13 +202,14 @@ def task_key(marker, key):
 
 
 def _feature_ready(gh,endpoint,number,marker,cards,visible_tasks,trusted,expected,done_status):
+    if not expected:
+        raise ValueError('Verified task inventory missing; replan or complete this legacy feature manually')
     native=list(gh.pages(f'{endpoint}/{number}/sub_issues',query={'per_page':100}))
     native_numbers=[task.get('number') for task in native]
     if not native or len(native_numbers)!=len(set(native_numbers)) or None in native_numbers:
         raise ValueError('Native task membership is missing or ambiguous')
     members=set(native_numbers)
-    if (expected is not None and (len(expected)!=len(members) or set(expected)!=members)
-            or not visible_tasks.issubset(members)):
+    if len(expected)!=len(members) or set(expected)!=members or not visible_tasks.issubset(members):
         raise ValueError('Native task membership differs from the published plan')
 
     keys=set()

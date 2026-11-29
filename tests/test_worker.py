@@ -23,7 +23,8 @@ class ProviderCliTests(unittest.TestCase):
                 self.assertIn('--strict-mcp-config', cmd)
                 self.assertEqual(json.loads(cmd[cmd.index('--mcp-config')+1]), {'mcpServers': {}})
                 self.assertTrue(json.loads(cmd[cmd.index('--settings')+1])['disableAllHooks'])
-                self.assertEqual(cmd[cmd.index('--tools')+1], 'Read,Glob,Grep')
+                self.assertEqual(cmd[cmd.index('--tools')+1], '')
+                self.assertNotIn('--add-dir',cmd)
                 return SimpleNamespace(returncode=0, stdout='{"result":"ok Claude"}')
             if cmd[0] == 'gemini':
                 self.assertEqual(cmd[cmd.index('--approval-mode')+1], 'plan')
@@ -33,7 +34,8 @@ class ProviderCliTests(unittest.TestCase):
 
         with patch.object(agent, 'invoke', side_effect=run):
             for provider in ('claude', 'gemini'):
-                code, text = agent.call_model(provider, 'reviewer', 'review task', agent.WORKSPACE)
+                code, text = agent.call_model(provider,'reviewer','review task',agent.WORKSPACE,
+                                              review_access_token='fixture-access-token')
                 self.assertEqual(code, 0)
                 self.assertTrue(text.startswith('ok'))
 

@@ -118,7 +118,7 @@ reconcile_alias_pair() {
   [[ -n "$(env_value "$legacy" 2>/dev/null || true)" ]] || set_env_value "$legacy" "$a"
 }
 repair_env() {
-  local key value host port tz
+  local key value host port tz current pinned
   # IMPORTANT: DB values must match an already initialized PostgreSQL bind mount.
   reconcile_alias_pair POSTGRES_PASSWORD FACTORY_DB_PASSWORD || return 2
   reconcile_alias_pair POSTGRES_DB FACTORY_DB_NAME n8n || return 2
@@ -167,6 +167,19 @@ repair_env() {
       esac
     fi
   done < .env.example
+  # Replace the shipped legacy aliases with the same locked release inputs.
+  for key in FACTORY_CODEX_VERSION FACTORY_CLAUDE_VERSION FACTORY_GEMINI_VERSION N8N_IMAGE POSTGRES_IMAGE; do
+    current=$(env_unquote "$(env_value "$key")")
+    pinned=$(env_value_from .env.example "$key")
+    case "$key:$current" in
+      FACTORY_CODEX_VERSION:latest|FACTORY_CLAUDE_VERSION:latest|FACTORY_GEMINI_VERSION:latest)
+        set_env_value "$key" "$pinned" ;;
+      N8N_IMAGE:*|POSTGRES_IMAGE:*)
+        if [[ "$current" == "${pinned%@sha256:*}" ]]; then
+          set_env_value "$key" "$pinned"
+        fi ;;
+    esac
+  done
   if [[ $env_repair_count -gt 0 ]]; then
     echo ".env repariert: $env_repair_count Werte ergänzt/angepasst. Bestehende Geheimnisse wurden beibehalten."
   else
@@ -176,13 +189,21 @@ repair_env() {
 
 factory_compose() {
   # Ignore an accidental empty or stale shell export: .env takes precedence.
-  local db_pass manager_port registry_port
+  local db_pass manager_port registry_port image_key image
   manager_port=$(env_value FACTORY_AGENT_MANAGER_PORT || printf 8080)
   registry_port=$(env_value FACTORY_GITHUB_REGISTRY_PORT || printf 8090)
   if [[ "$(env_unquote "$manager_port")" != 8080 || "$(env_unquote "$registry_port")" != 8090 ]]; then
     echo 'Die mitgelieferten Workflows benötigen intern FACTORY_AGENT_MANAGER_PORT=8080 und FACTORY_GITHUB_REGISTRY_PORT=8090.' >&2
     return 2
   fi
+  for image_key in N8N_IMAGE POSTGRES_IMAGE; do
+    image=$(env_unquote "$(env_value "$image_key")")
+    if [[ ! "$image" =~ @sha256:[0-9a-f]{64}$ ]]; then
+      echo "$image_key benötigt einen Image-Digest (siehe .env.example)." >&2
+      return 2
+    fi
+    export "$image_key=$image"
+  done
   db_pass=$(env_value POSTGRES_PASSWORD 2>/dev/null || true)
   if [[ -n "$db_pass" ]]; then
     db_pass=$(env_unquote "$db_pass")

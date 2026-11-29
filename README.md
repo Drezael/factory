@@ -161,6 +161,18 @@ von `workflow-sync` in die n8n-Datenbank importiert. Das Auto-Publish fuer den
 neuen GitHub-Monitor ist standardmaessig deaktiviert, bis du GitHub konfiguriert
 hast. `FACTORY_GITHUB_AUTO_PUBLISH=true` aktiviert nur den neuen Scanner.
 
+## Isolierte Claude-Reviews
+
+Ein Claude-Reviewer erhält aus seinem Loginprofil nur einen gültigen
+OAuth-Zugriffstoken mit begrenzter Restlaufzeit. Der Manager mountet weder das
+Loginprofil noch dessen Refresh-Token im Reviewer. Claude startet in einem
+leeren temporären Profil ohne Tools, Projektkonfiguration, Hooks oder
+MCP-Server. Der Worker übergibt den vollständigen Text-Diff der gepinnten
+Commits als Daten. Diffs über 160 KiB, Binäränderungen und zu große
+Standalone-Snapshots werden abgelehnt. In diesem Fall den PR aufteilen
+oder einen anderen Reviewer auswählen. Abgelaufene Zugangstoken lassen
+sich über `./factory.sh auth-login claude <profil>` erneuern.
+
 ## Aufbewahrung von Worker-Ausgaben
 
 Der Manager entfernt beendete Jobs und ihre Workspaces nach
@@ -186,20 +198,23 @@ Registry Port 8090.
 
 ## Abhängigkeits- und Lizenzinventar
 
-Die Standard-Worker verwenden die npm-Lockdateien unter `worker/locks`.
-Die Registry verifiziert die Hashes der Python-Wheels aus `requirements.lock`.
-Vorhandene `.env`-Dateien behalten ihre ausgewählten Versionen. Wer die
-gepinnten Standardversionen übernehmen möchte, gleicht die Image- und
-CLI-Versionen mit `.env.example` ab. Explizit abweichende CLI-Versionen und
-die Debian-Paketauflösung sind weiterhin von den jeweiligen Paketquellen
-abhängig.
+Der Factory-Quellcode steht unter [Apache 2.0](LICENSE). Die Lizenz- und
+Attributionsdaten der ausgelieferten Abhängigkeiten stehen im
+[Drittanbieterinventar](THIRD-PARTY.md).
 
-Für ein Release erfasst `./release-inventory.sh <Ausgabeordner> <Image> ...`
-die IDs und SPDX-Inventare der tatsächlich gebauten oder gepullten Docker-Images.
-Dazu müssen Docker und Syft lokal verfügbar sein. Die Inventare enthalten die
-von Syft erkannten Versionen und Lizenzangaben. Fehlende Lizenzangaben und
-erforderliche Hinweise brauchen eine Prüfung am Release-Artefakt. Die
-Lizenzentscheidung für den Factory-Quellcode ist weiterhin offen.
+Die Worker verwenden gepinnte Basisimages, ein signiertes Debian-Snapshot
+und die npm-Lockdateien in `worker/locks`. Die Registry prüft die Hashes
+der Python-Wheels gegen `github-registry/requirements.lock`.
+`./factory.sh repair-env` ersetzt die früher mitgelieferten `latest`-Werte
+und die bekannten ungebundenen n8n- und PostgreSQL-Tags durch die Standard-Pins.
+Für einen Versionswechsel müssen Dockerfile, Lockdatei und Vorlage
+gemeinsam aktualisiert werden.
+
+`./release-build.sh linux/amd64` baut die fünf Factory-Images mit
+festgelegtem Build-Zeitstempel. `./release-inventory.sh <Ausgabeordner> <Image> ...`
+erzeugt zu den tatsächlich vorhandenen Image-IDs komprimierte SPDX-Daten,
+Lizenzdateien und Schwachstellenberichte. Die ausgelieferten Standard-Images
+sind in [release-inventory/images.tsv](release-inventory/images.tsv) erfasst.
 
 ## Neue GitHub-Steuerung
 

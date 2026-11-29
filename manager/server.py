@@ -367,6 +367,26 @@ def auth_root_for(provider, profile):
     return AUTH_ROOT / provider / profile
 
 
+def claude_review_token(profile):
+    credential_file=auth_root_for('claude',profile)/'.claude'/'.credentials.json'
+    try:
+        fd=os.open(credential_file,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+        with os.fdopen(fd,'rb') as source:
+            if not stat.S_ISREG(os.fstat(source.fileno()).st_mode):
+                return None
+            data=json.loads(source.read(32*1024+1))
+        credentials=data['claudeAiOauth']
+        token=credentials['accessToken']
+        expires_at=credentials['expiresAt']
+        now=int(time.time()*1000)
+        if (isinstance(expires_at,(int,float)) and now+30_000<expires_at<=now+24*60*60*1000
+                and isinstance(token,str) and re.fullmatch(r'[!-~]{20,8192}',token)):
+            return token
+    except (OSError,ValueError,KeyError,TypeError):
+        pass
+    return None
+
+
 def auth_ready(provider, profile):
     """Check for stored login files, without reading secrets into logs.
 
@@ -715,6 +735,12 @@ def create_job(payload):
         ):
             raise ApiError(429, f'{provider} profile {profile} is already in use; '
                            'use separate login profiles for parallel agents')
+        isolated_review=provider=='claude' and role=='reviewer'
+        review_token=None
+        if isolated_review:
+            review_token=claude_review_token(profile)
+            if not review_token:
+                raise ApiError(409,f'Claude review requires a current OAuth access token. Renew with ./factory.sh auth-login claude {profile}')
         image = f'{IMAGE_PREFIX}-{provider}:{IMAGE_TAG}'
         labels = {
             'factory.managed': 'true',
@@ -756,6 +782,8 @@ def create_job(payload):
             if GITHUB_TOKEN:
                 # Optional GitHub repository credential; NOT an AI API key.
                 env.append(f'FACTORY_GITHUB_TOKEN={GITHUB_TOKEN}')
+        if isolated_review:
+            env.append(f'FACTORY_CLAUDE_REVIEW_ACCESS_TOKEN={review_token}')
         # Each job owns a host bind-mounted workspace; no anonymous Docker volumes.
         # The daemon sees HOST_WORKSPACE_ROOT; this manager container sees WORKSPACE_ROOT.
         workspace = WORKSPACE_ROOT / job_id
@@ -794,7 +822,7 @@ def create_job(payload):
             {'Type': 'bind', 'Source': str(HOST_WORKSPACE_ROOT / job_id),
              'Target': '/workspace', 'ReadOnly': False},
         ]
-        if profile:
+        if profile and not isolated_review:
             # Only one predetermined provider/profile is mounted per worker.
             # OAuth logins must be writable for refreshing tokens.
             mounts.append({'Type': 'bind',

@@ -185,7 +185,7 @@ class DevelopmentIntakeTests(unittest.TestCase):
         board.config={'repository':'acme/backend'}
         gh=Mock()
         gh.pages.return_value=[task]
-        result=planner.release_tasks(gh,board)
+        result=planner.release_tasks(gh,board,planned_tasks=lambda _number,_marker: [task['number']])
         self.assertEqual(result,[])
         self.assertIn((area_card['item_id'],'done'),board.transitions)
         gh.request.assert_called_once()

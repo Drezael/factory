@@ -53,10 +53,18 @@ die Freigabe, der PR-Head oder die Merge-Basis, stoppt der Übergang.
 Bei einem bereits vor dem Upgrade steckengebliebenen CI-Fehler ist eine
 erneute Freigabe über **Bereit** erforderlich.
 
-Eine Featuregruppe wird erst abgeschlossen, wenn alle verknüpften Aufgaben
-auf sichtbaren, eindeutigen Karten als **Erledigt** geführt werden. Neue
-Planrevisionen speichern zusätzlich die vollständige Aufgabenliste. Fehlende,
-archivierte oder manipulierte Zuordnungen werden im Registry-Log gemeldet.
+Eine Featuregruppe wird erst abgeschlossen, wenn ihre vollständige
+gespeicherte Aufgabenliste mit den nativen Links übereinstimmt und jede
+Aufgabe auf genau einer sichtbaren Karte als **Erledigt** geführt wird.
+Ältere Planrevisionen ohne gespeicherte Aufgabenliste müssen neu geplant
+oder nach manueller Prüfung abgeschlossen werden. Das Registry-Log meldet
+fehlende, archivierte oder widersprüchliche Zuordnungen.
+
+Die Registry prüft das Planungs-Issue und die gleichrevidierten
+Abhängigkeitskarten beim Claim, unmittelbar vor dem Worker-Auftrag und
+vor der Veröffentlichung. Das gilt auch für automatische Nacharbeit und
+für einen noch nicht begonnenen Auftrag im Wiederanlauf. Fehlende
+Voraussetzungen führen zu einem erneuten Versuch mit Backoff.
 
 ## Grundregel
 

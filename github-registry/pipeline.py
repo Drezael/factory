@@ -776,25 +776,6 @@ class PipelineCoordinator(lifecycle.Coordinator):
             # enter development after their Planning Issue is Done.
             if planning_enabled and child is None:
                 stage='planner'
-            elif planning_enabled and child and child['kind']=='task':
-                cards=self.board(gh,conf).all_cards()
-                parent=next((x for x in cards if x['issue']['number']==child['parent']),None)
-                dependencies={}
-                for c in cards:
-                    marker=planner.parse_child(c['issue'])
-                    if (marker and planner.task_key(marker,None)==planner.task_key(child,None)
-                            and marker['kind']=='task' and self._trusted_child(repo,c['issue'])):
-                        key=marker['key']
-                        dependencies[key]=None if key in dependencies else c
-                if (parent is None or parent['status']!=conf['kanban']['columns']['done'] or
-                    any(not dependencies.get(dep) or dependencies[dep]['status']!=conf['kanban']['columns']['done']
-                        for dep in child['depends_on'])):
-                    # A manual Ready cannot bypass unfinished planning.
-                    board.set_status(event['board_item_id'],'backlog')
-                    cur.execute("UPDATE factory_registry.issue_events SET status='acknowledged' WHERE id=%s",(event_id,))
-                    return None
-                stage=('reviewer' if track and track.get('pr_number') and
-                       track.get('review_verdict')=='needs_input' else 'developer')
             else:
                 stage=('reviewer' if track and track.get('pr_number')
                        and track.get('review_verdict')=='needs_input' else 'developer')
@@ -814,6 +795,11 @@ class PipelineCoordinator(lifecycle.Coordinator):
         if not stage:
             cur.execute("UPDATE factory_registry.issue_events SET status='acknowledged', acknowledged_at=NOW() WHERE id=%s",(event_id,))
             return None
+        if child and stage in ('developer','reviewer'):
+            problem=self._task_prerequisites(board,repo,child)
+            if problem:
+                cur.execute('UPDATE factory_registry.issue_events SET claim_error=%s WHERE id=%s',(problem,event_id))
+                return None
         cur.execute('''SELECT 1 FROM factory_registry.issue_runs WHERE repository=%s AND issue_number=%s
                     AND status IN ('claimed','running') LIMIT 1''',(repo,number))
         if cur.fetchone():
@@ -844,6 +830,32 @@ class PipelineCoordinator(lifecycle.Coordinator):
             return None
         cur.execute("UPDATE factory_registry.issue_events SET status='acknowledged',acknowledged_at=NOW(),claim_error=NULL WHERE id=%s",(event_id,))
         return {'claimed':True,'run_id':run_id,'repository':repo,'issue_number':number,'stage':stage}
+
+    def _task_prerequisites(self,board,repo,child):
+        if child['kind']!='task' or self._active_revision(repo,child['parent'])!=child['revision']:
+            return 'Task is not in the active plan revision'
+        cards=board.all_cards()
+        done=board.board['columns']['done']
+        parents=[card for card in cards if card['issue']['number']==child['parent']]
+        if len(parents)!=1 or parents[0]['status']!=done:
+            return f'Planning issue #{child["parent"]} needs one completed Kanban card'
+        missing=set(child['depends_on'])
+        if not missing:
+            return None
+        dependencies={}
+        for card in cards:
+            marker=planner.parse_child(card['issue'])
+            if (marker and marker['kind']=='task' and marker['key'] in missing
+                    and planner.task_key(marker,None)==planner.task_key(child,None)):
+                dependencies.setdefault(marker['key'],[]).append(card)
+        blocked=[]
+        for key in sorted(missing):
+            matches=dependencies.get(key,[])
+            if len(matches)!=1 or matches[0]['status']!=done or not self._trusted_child(repo,matches[0]['issue']):
+                blocked.append(key)
+        if blocked:
+            return 'Prerequisites need one trusted completed Kanban card each: '+', '.join(blocked)
+        return None
 
     def read_run(self,run_id):
         base=super().read_run(run_id)
@@ -918,9 +930,14 @@ class PipelineCoordinator(lifecycle.Coordinator):
             raise DispatchRejected('Retired runner stage; please queue a new run')
         dispatch=self._dispatch_request(run,config,dispatch)
         run['dispatch']=dispatch
+        if run['stage'] in ('developer','reviewer') and dispatch.get('plan_task'):
+            board=self.board(self.client(),config)
+            problem=self._task_prerequisites(board,run['repository'],dispatch['plan_task'])
+            if problem:
+                raise self.app.RegistryError(problem)
         response=lifecycle._manager('POST','/jobs',
                                     {key:value for key,value in dispatch.items()
-                                     if key not in ('publication_target','publication_branch','publication_base','review_target','board_approval')})
+                                     if key not in ('publication_target','publication_branch','publication_base','review_target','board_approval','plan_task')})
         return self._mark_running(run_id,run['stage'],response['job_id'])
 
     def _fail_dispatch(self,run_id,reason):
@@ -967,6 +984,8 @@ class PipelineCoordinator(lifecycle.Coordinator):
             raise DispatchRejected(str(exc)) from exc
         if child and not planner.verify_native_child(gh,repo,live,child):
             raise DispatchRejected('Issue is not linked to its Factory plan')
+        if child and not config.get('planning',{}).get('enabled'):
+            raise DispatchRejected('Factory plan child cannot run while planning is disabled')
         if config.get('intake',{}).get('enabled') and intake.issue_type(live,child)!=event.get('work_type'):
             raise DispatchRejected('Issue type changed before worker start')
         board=self.board(gh,event)
@@ -979,7 +998,13 @@ class PipelineCoordinator(lifecycle.Coordinator):
         move_card=current_status!=event['kanban']['columns'][expected]
         if move_card and (not current_status or current_status!=event.get('claim_status')):
             raise DispatchRejected('Kanban Status changed before worker start')
+        if child:
+            problem=self._task_prerequisites(board,repo,child)
+            if problem:
+                raise self.app.RegistryError(problem)
         if dispatch:
+            if child:
+                dispatch['plan_task']=child
             target=dispatch.get('publication_target') or dispatch.get('review_target')
             if dispatch.get('publication_base',config['pipeline']['base_branch'])!=config['pipeline']['base_branch']:
                 raise DispatchRejected('Configured base branch changed. Queue a fresh run.')
@@ -1029,7 +1054,11 @@ class PipelineCoordinator(lifecycle.Coordinator):
             task+='\n\nINDEPENDENT REVIEW. Evaluate code changes, test quality and behavior of '
             task+=f'PR #{track["pr_number"]}, HEAD {pr["head"]["sha"]}, base {track["base_branch"]}. '
             task+='Return review=pass ONLY if code and tests appear correct. Return review=fail with findings otherwise.'
-            task+=f' Review merge base {review_base}. The full diff for these exact commits is at /workspace/review.diff.'
+            task+=f' Review merge base {review_base}. '
+            if provider=='claude':
+                task+='The complete pinned textual diff is supplied as review input.'
+            else:
+                task+='The full diff for these exact commits is at /workspace/review.diff.'
         elif stage=='developer':
             endpoint=repo_path(repo)
             if track and track.get('pr_number'):
@@ -1068,6 +1097,8 @@ class PipelineCoordinator(lifecycle.Coordinator):
             kwargs['publication_target']=publication_target
         if publication_branch:
             kwargs.update(publication_branch=publication_branch,publication_base=settings['base_branch'])
+        if child:
+            kwargs['plan_task']=child
         return self._record_dispatch(board,run,kwargs,initial,expected,move_card)
 
     def _worker_status(self,run):
@@ -1240,9 +1271,13 @@ class PipelineCoordinator(lifecycle.Coordinator):
                     live_issue.get('state')!='open' and run.get('completion_board_target')!='done'):
                 raise CompletionPaused('Issue is closed or has a configured hold label')
             try:
-                self._classify_plan_child(repo,live_issue,event)
+                child=self._classify_plan_child(repo,live_issue,event)
             except InvalidClaimEvent as exc:
                 raise CompletionPaused(str(exc)) from exc
+            if success and child and run['stage'] in ('developer','reviewer'):
+                problem=self._task_prerequisites(board,repo,child)
+                if problem:
+                    raise CompletionPaused(problem)
             if success and run['stage']=='reviewer':
                 dispatch=run.get('dispatch') or {}
                 target=dispatch.get('review_target') or {}
