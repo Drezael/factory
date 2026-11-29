@@ -223,7 +223,9 @@ resolve_bind_path() {
   [[ -n "$path" && "$path" != / ]] || { echo "Unsafe path: $variable" >&2; exit 2; }
   if [[ "$path" != /* ]]; then path="$PWD/$path"; fi
   mkdir -p -- "$path"
-  path=$(cd -- "$path" && pwd -P)
+  # PostgreSQL may own the existing directory and restrict it to mode 0700.
+  # Resolve the bind source without entering the container-owned directory.
+  path=$(realpath -e -- "$path")
   [[ "$path" != / ]] || { echo "Root path cannot be a bind mount" >&2; exit 2; }
   export "$variable=$path"
 }

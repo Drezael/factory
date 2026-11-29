@@ -163,6 +163,15 @@ class FakeDB:
     def __exit__(self,*args):return False
     def cursor(self):return self
     def execute(self,sql,args=()):self.commands.append((sql,args))
+    def fetchone(self):
+        query=self.commands[-1][0]
+        if 'RETURNING slot' in query:return (1,)
+        if 'WITH stale' in query:return None
+        raise AssertionError(query)
+    def fetchall(self):
+        query=self.commands[-1][0]
+        if 'SELECT id,payload FROM factory_registry.issue_events' in query:return []
+        raise AssertionError(query)
 
 
 class RemovalTests(unittest.TestCase):
@@ -198,8 +207,6 @@ class RemovalTests(unittest.TestCase):
             with patch.object(app.COORD,'_configs',return_value=(Mock(),{})), \
                  patch.object(app.COORD.app,'database',return_value=FakeDB()), \
                  patch.object(app.lifecycle.Coordinator,'claim',side_effect=AssertionError('legacy dispatch called')):
-                # Cursor must return rows list from fetchall().
-                FakeDB.fetchall=lambda self: []
                 result=app.COORD.claim()
                 self.assertFalse(result['claimed'])
 

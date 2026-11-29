@@ -50,8 +50,17 @@ class FakeCursor:
     def __enter__(self):return self
     def __exit__(self,*args):return False
     def execute(self,sql,params=None):self.sql.append(sql)
-    def fetchall(self):return [] if "WITH stale" in self.sql[-1] else self.events
-    def fetchone(self):return ('claimed-id',) if 'RETURNING id' in self.sql[-1] else None
+    def fetchall(self):
+        if 'SELECT id,payload FROM factory_registry.issue_events' in self.sql[-1]:
+            return self.events
+        raise AssertionError(self.sql[-1])
+    def fetchone(self):
+        query=self.sql[-1]
+        if 'RETURNING slot' in query:return (1,)
+        if any(fragment in query for fragment in ('WITH stale','FROM factory_registry.plan_children','SELECT 1 FROM factory_registry.issue_runs')):
+            return None
+        if 'RETURNING id' in query:return ('claimed-id',)
+        raise AssertionError(query)
 
 
 class FakeDB:
@@ -132,8 +141,9 @@ class DevelopmentIntakeTests(unittest.TestCase):
             result=app.COORD.claim()
         self.assertEqual(result['stage'],'planner')
         self.assertEqual(board.transitions,[])
-        self.assertIn("WHEN 'development' THEN 0 WHEN 'bug' THEN 1 WHEN 'feature' THEN 2",cursor.sql[1])
-        self.assertIn('FOR UPDATE SKIP LOCKED',cursor.sql[1])
+        query=next(sql for sql in cursor.sql if 'SELECT id,payload FROM factory_registry.issue_events' in sql)
+        self.assertIn("WHEN 'development' THEN 0 WHEN 'bug' THEN 1 WHEN 'feature' THEN 2",query)
+        self.assertIn('FOR UPDATE SKIP LOCKED',query)
 
     def test_development_plan_tasks_keep_type_and_idempotent(self):
         plan={'features':[{'key':'existing-architecture','title':'Existing code changes',

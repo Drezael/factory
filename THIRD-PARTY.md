@@ -38,6 +38,21 @@ frische und migrierte Installationen sowie die beim Release-Start geprüften
 Referenzen. [Build-Vergleich](release-inventory/reproducibility.tsv) ·
 [Runtime-Zuordnung](release-inventory/runtime-images.tsv)
 
+Die fünf Builds wurden zusätzlich aus einem Git-Archiv des geprüften
+Quellstands `98d5ddc` mit dem Präfix `factory-review-98d5ddc` wiederholt.
+`release-audit.py --verify` hat alle sieben geladenen Images anhand von
+ID, Plattform und RootFS-Layern mit den 21 dekodierten, gehashten
+Rohberichten abgeglichen. Der Auditor hat außerdem die fünf laufenden
+Compose-Dienste sowohl nach einer Neuinstallation als auch beim Upgrade
+vom vorherigen PostgreSQL-Standard-Pin geprüft. Die isolierte Neuinstallation
+erreichte n8n-Readiness und importierte alle zwölf Workflows. Registry und
+Manager antworteten über ihre Health-Endpunkte. Der Manager startete und
+prüfte Codex CLI 0.172.0, Claude Code 2.1.332 und Gemini CLI 0.71.1 in
+separaten Smoke-Containern ohne Provider-Anmeldung. Beim isolierten Datenbank-
+Upgrade blieben die vorhandenen Zeilen erhalten. Die vorbereiteten
+B-Tree-, GIN- und GiST-Indizes wurden reindiziert, und `pg_amcheck` lief
+erfolgreich. In diesem Projekt gab es keine inkrementellen Backups.
+
 Alle 21 komprimierten Berichte wurden dekodiert und den Image-IDs
 zugeordnet. Die Auswertung enthält Paket- und Lizenzmetadaten, SHA-256 der
 Berichte und die Grype-Datenbank vom 29. November 2026. Die Advisory-Liste
@@ -66,6 +81,22 @@ Fixversion gegen die jeweils zuständige Quelle fest.
 [Go TLS](https://pkg.go.dev/vuln/GO-2026-4337) ·
 [Go HTTP/2](https://pkg.go.dev/vuln/GO-2026-6612) ·
 [Go Windows](https://pkg.go.dev/vuln/GO-2026-6604)
+
+Für die zehn Debian-Advisories zeigt der [Quellenabgleich](release-inventory/advisory-sources.tsv)
+betroffene Bookworm-Pakete ohne passende korrigierte Bookworm-Version.
+Die Factory verwendet Git über HTTPS und übergibt Zugangsdaten über
+`git-askpass`. Ihre Worker-Aufrufe konfigurieren weder Digest- oder
+Negotiate-Authentifizierung noch Cookie-Dateien, FTP oder HTTP/2-Server-Push.
+HTTP/2 und Proxys können im konkreten Worker-Umfeld dennoch relevant sein.
+Die acht curl-Advisories bleiben deshalb für frei konfigurierbare
+Worker-Aufträge als Paketrisiko erfasst. Die PostgreSQL-basierte Registry,
+der Manager und die Worker-Steuerung verwenden die betroffenen glibc- und
+SQLite-Funktionen nicht direkt. Aufträge können Programme mit diesen
+Bibliotheken ausführen. Die Einordnung gilt daher für die Factory-Aufrufe,
+während die für Bookworm gemeldeten Pakettreffer im Inventar bleiben.
+[Debian curl](https://security-tracker.debian.org/tracker/source-package/curl) ·
+[Debian glibc](https://security-tracker.debian.org/tracker/CVE-2026-5450) ·
+[Debian SQLite](https://security-tracker.debian.org/tracker/CVE-2025-7458)
 
 Die übrigen hohen Treffer mit Herstellerfix betreffen npm in den
 Worker-Images, npm und Alpine-Bibliotheken im gepinnten n8n-Image sowie

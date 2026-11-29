@@ -82,8 +82,17 @@ class FakeCursor:
     def __enter__(self):return self
     def __exit__(self,*args):return False
     def execute(self, sql, params=None): self.sql.append((sql,params))
-    def fetchall(self): return [] if "WITH stale" in self.sql[-1][0] else self.events
-    def fetchone(self):return ('claimed-id',) if 'RETURNING id' in self.sql[-1][0] else None
+    def fetchall(self):
+        query=self.sql[-1][0]
+        if 'SELECT id,payload FROM factory_registry.issue_events' in query:return self.events
+        raise AssertionError(query)
+    def fetchone(self):
+        query=self.sql[-1][0]
+        if 'RETURNING slot' in query:return (1,)
+        if any(fragment in query for fragment in ('WITH stale','FROM factory_registry.plan_children','SELECT 1 FROM factory_registry.issue_runs')):
+            return None
+        if 'RETURNING id' in query:return ('claimed-id',)
+        raise AssertionError(query)
 
 class FakeDB:
     def transaction(self):return nullcontext()
@@ -190,7 +199,8 @@ class TypedIntakeTests(unittest.TestCase):
         self.assertTrue(result['claimed'])
         self.assertEqual(result['stage'],'planner')
         self.assertEqual(board.transitions,[])
-        self.assertIn("WHEN 'development' THEN 0 WHEN 'bug' THEN 1 WHEN 'feature' THEN 2",cur.sql[1][0])
+        query=next(sql for sql,_ in cur.sql if 'SELECT id,payload FROM factory_registry.issue_events' in sql)
+        self.assertIn("WHEN 'development' THEN 0 WHEN 'bug' THEN 1 WHEN 'feature' THEN 2",query)
 
     def test_reopen_with_ready_after_question_runs_planner_again(self):
         card=item(42,'Bereit','factory:bug')

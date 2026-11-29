@@ -11,10 +11,12 @@ cat > "$TEMP/mockbin/docker" <<'MOCK'
 if [[ "${1:-}" != compose ]]; then exit 0; fi
 # The host path is exported as an absolute path for Compose (as for other mounts).
 printf '%s\n' "${FACTORY_N8N_WORKFLOWS_DIR:-}" > "$MOCK_WORKFLOW_PATH_OUTPUT"
+printf '%s\n' "${FACTORY_POSTGRES_DATA_DIR:-}" > "$MOCK_POSTGRES_PATH_OUTPUT"
 exit 0
 MOCK
 chmod +x "$TEMP/mockbin/docker"
 export PATH="$TEMP/mockbin:$PATH" MOCK_WORKFLOW_PATH_OUTPUT="$TEMP/path-output"
+export MOCK_POSTGRES_PATH_OUTPUT="$TEMP/postgres-path-output"
 cd "$TEMP/factory"
 sed -i 's|^FACTORY_N8N_WORKFLOWS_DIR=.*|FACTORY_N8N_WORKFLOWS_DIR=./custom/workflow-json|' .env
 ./factory.sh config >/dev/null
@@ -25,6 +27,16 @@ actual=$(cat "$MOCK_WORKFLOW_PATH_OUTPUT")
 [[ -f "$ROOT/n8n-workflows/01-factory-systemstatus.json" ]] || { echo 'FAIL: v5.3 workflow files missing' >&2; exit 1; }
 [[ $(grep -c 'FACTORY_N8N_WORKFLOWS_DIR' "$ROOT/compose.yaml") -ge 1 ]] || exit 1
 [[ $(grep -c 'read_only: true' "$ROOT/compose.yaml") -ge 2 ]] || exit 1
+# PostgreSQL may have created a bind directory the caller cannot enter.
+chmod 000 ./data/postgres
+if ./factory.sh config >/dev/null; then
+  chmod 700 ./data/postgres
+else
+  chmod 700 ./data/postgres
+  echo 'FAIL: cannot resolve an existing restricted PostgreSQL directory' >&2
+  exit 1
+fi
+[[ $(cat "$MOCK_POSTGRES_PATH_OUTPUT") == "$TEMP/factory/data/postgres" ]]
 # Verify upgrades from older installs transparently add the new nonsecret setting.
 sed -i '/^FACTORY_N8N_WORKFLOWS_DIR=/d' .env
 ./factory.sh repair-env >/dev/null

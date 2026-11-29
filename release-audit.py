@@ -76,23 +76,69 @@ def verify_published(root, results):
     if {p.name for p in root.glob('*.json.gz')} != expected_reports:
         raise ValueError('Unexpected or missing gzip reports in the inventory')
     for row in results:
-        document, = json.loads(subprocess.check_output(['docker', 'image', 'inspect', row['image']]))
-        platform = f'{document["Os"]}/{document["Architecture"]}'
-        if (document['Id'], platform, document['RootFS']['Layers']) != (
-                row['image_id'], row['platform'], row['diff_ids']):
-            raise ValueError(f"Published inventory differs from the loaded image {row['image']}")
+        verify_image(row['image'], row)
+
+
+def verify_image(reference, row):
+    document, = json.loads(subprocess.check_output(['docker', 'image', 'inspect', reference]))
+    platform = f'{document["Os"]}/{document["Architecture"]}'
+    if (document['Id'], platform, document['RootFS']['Layers']) != (
+            row['image_id'], row['platform'], row['diff_ids']):
+        raise ValueError(f'Published inventory differs from the loaded image {reference}')
+
+
+def verify_rebuilt(root, results, prefix):
+    expected = {row['image'].removeprefix('factory-audit-').removesuffix(':locked'): row
+                for row in results if row['image'].startswith('factory-audit-')}
+    with (root / 'reproducibility.tsv').open(newline='', encoding='utf-8') as manifest:
+        rows = list(csv.DictReader(manifest, delimiter='\t'))
+    if sorted(row['component'] for row in rows) != sorted(expected):
+        raise ValueError('Reproducibility record does not cover every Factory image')
+    for row in rows:
+        reference = f"{prefix}-{row['component']}:locked"
+        published = expected[row['component']]
+        if (row['working_image_id'], row['fresh_image_id'], row['platform']) != (
+                published['image_id'], published['image_id'], published['platform']):
+            raise ValueError(f'Reproducibility record diverges for {reference}')
+        verify_image(reference, published)
+
+
+def verify_runtime(root, project):
+    with (root / 'runtime-images.tsv').open(newline='', encoding='utf-8') as manifest:
+        for row in csv.DictReader(manifest, delimiter='\t'):
+            service = row['service']
+            # Worker images are already verified as local artifacts. Compose
+            # has no resident containers for its build-only worker profile.
+            if service.startswith('image-'):
+                continue
+            containers = subprocess.check_output(
+                ['docker', 'compose', 'ps', '--all', '--quiet', service],
+                cwd=project, text=True).splitlines()
+            if not containers:
+                raise ValueError(f'No Compose container for {service}')
+            for container in json.loads(subprocess.check_output(['docker', 'container', 'inspect', *containers])):
+                if not container['State']['Running'] or container['Image'] != row['image_id']:
+                    raise ValueError(f'Running Compose container differs from the inventory for {service}')
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('inventory', type=Path)
     parser.add_argument('--verify', action='store_true', help='check the published report and loaded Docker images')
+    parser.add_argument('--rebuilt-prefix', help='also verify independently rebuilt images using this tag prefix')
+    parser.add_argument('--runtime-project', type=Path, help='also verify the containers in this Compose project')
     args = parser.parse_args()
+    if (args.rebuilt_prefix or args.runtime_project) and not args.verify:
+        parser.error('--rebuilt-prefix and --runtime-project require --verify')
     with (args.inventory / 'images.tsv').open(newline='', encoding='utf-8') as manifest:
         rows = list(csv.DictReader(manifest, delimiter='\t'))
     results = [audit_image(args.inventory, row) for row in rows]
     if args.verify:
         verify_published(args.inventory, results)
+        if args.rebuilt_prefix:
+            verify_rebuilt(args.inventory, results, args.rebuilt_prefix)
+        if args.runtime_project:
+            verify_runtime(args.inventory, args.runtime_project)
     else:
         print(json.dumps(results, indent=2, sort_keys=True))
 

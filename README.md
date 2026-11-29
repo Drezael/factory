@@ -217,7 +217,9 @@ erzeugt zu diesen Image-IDs SPDX-Daten, Lizenzdateien und
 Schwachstellenberichte. `python3 release-audit.py release-inventory`
 liest die Berichte und ordnet ihre Inhalte den Image-IDs zu. Mit
 `--verify` vergleicht der Auditor das veröffentlichte Inventar mit den
-lokal geladenen Docker-Images.
+lokal geladenen Docker-Images. `--rebuilt-prefix` bindet unabhängig
+erzeugte Builds ein und `--runtime-project` vergleicht die laufenden
+Compose-Dienste in einem angegebenen Projektverzeichnis mit dem Inventar.
 `python3 release-runtime.py release-inventory` löst die Standardnamen für
 frische und migrierte Compose-Konfigurationen auf. Die Nachweise liegen
 im [Release-Inventar](release-inventory/images.tsv).

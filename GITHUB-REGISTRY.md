@@ -76,6 +76,11 @@ Gruppe kein Auftrag ausführbar, kann der Aufruf Arbeit aus einer anderen
 Gruppe übernehmen. Der Runner beendet den einzelnen Durchlauf bei
 `blocked` regulär und zeigt den Grund und den frühesten neuen Versuch an.
 
+Die Scheduler-Integrationstests verwenden `FACTORY_TEST_PG_DSN` für
+einen isolierten PostgreSQL-Server. Sie erzeugen dort eine eigene
+temporäre Datenbank und verwenden lokale Test-Fixtures für GitHub und
+Worker-Aufträge.
+
 Bei der Migration nimmt die Registry nur den neuesten, noch nicht
 abgesendeten Run wieder auf, wenn der frühere technische Zähler
 nachweislich an einer unerfüllten Planvoraussetzung erschöpft wurde.

@@ -208,16 +208,17 @@ class IntakeTests(unittest.TestCase):
         co=pipeline.PipelineCoordinator(app.COORD.app)
         seen=[]
         cur=Mock();cur.fetchall.return_value=[]
+        cur.fetchone.side_effect=[(1,),None,None]
         cur.execute.side_effect=lambda sql,*args:seen.append(sql)
         cm=Mock();cm.__enter__=Mock(return_value=cm);cm.__exit__=Mock(return_value=False)
         cm.cursor.return_value=cm
-        cm.execute=cur.execute;cm.fetchall=cur.fetchall
+        cm.execute=cur.execute;cm.fetchall=cur.fetchall;cm.fetchone=cur.fetchone
         with patch.dict(pipeline.os.environ,{'FACTORY_GITHUB_AUTORUN_ENABLED':'true'}),\
              patch.object(co,'_configs',return_value=(Mock(),{})),\
              patch.object(co.app,'database',return_value=cm),\
              patch.object(pipeline.lifecycle.Coordinator,'claim',return_value={'claimed':False}):
             self.assertFalse(co.claim()['claimed'])
-        query=' '.join(seen)
+        query=next(sql for sql in seen if 'SELECT id,payload FROM factory_registry.issue_events' in sql)
         self.assertIn("payload->>'work_type' WHEN 'development' THEN 0 WHEN 'bug' THEN 1 WHEN 'feature' THEN 2",query)
         self.assertIn('FOR UPDATE SKIP LOCKED',query)
 
