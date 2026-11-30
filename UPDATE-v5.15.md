@@ -1,3 +1,6 @@
+> Historischer Stand: Der Claude-PTY-Pfad und der 5-Minuten-Trigger werden
+> durch [UPDATE-claude-limits.md](UPDATE-claude-limits.md) ersetzt.
+
 # Factory v5.15 – KI-Limit-Monitoring über kurzlebige Status-Container
 
 ## Zweck

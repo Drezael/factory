@@ -22,6 +22,6 @@ RUN --mount=type=bind,source=alpine-security.lock,target=/tmp/alpine-security.lo
 WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
-COPY --chmod=0644 server.py smoke.py codex-seccomp.json ./
+COPY --chmod=0644 server.py smoke.py codex-seccomp.json claude_usage.py ./
 EXPOSE 8080
 CMD ["python3", "/app/server.py"]

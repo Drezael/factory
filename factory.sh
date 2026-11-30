@@ -371,7 +371,7 @@ profile_active() {
   if [[ "$provider" == codex ]] && [[ -n "$(docker ps -q --filter "$worker_filter" --filter "label=factory.codex_profile=$profile" --filter 'label=factory.managed=true')" ]]; then
     return 0
   fi
-  [[ -n "$(docker ps -q --filter "$worker_filter" --filter 'label=factory.managed=true' --filter "label=factory.provider=$provider" --filter "label=factory.profile=$profile")" ]]
+  [[ -n "$(docker ps -aq --filter status=created --filter status=running --filter status=restarting --filter status=paused --filter "$worker_filter" --filter 'label=factory.managed=true' --filter "label=factory.provider=$provider" --filter "label=factory.profile=$profile")" ]]
 }
 ensure_image() {
   local provider=$1 image
@@ -382,6 +382,9 @@ ensure_image() {
   elif [[ "$provider" == codex && "$(docker image inspect --format '{{ index .Config.Labels "factory.codex.credential-policy" }}' "$image")" != deny-auth-v1 ]]; then
     echo 'Aktualisiere Codex-Image mit verwalteter Credential-Lesesperre.'
     factory_compose --profile agent-images build image-codex
+  elif [[ "$provider" == claude && "$(docker image inspect --format '{{ index .Config.Labels "factory.claude-usage-contract" }}' "$image")" != 1 ]]; then
+    echo 'Aktualisiere Claude-Image mit strukturiertem Usage-Vertrag.'
+    factory_compose --profile agent-images build image-claude
   fi
 }
 
@@ -431,6 +434,40 @@ auth_status() {
       ;;
   esac
 }
+claude_login_begin() {
+  local profile=$1
+  command -v flock >/dev/null || { echo 'flock wird für Claude-Loginänderungen benötigt.' >&2; return 1; }
+  exec {claude_login_lock}>"$(auth_path claude "$profile")/.factory-login-operation.lock"
+  flock -n "$claude_login_lock" || { echo 'Claude-Loginänderung läuft bereits.' >&2; return 1; }
+  # Invalidate before the second busy check. Manager checks the generation
+  # both after seed creation and after Docker create, before starting it.
+  docker run --rm --network none --user 1000:1000 --read-only \
+    --mount "type=bind,source=$(auth_path claude "$profile"),target=/auth" \
+    --entrypoint python3 "$(worker_image claude)" -c \
+    'from pathlib import Path; Path("/auth/.factory-login-ready").unlink(missing_ok=True)'
+  profile_active claude "$profile" && { echo 'Profil ist inzwischen belegt; Loginänderung abgebrochen.' >&2; return 1; }
+  return 0
+}
+claude_login_finish() {
+  local profile=$1
+  docker run --rm --network "$(env_value FACTORY_EGRESS_NETWORK)" --user 1000:1000 \
+    --read-only --tmpfs /tmp:rw,nosuid,noexec,size=96m --cap-drop ALL --security-opt no-new-privileges \
+    --mount "type=bind,source=$(auth_path claude "$profile"),target=/auth" \
+    --env HOME=/auth --env CLAUDE_CONFIG_DIR=/auth/.claude --env DISABLE_AUTOUPDATER=1 \
+    --entrypoint python3 "$(worker_image claude)" -c '
+import json,os,subprocess,tempfile,uuid
+from pathlib import Path
+os.umask(0o077)
+r=subprocess.run(["claude","auth","status"],capture_output=True,text=True,timeout=25)
+try: a=json.loads(r.stdout)
+except ValueError: raise SystemExit(1)
+if r.returncode or a.get("loggedIn") is not True or a.get("authMethod")!="claude.ai": raise SystemExit(1)
+with tempfile.NamedTemporaryFile(mode="w",dir="/auth",prefix=".factory-ready-",delete=False) as f:
+ f.write(uuid.uuid4().hex+"\n");name=f.name
+os.replace(name,"/auth/.factory-login-ready")
+'
+}
+
 stop_workers() {
   local ids cid failed=0
   ids=$(docker ps -q --filter "$worker_filter" --filter 'label=factory.managed=true') || return
@@ -749,6 +786,7 @@ case "${1:-help}" in
           --entrypoint codex "$(worker_image codex)" login --device-auth
         ;;
       claude)
+        claude_login_begin "$auth_profile"
         docker run --rm -it --network "$(env_value FACTORY_EGRESS_NETWORK)" --user 1000:1000 \
           --read-only --tmpfs /tmp:rw,nosuid,noexec,size=96m \
           --cap-drop ALL --security-opt no-new-privileges \
@@ -756,10 +794,7 @@ case "${1:-help}" in
           --env CLAUDE_CONFIG_DIR=/auth/.claude --env HOME=/auth \
           --env XDG_CACHE_HOME=/auth/.cache --env DISABLE_AUTOUPDATER=1 \
           --entrypoint claude "$(worker_image claude)" auth login
-        auth_docker claude "$auth_profile" auth status >/dev/null
-        docker run --rm --network none --user 1000:1000 \
-          --mount "type=bind,source=$(auth_path claude "$auth_profile"),target=/auth" \
-          --entrypoint /bin/sh "$(worker_image claude)" -ec 'umask 077; touch /auth/.factory-login-ready'
+        claude_login_finish "$auth_profile"
         ;;
       gemini)
         echo 'Falls die Browser-/localhost-Weiterleitung im Container scheitert:'
@@ -823,6 +858,8 @@ case "${1:-help}" in
     case "$auth_provider" in
       codex) auth_docker codex "$auth_profile" logout ;;
       claude)
+        init_profile claude "$auth_profile"
+        claude_login_begin "$auth_profile"
         auth_docker claude "$auth_profile" auth logout
         docker run --rm --network none --user 1000:1000 \
           --mount "type=bind,source=$(auth_path claude "$auth_profile"),target=/auth" \

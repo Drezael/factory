@@ -1,0 +1,157 @@
+# Claude-Limit-Monitor: Implementierung und Abnahme
+
+Stand: Umsetzung nach `factory-claude-limits-anweisung.md`, Referenz
+`08d57104a12de869a95bdcf00aa9909f3211409d`. Die kontrollierte Live-Abnahme
+mit einem ausdrücklich freigegebenen Pro-/Max-Testprofil steht aus
+(**BLOCK-001**). Dieser Stand ist keine Produktionsfreigabe.
+
+Die zusätzlich genannten sechs Pläne, `plan.json`, Quellensammlung und
+ursprünglichen Fixtures waren im Workspace nicht vorhanden. Maßgeblich
+waren die vollständige Hauptanweisung und die lokal verifizierten Typen des
+exakt gepinnten SDK. Die neuen Testdaten sind ausschließlich synthetisch.
+
+## Verhalten
+
+Claude verwendet SDK `@anthropic-ai/claude-agent-sdk@0.3.332` und weiterhin
+die unveränderte CLI `@anthropic-ai/claude-code@2.1.332`. Das SDK startet
+explizit `/usr/local/bin/claude`. Der Adapter liest zuerst den offiziellen
+Authstatus privat und erfordert `loggedIn=true`, `authMethod=claude.ai`.
+Die Initialisierung erfolgt ohne User-Turn. Erst nach dem Versionsabgleich
+und `supportedCommands()` mit nativem `usage`/`builtin=true` wird genau einmal
+`/usage` freigegeben. Es gibt keine private OAuth-API, Cookie-Auswertung,
+TUI-Fallback, Modellschätzung oder bezahlte Ausweichabfrage.
+
+Die Antwort muss aus dem Hauptprozess und derselben neu erzeugten Session
+stammen. Ein Report allein genügt nicht: Der Stream muss sauber mit
+`result/success`, `is_error=false`, `local_command=usage`, `num_turns=0`,
+leerem `modelUsage` und Null-Token-/Kostenledger enden. Bei Toolaktivität,
+Widersprüchen, fehlendem Beleg oder nachfolgendem Fehler lautet das Ergebnis
+`unknown`, mit `model_calls=null` bei möglicherweise erfolgter Eingabe.
+`maxTurns=1` ist nur eine zusätzliche Begrenzung.
+
+Der echte Offline-CLI-Lauf bestätigt den Initialisierungshandshake ohne
+Prompt sowie die Null-Ledger-Struktur des lokalen Kommandos. Ohne Anmeldung
+liefert er erwartungsgemäß keinen Abonnementbericht. Das beweist weder den
+Live-Pro-/Max-Vertrag noch das Verhalten aller Providerpläne. Die CLI lädt
+auch bei `safe-mode` vier eigene Built-ins (`agents-md`, `telemetry`,
+`privacy`, `plugin-authoring`); nur deren genaue gepinnte Namen mit
+`path=builtin` und passender Quelle werden akzeptiert. Andere Plugins,
+MCP-Server, Tools und API-Key-Provider sind gesperrt. Verwaltete Regeln
+werden nicht deaktiviert; ein Konflikt blockiert die Probe.
+
+## Fenster und Freigabe
+
+Das gemeinsame Python-Modul `manager/claude_usage.py` normalisiert die
+Providerdaten und prüft das Containerergebnis im Manager erneut. Nur folgende
+Metertypen werden verwendet:
+
+| Providerkind | Fenster | Semantik |
+|---|---|---|
+| `session` | `five_hour` | 300 Minuten, ohne Scope |
+| `weekly_all` | `seven_day` | 10080 Minuten, ohne Scope |
+| `weekly_scoped` | `weekly_scoped` | Separate Modell-/Oberflächenzeile |
+
+Prozentwerte müssen endliche Zahlen zwischen 0 und 100 sein; Booleans,
+Strings, NaN und Infinity sind ungültig. Die Entscheidung nutzt ungerundete
+Werte: Bei 5 % Reserve sperren 95 % Verbrauch, 94.999 % allein noch nicht.
+Beide Standardfenster müssen genau einmal vorhanden sein. Alle tatsächlich
+gemeldeten Scope-Zeilen zählen mit, auch `is_active=false`; ein erschöpftes
+Scope-Fenster kann daher konservativ auch einen Auftrag für ein anderes
+Modell sperren. Modellabhängiges Routing ist nicht Teil dieser Änderung.
+Gruppen und Modell-/Oberflächenlabels bleiben begrenzte Anzeigeinformationen.
+Unbekannte Limitarten und mehrdeutige/duplizierte Meter sperren.
+
+Resetzeiten stammen ausschließlich aus timezone-aware ISO-8601-Daten des
+Providers. Kein lokales Auffüllen nach Reset. `null` bei 0 % ist zulässig;
+bei positivem Verbrauch ohne Reset bleibt die Messung unbekannt, sofern
+kein explizit ausgeschöpftes Fenster vorliegt. Ein vergangener oder außerhalb
+des plausiblen Fensterhorizonts liegender Reset erlaubt keinen Start.
+Extra-Usage-Credits werden nicht auf Abonnementfenster addiert und kaufen
+keine Freigabe. Bei bekanntem Ultra-/Team-/Enterprise-/usage-based-Plan
+bleibt der Status ohne freigegebenen Planvertrag unbekannt; valide bekannte
+Werte können diagnostisch angezeigt werden.
+
+Claude blockiert **jeden** `unknown`-Zustand, auch bei globalem
+`FACTORY_LIMIT_UNKNOWN_POLICY=allow`. Das ist eine bewusste Änderung gegenüber
+der früheren generischen Ausnahme. Die bisherige Codex-/Gemini-Auswertung
+bleibt erhalten. Stale `available`, fehlender Login, `checking` und
+`exhausted` erlauben ebenfalls keinen Start. Registry und Manager behalten
+ihre beiden Freigabegates; bereits laufende Aufträge werden nicht entzogen.
+
+## Profilbindung, Scheduling und Anzeige
+
+Ergebnisse sind an Provider, Profil, Login-Generation, Vertragsversion und
+konkrete Image-ID gebunden. Neue offizielle Claude-Logins erzeugen einen
+zufälligen Markerwert atomar mit Modus 0600. Vor Login/Logout wird der
+Ready-Marker entwertet; fehlgeschlagene Anmeldungen bleiben nicht bereit.
+Hostseitiges `flock` serialisiert gleichzeitige Loginänderungen. Ein zweiter
+Busy-Check nach Entwertung sieht auch bereits erzeugte, noch nicht gestartete
+Container. Der Manager prüft die Generation nach Seed-Kopie und nach Docker
+Create vor dem Start. So kann eine neue Anmeldung keine alte Probe oder
+Seed-Kopie freigeben. Ein wegen Belegung abgebrochener Loginwechsel erfordert
+einen erneuten offiziellen Login, da der Marker bereits entwertet ist.
+
+Bestehende leere Marker bleiben nutzbar: Descriptor-geprüfte Geräte-/Inode-
+Identität und `st_mtime_ns` bilden eine nicht geheime Legacy-Generation.
+Credentials werden dabei weder gehasht noch als Kontenidentität verwendet.
+Es werden keine persistenten Profile automatisch überschrieben. Mehrere
+Profile desselben Abos teilen dessen Kontingent; Prozentwerte werden niemals
+addiert und verschiedene Profilnamen beweisen keine verschiedenen Konten.
+
+Claude-Frische wird am verifizierten Abschlusszeitpunkt `checked_at`
+gemessen, mit 2 Sekunden Uhrtoleranz an den Intervallgrenzen. Bei 299 Sekunden
+ist ein Wert bei TTL 300 noch frisch, bei 300 nicht. Ein relevanter Reset
+beendet die Frische früher. Neue fehlgeschlagene Versuche verdrängen alte
+positive Werte. Auch Fehler haben einen begrenzten Cooldown; kein Tight Loop.
+
+Workflow 10 prüft jede Minute fällige Profile, die Frische bleibt bei 300
+Sekunden. Ältester Versuch zuerst, nie geprüfte Profile zuerst, stabile
+Provider-/Profil-Reihenfolge bei Gleichstand. Ein aktiver Probe oder Worker
+belegt sein Profil; das globale Parallelitätslimit bleibt intakt und wird
+innerhalb des Managerlocks erneut geprüft. Ein Trigger startet nur freie
+Slots. Bei 3 Slots wären theoretisch 15 Starts in 5 Minuten möglich, sofern
+alle rechtzeitig enden; bei vielen/beschäftigten Profilen ist das keine
+Garantie. Es gibt keine automatische Kontenrotation und keine neue Queue.
+
+Der bestehende n8n-Code-Node zeigt zusätzlich `checked_at`, sämtliche
+`windows` und das nächste bekannte zukünftige Resetdatum. Die bisherige
+Codex-Eigenschaft `reset_at` bleibt kompatibel; bei Claude bezeichnet sie
+das erste 5h-Fenster oder `null`. READ-/CONTROL-Credentials und Endpoints
+bleiben erhalten. Neue Secrets oder Pflichtvariablen sind nicht erforderlich.
+
+## Prozessschutz und Rollout
+
+Node schreibt ein begrenztes privates JSON-Objekt; nur Python emittiert die
+Factory-Ergebniszeile. Beide Pipes werden gleichzeitig und begrenzt gelesen,
+Rohstderr wird verworfen. Grenzen: 256 KiB aggregiert, 64 KiB strukturierte
+Antwort, 32 Meter, 32 KiB fertiges Ergebnis. Eine einzige Deadline umfasst
+den Probe-Ablauf. Abort/Close und ein äußerer Python-Supervisor beenden die
+Prozessgruppe mit TERM/KILL und warten den Prozess ab. Arbeitsverzeichnis,
+Umgebung und Module sind festgelegt; keine Projekt-Mounts, GitHub-Tokens,
+geerbten API-Key-Fallbacks, Nutzer-Hooks oder Profilrückschreibung.
+
+Das neue Claude-Image trägt `factory.claude-usage-contract=1`. Alte Bilder
+werden beim normalen Start neu gebaut; alte Probeergebnisse sind für Claude
+nicht positiv verwendbar. Ein Neustart eines alten Containers übernimmt
+keine neue Policy. Nach einem kontrollierten Imagewechsel müssen neue
+Probes erzeugt werden. Die Änderung an `limits.py` ändert auch Codex-/Gemini-
+Images und erfordert deren neue Inventare. Keine automatische Veröffentlichung,
+kein Push und keine produktive Installation gehören zu dieser Umsetzung.
+
+Für eine spätere autorisierte Live-Abnahme: eigenes Testprofil per
+`./factory.sh auth-login claude <profil>` offiziell anmelden, Autorun und
+Auto-Merge ausgeschaltet lassen, anschließend genau einen isolierten
+Statuslauf freigeben und `limits-status` prüfen. Prozentwerte/Resets mit der
+manuellen Anbieteranzeige vergleichen und Null-Inferenz belegen. Ohne diese
+separate Freigabe bleibt BLOCK-001 offen. Der Monitor ist kein Ausgabencap
+für bereits laufende Jobs.
+
+Rollback: vorherige verifizierte Images und Workflow 10 wiederherstellen,
+neue Probecaches verwerfen und Schutzpolitik beibehalten. Der alte Claude-
+Pfad liefert meist `unknown`; niemals still auf `allow` umstellen oder
+Monitoring als vermeintliche Reparatur abschalten.
+
+Konkrete Build-, Test- und Inventarnachweise stehen nach ihrer Ausführung in
+`release-inventory/claude-limits-verification.json`. Die bestehenden
+Pentestnachweise werden als historische Nachweise erhalten; sie sind keine
+neue Sicherheitsfreigabe dieses Features.

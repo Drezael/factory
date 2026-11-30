@@ -3,3 +3,5 @@
 !worker/**
 !security/
 !security/**
+!manager/
+!manager/claude_usage.py

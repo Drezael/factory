@@ -1,3 +1,13 @@
+## Claude-Limit-Monitor – technische Umsetzung, Live-Abnahme ausstehend
+
+- Gepinntes Agent SDK 0.3.332 mit unveränderter CLI 2.1.332, nativer Usage-
+  Handshake ohne Prompt und strikte Null-Inferenz-/Terminalprüfung.
+- Validierte 5h-/Wochen-/Scope-Fenster, Profilgeneration und Imagebindung;
+  Claude unbekannt bleibt unabhängig von globalem allow gesperrt.
+- Faire Probeplanung, 1-Minuten-Trigger bei 300s TTL, vollständige Fensteranzeige.
+- Begrenzte Prozesse/Pipes, synthetische Regressionen und aktualisierte
+  Release-Inventare; Freigabestatus siehe UPDATE-claude-limits.md.
+
 ## Factory v5.16 – URL-Allowlist und leerer Registry-Bootstrap
 
 - Leeres privates GitHub-Repo automatisch via n8n initialisieren (README,

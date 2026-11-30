@@ -25,6 +25,7 @@ RUN cd /opt/factory-deps \
     && if [ "$(node -p "require('./package.json').dependencies['@anthropic-ai/claude-code']")" != "${CLAUDE_VERSION}" ]; then \
         echo 'CLAUDE_VERSION must match the version locked in worker/locks/claude.' >&2; exit 2; \
     fi \
+    && test "$(node -p "require('./package.json').dependencies['@anthropic-ai/claude-agent-sdk']")" = '0.3.332' \
     && npm ci --ignore-scripts --omit=dev --no-audit --no-fund
 RUN --network=none cd /opt/factory-deps \
     && npm ci --offline --omit=dev --no-audit --no-fund
@@ -45,6 +46,9 @@ RUN ln -s /opt/factory-deps/node_modules/.bin/claude /usr/local/bin/claude
 RUN mkdir -p /opt/factory /workspace /auth/.claude && chown -R node:node /workspace /auth
 COPY --chmod=0644 worker/agent.py /opt/factory/agent.py
 COPY --chmod=0644 worker/limits.py /opt/factory/limits.py
+COPY --chmod=0644 manager/claude_usage.py /opt/factory/claude_usage.py
+COPY --chmod=0644 worker/claude-limits.mjs /opt/factory-deps/claude-limits.mjs
+LABEL factory.claude-usage-contract="1"
 COPY --chmod=0755 worker/git-askpass.sh /opt/factory/git-askpass.sh
 USER node
 WORKDIR /workspace

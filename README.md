@@ -330,17 +330,34 @@ Worker-Management, Env-Reparatur und Workflow-Import. Ein vollstaendiger
 Live-Test auf GitHub und Docker muss auf dem Host erfolgen.
 
 
-## KI-Kontingente: Factory 10 (v5.15)
+## KI-Kontingente: Factory 10
 
-Die Factory startet bei vorhandener KI-Anmeldung pro Anbieter einen eigenen
-kurzlebigen *Status-Container*. Über `sudo ./factory.sh limits-refresh` und
-`sudo ./factory.sh limits-status` kannst du aktuelle Ergebnisse anzeigen.
-Der importierte Workflow **Factory 10** überprüft die Profile alle fünf
-Minuten automatisch. Codex nutzt `account/rateLimits/read`, Claude/Gemini
-versuchen ihre jeweiligen CLI-Statusanzeigen. Unklare oder erschöpfte Limits
-verhindern standardmäßig neue Entwicklungs-/Planungs-/Review-Aufträge, und
-die GitHub-Karte bleibt `Bereit`. Weitere Informationen stehen in
-`UPDATE-v5.15.md`.
+Die Factory prüft fällige Login-Profile jede Minute in kurzlebigen
+Statuscontainern; die Messung bleibt höchstens 300 Sekunden frisch.
+`sudo ./factory.sh limits-refresh` startet fällige Prüfungen asynchron,
+`sudo ./factory.sh limits-status` zeigt die Ergebnisse.
+
+Codex nutzt `account/rateLimits/read`. Claude verwendet jetzt das gepinnte
+Agent SDK 0.3.332 mit der offiziellen CLI 2.1.332 und dem strukturierten
+nativen `/usage`-Bericht: 5h-, allgemeines Wochenfenster und tatsächlich
+gemeldete Modell-/Oberflächenfenster. Das Kommando wird erst nach einem
+Handschlag ohne Prompt freigegeben; nur ein erfolgreicher Abschluss mit
+Null-Token-/Kostenledger ist ein positiver Nachweis. Gemini behält seinen
+bisherigen interaktiven Statuspfad.
+
+Claude-`unknown` blockiert auch bei globalem `UNKNOWN_POLICY=allow`.
+Fehlende, erschöpfte oder alte Messungen erlauben keinen neuen Auftrag.
+Alle relevanten Claude-Fenster zählen konservativ mit. Profile desselben
+Abonnements teilen ihr Kontingent; Werte werden nicht addiert. Loginwechsel
+entwerten alte Messungen. Es gibt keine Kontenrotation, Credits-Käufe oder
+Schätzung verbleibender Jobs. Ein Statuswert reserviert kein Kontingent
+und begrenzt keine Kosten während eines laufenden Jobs.
+
+Die technische Umsetzung benötigt weiterhin eine ausdrücklich autorisierte
+Live-Abnahme mit eigenem Pro-/Max-Testprofil (**BLOCK-001**); sie ist bis
+dahin nicht produktionsfreigegeben. Details zu Vertrag, Authentifizierung,
+Frische, Rollback und Nachweisen: [Claude-Limit-Monitor](UPDATE-claude-limits.md).
+Die frühere Architektur ist in `UPDATE-v5.15.md` dokumentiert.
 
 
 ## Dienstidentitäten nach dem Pentest

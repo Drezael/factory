@@ -1,0 +1,52 @@
+{
+  "session": {
+    "total_cost_usd": 0,
+    "total_api_duration_ms": 0,
+    "total_duration_ms": 12,
+    "total_lines_added": 0,
+    "total_lines_removed": 0,
+    "model_usage": {}
+  },
+  "rate_limits": {
+    "limits": [
+      {
+        "kind": "session",
+        "group": "session",
+        "percent": 32,
+        "resets_at": "2033-05-18T04:33:20+00:00",
+        "severity": "normal",
+        "is_active": false,
+        "scope": null
+      },
+      {
+        "kind": "weekly_all",
+        "group": "weekly",
+        "percent": 68,
+        "resets_at": "2033-05-23T22:26:40+00:00",
+        "severity": "normal",
+        "is_active": false,
+        "scope": null
+      },
+      {
+        "kind": "weekly_scoped",
+        "group": "weekly",
+        "percent": 15,
+        "resets_at": "2033-05-23T22:26:40+00:00",
+        "severity": "normal",
+        "is_active": false,
+        "scope": {
+          "model": {
+            "display_name": "Fable"
+          },
+          "surface": null
+        }
+      }
+    ],
+    "extra_usage": {
+      "is_enabled": true,
+      "used_credits": 123,
+      "monthly_limit": 999
+    }
+  },
+  "email": "SYNTHETIC_PRIVATE_ID"
+}

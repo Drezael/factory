@@ -14,6 +14,7 @@ import pty
 import queue
 import re
 import select
+import selectors
 import signal
 import struct
 import subprocess
@@ -29,10 +30,13 @@ MIN_REMAIN = min(50.0, max(0.0, float(os.environ.get('FACTORY_LIMIT_MIN_REMAININ
 
 def report(status, **extra):
     result = {'status': status, 'provider': PROVIDER, 'checked_at': int(time.time()),
-              'method': ('codex_app_server' if PROVIDER == 'codex' else 'interactive_cli'),
-              'model_calls': 0}
+              'method': ('codex_app_server' if PROVIDER == 'codex' else 'claude_sdk_usage' if PROVIDER == 'claude' else 'interactive_cli'),
+              'model_calls': None if PROVIDER=='claude' else 0}
     result.update(extra)
-    print('FACTORY_RESULT=' + json.dumps(result, ensure_ascii=False, separators=(',', ':')), flush=True)
+    if PROVIDER=='claude' and len(json.dumps(result,allow_nan=False).encode())>32768:
+        result={'status':'unknown','provider':'claude','method':'claude_sdk_usage','contract_version':1,
+                'checked_at':int(time.time()),'reason':'probe_contract_unsafe','model_calls':None}
+    print('FACTORY_RESULT=' + json.dumps(result, ensure_ascii=False, allow_nan=False, separators=(',', ':')), flush=True)
 
 
 def parse_codex_limits(result):
@@ -201,20 +205,78 @@ def interactive(command, slash):
             os.close(slave)
 
 
+def claude(timeout=TIMEOUT):
+    # Imported only in the Claude image. Other providers keep their old path.
+    from claude_usage import envelope, unknown
+    deadline=time.monotonic()+max(0,timeout)
+    env={'PATH':os.environ.get('PATH','/usr/local/bin:/usr/bin:/bin'),
+         'HOME':'/auth','CLAUDE_CONFIG_DIR':'/auth/.claude','XDG_CACHE_HOME':'/tmp/.cache',
+         'DISABLE_AUTOUPDATER':'1','FACTORY_LIMIT_CHECK_TIMEOUT_SEC':str(max(0,timeout))}
+    for key in ('HTTPS_PROXY','HTTP_PROXY','NO_PROXY','https_proxy','http_proxy','no_proxy',
+                'SSL_CERT_FILE','SSL_CERT_DIR','NODE_EXTRA_CA_CERTS'):
+        if key in os.environ:env[key]=os.environ[key]
+    p=None;streams=selectors.DefaultSelector();output=bytearray();total=0
+    try:
+        p=subprocess.Popen(['node','/opt/factory-deps/claude-limits.mjs'],
+            stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,
+            env=env,cwd='/tmp',start_new_session=True,close_fds=True,umask=0o077)
+        streams.register(p.stdout,selectors.EVENT_READ,True)
+        streams.register(p.stderr,selectors.EVENT_READ,False)
+        while streams.get_map():
+            remaining=deadline-time.monotonic()
+            if remaining<=0:return envelope({'contract_version':1,**unknown('probe_timeout')},now=time.time())
+            for key,_ in streams.select(min(remaining,0.2)):
+                chunk=os.read(key.fileobj.fileno(),8192)
+                if not chunk:streams.unregister(key.fileobj);continue
+                total+=len(chunk)
+                if total>262144:return envelope({'contract_version':1,**unknown('probe_contract_unsafe')},now=time.time())
+                if key.data:
+                    output.extend(chunk)
+                    if len(output)>65536:return envelope({'contract_version':1,**unknown('probe_contract_unsafe')},now=time.time())
+        p.wait(timeout=max(0.001,deadline-time.monotonic()))
+        if p.returncode!=0:raise ValueError()
+        def invalid_constant(value):raise ValueError()
+        data=json.loads(output.decode('utf-8'),parse_constant=invalid_constant)
+        return envelope(data,now=time.time(),minimum=MIN_REMAIN)
+    except subprocess.TimeoutExpired:
+        return envelope({'contract_version':1,**unknown('probe_timeout')},now=time.time())
+    except (OSError,UnicodeError,ValueError,RuntimeError):
+        return envelope({'contract_version':1,**unknown('probe_contract_unsafe')},now=time.time())
+    finally:
+        streams.close()
+        if p is not None:
+            try:os.killpg(p.pid,signal.SIGTERM)
+            except ProcessLookupError:pass
+            try:p.wait(timeout=0.3)
+            except subprocess.TimeoutExpired:pass
+            try:os.killpg(p.pid,signal.SIGKILL)
+            except ProcessLookupError:pass
+            p.wait()
+            p.stdout.close();p.stderr.close()
+
+
 def main():
+    started=time.monotonic()
+    if PROVIDER=='claude':
+        os.umask(0o077)
+        def interrupted(signum,frame):raise RuntimeError('probe_timeout')
+        signal.signal(signal.SIGTERM,interrupted)
+        signal.signal(signal.SIGINT,interrupted)
     try:
         if Path('/login-seed').is_dir():
             shutil.copytree('/login-seed','/auth',dirs_exist_ok=True)
         if PROVIDER == 'codex':
             result = codex()
         elif PROVIDER == 'claude':
-            result = interactive(['claude'], '/usage')
+            result = claude(TIMEOUT-(time.monotonic()-started))
         elif PROVIDER == 'gemini':
             result = interactive(['gemini'], '/model')
         else:
             result = {'status': 'unknown', 'reason': 'unsupported_provider'}
     except (OSError, ValueError, RuntimeError, BrokenPipeError) as exc:
-        result = {'status': 'unknown', 'reason': 'probe_error', 'error_type': type(exc).__name__}
+        result = ({'status':'unknown','reason':'probe_timeout' if isinstance(exc,RuntimeError) else 'probe_contract_unsafe',
+                   'contract_version':1,'cli_version':'2.1.332','sdk_version':'0.3.332','model_calls':None}
+                  if PROVIDER=='claude' else {'status':'unknown','reason':'probe_error','error_type':type(exc).__name__})
     report(**result)
 
 

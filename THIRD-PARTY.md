@@ -138,3 +138,11 @@ werden gegen SHA-256 und die Alpine-Signaturschlüssel geprüft.
 `3320527d4568265ac97a077609b1bfd4cfd0d789eeb9239b7e094b1526675406`).
 Factory ergänzt eine Allow-Regel für sechs Bubblewrap-Namespace-Aufrufe;
 die übrigen Standardregeln bleiben erhalten.
+
+Der Claude-Statusadapter ergänzt exakt `@anthropic-ai/claude-agent-sdk@0.3.332`
+bei unveränderter CLI 2.1.332. Das SDK und seine plattformspezifischen Pakete
+unterliegen den mitgelieferten Anthropic-Bedingungen (`LICENSE.md` und
+`README.md`), nicht der Factory-Lizenz Apache 2.0. Die Paketlocks binden die
+Archive über Integritätswerte; Notice-/SPDX-Berichte erfassen die tatsächlichen
+lokalen Images einschließlich Peer-Abhängigkeiten. Diese Änderung
+veröffentlicht keine Images und erteilt keine Distributions- oder Live-Freigabe.

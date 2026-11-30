@@ -139,6 +139,7 @@ class ValidationTests(unittest.TestCase):
         with mock.patch.object(manager,'engine',side_effect=engine), \
              mock.patch.object(manager,'GITHUB_TOKEN','synthetic-clone-marker'), \
              mock.patch.object(manager,'auth_ready',return_value=True), \
+             mock.patch.object(manager,'claude_auth_generation',return_value='a'*32), \
              mock.patch.object(manager,'claude_review_token',return_value='synthetic-review-marker'), \
              mock.patch.object(manager,'limit_availability',return_value={'available':True}):
             for provider in manager.PROVIDERS:

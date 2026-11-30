@@ -117,12 +117,14 @@ class QuotaTests(unittest.TestCase):
         self.assertEqual(config['HostConfig']['NetworkMode'], manager.NETWORK_MODE)
 
     def test_parallel_running_agent_prevents_same_profile_probe(self):
-        running=fake_container(role='developer',state='running')
-        with mock.patch.object(manager, 'docker_list', return_value=[running]), \
-             mock.patch.object(manager, 'auth_ready', return_value=True):
-            with self.assertRaises(manager.ApiError) as cm:
-                manager._start_limit_probe('codex','default')
-        self.assertEqual(cm.exception.code,429)
+        for state in ('running','created','restarting','paused'):
+            running=fake_container(role='developer',state=state)
+            with self.subTest(state=state), \
+                 mock.patch.object(manager,'docker_list',return_value=[running]), \
+                 mock.patch.object(manager,'auth_ready',return_value=True):
+                with self.assertRaises(manager.ApiError) as cm:
+                    manager._start_limit_probe('codex','default')
+                self.assertEqual(cm.exception.code,429)
 
     def test_missing_login_is_blocked_even_policy_allow(self):
         with mock.patch.object(manager, 'LIMIT_ENABLED', True), \
