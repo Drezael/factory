@@ -159,11 +159,6 @@ repair_env() {
   for key in FACTORY_REGISTRY_READ_TOKEN FACTORY_REGISTRY_CONTROL_TOKEN FACTORY_REGISTRY_ADMIN_TOKEN FACTORY_N8N_DB_PASSWORD FACTORY_SYNC_DB_PASSWORD FACTORY_REGISTRY_DB_PASSWORD; do
     [[ -n "$(env_value "$key" 2>/dev/null || true)" ]] || set_env_value "$key" "$(new_hex_secret)"
   done
-  for key in FACTORY_CODEX_PROFILE_REVIEWER FACTORY_CLAUDE_PROFILE_REVIEWER FACTORY_GEMINI_PROFILE_REVIEWER; do
-    if [[ "$(env_unquote "$(env_value "$key" 2>/dev/null || true)")" == default ]]; then
-      set_env_value "$key" reviewer
-    fi
-  done
   # Add any missing non-secret v5 settings from the current complete template.
   while IFS= read -r line || [[ -n "$line" ]]; do
     [[ "$line" =~ ^[A-Z][A-Z0-9_]*= ]] || continue
@@ -242,10 +237,11 @@ resolve_bind_path() {
 }
 prepare_bind_paths() {
   local variable
-  for variable in FACTORY_POSTGRES_DATA_DIR FACTORY_N8N_DATA_DIR FACTORY_N8N_WORKFLOWS_DIR FACTORY_N8N_SYNC_DATA_DIR FACTORY_AUTH_DATA_DIR FACTORY_WORKSPACE_DATA_DIR; do
+  for variable in FACTORY_POSTGRES_DATA_DIR FACTORY_N8N_DATA_DIR FACTORY_N8N_WORKFLOWS_DIR FACTORY_N8N_SYNC_DATA_DIR FACTORY_AUTH_DATA_DIR FACTORY_WORKSPACE_DATA_DIR FACTORY_REGISTRY_SECRETS_DIR; do
     resolve_bind_path "$variable"
   done
   chmod 700 -- "$FACTORY_AUTH_DATA_DIR" || true
+  chmod 700 -- "$FACTORY_REGISTRY_SECRETS_DIR" || true
   chmod 750 -- "$FACTORY_WORKSPACE_DATA_DIR" || true
   export FACTORY_WORKSPACE_ROOT_GID
   FACTORY_WORKSPACE_ROOT_GID=$(stat -c '%g' -- "$FACTORY_WORKSPACE_DATA_DIR")
@@ -608,9 +604,16 @@ reset_data() {
 
   value=$(env_value FACTORY_N8N_WORKFLOWS_DIR 2>/dev/null || printf './n8n-workflows')
   workflow_path=$(reset_absolute_path "$(env_unquote "$value")") || return 2
+  local registry_key_path
+  value=$(env_value FACTORY_REGISTRY_SECRETS_DIR 2>/dev/null || printf './data/registry-secrets')
+  registry_key_path=$(reset_absolute_path "$(env_unquote "$value")") || return 2
   for path in "${targets[@]}"; do
     if [[ "$workflow_path" == "$path" || "$workflow_path" == "$path/"* ]]; then
       echo "Workflow source directory must not be inside a reset target: $workflow_path" >&2
+      return 2
+    fi
+    if [[ "$registry_key_path" == "$path" || "$registry_key_path" == "$path/"* ]]; then
+      echo "Registry key directory must not be inside a reset target: $registry_key_path" >&2
       return 2
     fi
   done
@@ -739,6 +742,29 @@ case "${1:-help}" in
   github-scan) github_registry_request scan ;;
   github-boards-ensure) github_registry_request boards/ensure ;;
   github-events) github_registry_request events ;;
+  registry-key-init)
+    docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+      --user "$(id -u):$(id -g)" \
+      --mount "type=bind,source=$FACTORY_REGISTRY_SECRETS_DIR,target=/keys" \
+      --entrypoint python3 "$(env_value FACTORY_AGENT_MANAGER_IMAGE)" \
+      /app/registry_cli.py keygen --key-file /keys/age.key
+    ;;
+  registry-encrypt)
+    [[ $# -ge 3 && $# -le 4 && "$3" == /* && ( $# -eq 3 || "$4" == --replace ) ]] || {
+      echo 'Usage: ./factory.sh registry-encrypt OWNER/REPO /absolute/path/name.repo [--replace]' >&2; exit 2;
+    }
+    recipient=$(docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+      --user "$(id -u):$(id -g)" \
+      --mount "type=bind,source=$FACTORY_REGISTRY_SECRETS_DIR,target=/keys,readonly" \
+      --entrypoint age-keygen "$(env_value FACTORY_AGENT_MANAGER_IMAGE)" -y /keys/age.key)
+    output_parent=$(realpath -e -- "$(dirname -- "$3")")
+    extra=(); [[ $# -eq 3 ]] || extra=(--replace)
+    docker run --rm -it --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+      --user "$(id -u):$(id -g)" \
+      --mount "type=bind,source=$output_parent,target=/output" \
+      --entrypoint python3 "$(env_value FACTORY_AGENT_MANAGER_IMAGE)" \
+      /app/registry_cli.py encrypt "$2" --recipient "$recipient" --output "/output/$(basename -- "$3")" "${extra[@]}"
+    ;;
   github-logs) factory_compose logs --tail=100 -f github-registry ;;
   start|up)
     if [[ ${2:-} == --release-images ]]; then
@@ -1040,6 +1066,9 @@ Factory v5.7 - Reset fuer Bind-Mount-Daten
   ./factory.sh github-scan                      GitHub Repos sofort scannen (ohne n8n Publish)
   ./factory.sh github-boards-ensure             Fehlende Projects-v2-Boards/Kategorien provisionieren
   ./factory.sh github-events                    Pending Issue-Ereignisse anzeigen
+  ./factory.sh registry-key-init                Einmalig persistenten age-Schluessel erzeugen
+  ./factory.sh registry-encrypt OWNER/REPO /pfad/datei.repo [--replace]
+                                                Fine-grained Token verdeckt eingeben und verschluesseln
   ./factory.sh github-logs                      GitHub Registry Dienst-Logs
   ./factory.sh agents                            Dynamische Agent-Container anzeigen
   ./factory.sh worker-versions                   Installierte CLI-Versionen

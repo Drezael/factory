@@ -387,10 +387,13 @@ class Coordinator:
         comments = list(gh.issue_comments(run['repository'],run['issue_number']))
         task = build_task(event,live_issue,comments)
         agent=event['agent']
-        response = _manager('POST','/jobs',{'provider':agent['provider'], 'role':agent['role'],
+        request = {'provider':agent['provider'], 'role':agent['role'],
                     'repository':run['repository'], 'task':task,
                     'timeout_seconds':int(agent.get('timeout_seconds',900)),
-                    'structured_result':True})
+                    'structured_result':True}
+        if 'checkout_credential' in event:
+            request['checkout_credential'] = event['checkout_credential']
+        response = _manager('POST','/jobs',request)
         job_id=response['job_id']
         with self.app.database() as conn, conn.cursor() as cur:
             cur.execute("UPDATE factory_registry.issue_runs SET status='running',job_id=%s,updated_at=NOW() WHERE id=%s AND status='claimed' RETURNING id",(job_id,run_id))

@@ -1,3 +1,19 @@
+## Verschlüsselte Repository-Tokens und gemeinsame Provider-Logins
+
+- Rückwärtskompatible JSON-v2-Registry-Einträge mit SOPS 3.13.3 und age 1.3.2;
+  Binärdateien für amd64/arm64 mit festen SHA-256-Werten und Lizenztexten.
+- Pro Repository verschlüsselter Fine-grained Clone-Token. Entschlüsselung nur
+  im Manager, mit MAC- und Repository-Bindung; kein Rückfall auf globale Tokens
+  bei fehlerhafter Verschlüsselung. Der Token erreicht nur den Checkout-Helfer.
+- Persistenter, schreibgeschützt im Manager eingebundener age-Key; automatische
+  Nutzung nach Neustart. Explizite Schlüsselerstellung ohne Überschreiben und
+  verdeckte Tokeneingabe; Reset schützt den Schlüsselbestand.
+- Ein gemeinsames Loginprofil pro Provider für alle Rollen möglich und Standard
+  bei Neuinstallation. Frische, spezialisierte Worker und Profilsperren bleiben.
+- Bedienung und Grenzen: [REGISTRY-CREDENTIALS.md](REGISTRY-CREDENTIALS.md).
+  Bestehende Release-Inventare dokumentieren weiterhin den früheren Release;
+  neue Entwicklungsimages sind dadurch nicht als produktiv freigegeben.
+
 ## Claude-Live-Abnahme – Initialisierung nach Pro-Login
 
 - CLI 2.1.332 meldet nach Anmeldung vor der Initialisierung

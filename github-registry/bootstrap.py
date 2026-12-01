@@ -48,7 +48,17 @@ Pull Requests, Kanban-Boards und bestehende Codes bleiben unangetastet.
 Bereits laufende Container werden nicht mit Gewalt abgebrochen.
 
 Es werden NIEMALS weitere Repositories automatisch entdeckt oder registriert.
-Keine Zugangsdaten in diesem Repository ablegen!
+Keine unverschluesselten Zugangsdaten in diesem Repository ablegen!
+
+## Verschluesselte Clone-Tokens
+
+Alternativ zur URL-Zeile darf eine `.repo`-Datei ein SOPS-/age-verschluesseltes
+JSON-Dokument der Version 2 enthalten. Den Fine-grained Token nur fuer das
+Zielrepository mit `Contents: read` ausstellen. Die Factory-Befehle
+`registry-key-init` und `registry-encrypt` erstellen Schluessel und Eintrag;
+der private age-Key bleibt getrennt auf dem Host. Niemals einen Klartext-Token
+oder den privaten Schluessel committen. Anleitung: REGISTRY-CREDENTIALS.md im
+Factory-Quellrepository. Bestehende URL-Dateien bleiben gueltig.
 """
 
 

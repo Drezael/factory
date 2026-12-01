@@ -146,3 +146,12 @@ unterliegen den mitgelieferten Anthropic-Bedingungen (`LICENSE.md` und
 Archive über Integritätswerte; Notice-/SPDX-Berichte erfassen die tatsächlichen
 lokalen Images einschließlich Peer-Abhängigkeiten. Diese Änderung
 veröffentlicht keine Images und erteilt keine Distributions- oder Live-Freigabe.
+# Neue Crypto-Werkzeuge im Manager
+
+Der Manager ergänzt SOPS 3.13.3 (MPL-2.0) und age/age-keygen 1.3.2
+(BSD-3-Clause). Offizielle Release-Artefakte und Prüfsummen für amd64/arm64
+sind in `manager/crypto-tools.lock` gebunden. Die Lizenztexte liegen unter
+`manager/licenses/` und im Image unter `/usr/share/licenses/factory-crypto/`.
+Diese Ergänzung ist in einem neuen Image-Inventar zu erfassen; historische
+SBOMs der bisherigen Manager-/Registry-Images werden nicht nachträglich als
+Nachweis der neuen Entwicklungsimages verwendet.

@@ -36,6 +36,11 @@ sed -i '/^POSTGRES_PASSWORD=/d' "$TEMP/work/.env"
 (cd "$TEMP/work" && ./factory.sh repair-env >/dev/null)
 [[ "$(get_value POSTGRES_PASSWORD)" == "$old_password" ]] || fail 'Current DB alias not added'
 
+# A shared login is deliberate configuration; repair must not split reviewer off.
+sed -i 's/^FACTORY_CODEX_PROFILE_REVIEWER=.*/FACTORY_CODEX_PROFILE_REVIEWER=default/' "$TEMP/work/.env"
+(cd "$TEMP/work" && ./factory.sh repair-env >/dev/null)
+[[ "$(get_value FACTORY_CODEX_PROFILE_REVIEWER)" == default ]] || fail 'Shared reviewer login was rewritten'
+
 # Case 3: Conflicting passwords must be rejected and not silently changed.
 sed -i 's/^FACTORY_DB_PASSWORD=.*/FACTORY_DB_PASSWORD=conflicting-secret/' "$TEMP/work/.env"
 if (cd "$TEMP/work" && ./factory.sh repair-env >/dev/null 2>&1); then

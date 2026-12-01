@@ -1,9 +1,19 @@
 # Factory v5.16 – GitHub-Registry ueber URL-Dateien
 
+**Erweiterung: verschlüsselte Repository-Zugänge und ein Login je Provider.**
+Neben den bisherigen URL-Dateien werden SOPS-/age-verschlüsselte JSON-Einträge
+in `repos/*.repo` unterstützt. Der Entschlüsselungsschlüssel bleibt einmalig
+auf dem Host, die Tokenpflege erfolgt im privaten Registry-Repository.
+Alle Rollen dürfen dasselbe Provider-Login verwenden; jede Aufgabe startet
+weiterhin einen frischen, spezialisierten Worker. Gleichzeitige Nutzung
+desselben Loginprofils bleibt gesperrt.
+Einrichtung, Tokenwechsel und Wiederanlauf: [REGISTRY-CREDENTIALS.md](REGISTRY-CREDENTIALS.md).
+
 **Du gibst nur ein leeres, privates GitHub-Registry-Repository an.** n8n richtet
 `README.md` und `repos/.gitkeep` beim Start ein. Jedes zusaetzlich ueberwachte
 Repository wird durch **eine Datei `repos/<name>.repo` mit genau einer
-`https://github.com/OWNER/REPO`-URL** registriert. Datei loeschen = nach dem
+`https://github.com/OWNER/REPO`-URL** oder einem verschlüsselten JSON-v2-Eintrag
+registriert. Datei loeschen = nach dem
 naechsten erfolgreichen Scan nicht mehr ueberwachen. Es gibt keine automatische
 Repository-Suche. Kein KI-Worker ist fuer das Scanning noetig.
 

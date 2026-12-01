@@ -81,6 +81,16 @@ fi
 grep -q 'Workflow source directory' "$TMP/workflow.txt"
 sed -i '$d' .env
 
+# A reset must neither delete nor implicitly regenerate the age identity.
+printf '\nFACTORY_REGISTRY_SECRETS_DIR=./data/auth/registry-secrets\n' >> .env
+if ./factory.sh reset-data --yes --confirm RESET-FACTORY > "$TMP/key-overlap.txt" 2>&1; then
+  echo 'FAIL: age key path nested in reset data was accepted' >&2; exit 1
+fi
+grep -q 'Registry key directory' "$TMP/key-overlap.txt"
+sed -i '$d' .env
+mkdir -p data/registry-secrets
+printf 'synthetic-key-do-not-delete' > data/registry-secrets/age.key
+
 # A Docker/Compose failure must NOT delete anything.
 export FAKE_DOCKER_FAIL_DOWN=1
 if ./factory.sh reset-data --yes --confirm RESET-FACTORY > "$TMP/downfail.txt" 2>&1; then
@@ -105,6 +115,7 @@ for d in postgres n8n n8n-workflow-sync auth workspaces; do
 done
 [[ $(sha256sum .env | awk '{print $1}') == "$original_env" ]]
 [[ $(sha256sum n8n-workflows/sample.json | awk '{print $1}') == "$original_json" ]]
+[[ $(cat data/registry-secrets/age.key) == synthetic-key-do-not-delete ]]
 test -f keep.txt
 # For external bind mounts, require an explicit allowlisted root.
 mkdir -p "$TMP/external/store/postgres"

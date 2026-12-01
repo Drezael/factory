@@ -265,7 +265,7 @@ def make_event(issue, config):
     if not isinstance(number, int) or number < 1:
         raise RegistryError("Issue number invalid")
     key = hashlib.sha256(f"{repo.lower()}#{number}@{updated_at.isoformat()}".encode()).hexdigest()
-    return {
+    event = {
         'event_key': key,
         'event_type': 'github.issue.updated',
         'repository': repo,
@@ -284,6 +284,9 @@ def make_event(issue, config):
         'planning': config.get('planning', {'enabled':False}),
         'registry_path': config['registry_path'],
     }
+    if 'checkout_credential' in config:
+        event['checkout_credential'] = config['checkout_credential']
+    return event
 
 
 class SafeRedirectHandler(HTTPRedirectHandler):
@@ -349,7 +352,7 @@ class GitHubClient:
         raise RegistryError('GitHub issue pagination limit exceeded; checkpoint NOT advanced')
 
     def registry(self, slug, ref, directory):
-        """Read ONLY user-created *.repo URL files; never auto-discover repos."""
+        """Read ONLY user-created *.repo entries; never auto-discover repos."""
         try:
             return registry_files.parse_allowlist(
                 self, slug, ref, directory, parse_config=parse_config,

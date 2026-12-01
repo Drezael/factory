@@ -1,5 +1,25 @@
 # Factory v5.16 – Private GitHub-Registry als URL-Dateiliste
 
+## Verschlüsselte Zugangsdaten und gemeinsame Provider-Logins
+
+Die URL-Einträge bleiben unverändert gültig. Optional enthält eine `.repo`-Datei
+jetzt ein SOPS-verschlüsseltes JSON-Dokument der Version 2 mit Repository-URL,
+verschlüsseltem `clone_token` und age-Metadaten. Das ist keine Rückkehr zur
+früheren YAML-Registry. Klartext-Tokens werden abgewiesen.
+Einrichtung und Bedienung stehen in [REGISTRY-CREDENTIALS.md](REGISTRY-CREDENTIALS.md).
+
+n8n ruft weiterhin den Registry-Steuerungsdienst für Bootstrap, Board-Einrichtung
+und Scan auf. Dieser verwendet den Classic-Token. Die Board-Erstellung benötigt
+keinen KI-Worker. Fine-grained Tokens werden erst im Manager für den jeweiligen
+Checkout entschlüsselt; Modellcontainer erhalten weder GitHub-Token noch age-Key.
+
+Neue Installationen verwenden ein Loginprofil `default` je Provider für sämtliche
+Rollen. Vorhandene explizite Profilzuordnungen bleiben beim Upgrade erhalten.
+Für eine bestehende Installation die gewünschten `FACTORY_*_PROFILE_*`-Werte
+auf `default` setzen und den Manager kontrolliert neu konfigurieren. Die frühere
+Sperre gegen identische Developer-/Reviewer-Profile entfällt; getrennte Worker,
+Aufgabenprompts und die Sperre gegen parallele Profilnutzung bleiben erhalten.
+
 ## Upgrade der GitHub-Pipeline
 
 Die Registry legt die neuen Tabellen und Felder beim Start an. Bereits

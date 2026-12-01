@@ -20,8 +20,12 @@ RUN --mount=type=bind,source=alpine-security.lock,target=/tmp/alpine-security.lo
     rm -rf "$directory"; \
     rm -f /var/log/apk.log
 WORKDIR /app
+RUN --mount=type=bind,source=crypto-tools.lock,target=/tmp/crypto-tools.lock \
+    --mount=type=bind,source=install_crypto_tools.py,target=/tmp/install_crypto_tools.py \
+    SOURCE_DATE_EPOCH=$SOURCE_DATE_EPOCH python3 /tmp/install_crypto_tools.py /tmp/crypto-tools.lock "$TARGETARCH"
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
-COPY --chmod=0644 server.py smoke.py codex-seccomp.json claude_usage.py ./
+COPY --chmod=0644 server.py smoke.py codex-seccomp.json claude_usage.py registry_credentials.py registry_cli.py ./
+COPY --chmod=0644 licenses/ /usr/share/licenses/factory-crypto/
 EXPOSE 8080
 CMD ["python3", "/app/server.py"]

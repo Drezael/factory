@@ -285,6 +285,13 @@ services:
         target: /opt/factory-workspaces
         bind:
           create_host_path: false
+      # Persistent age identity; neither registry, n8n nor workers receive it.
+      - type: bind
+        source: ${FACTORY_REGISTRY_SECRETS_DIR:-./data/registry-secrets}
+        target: /run/factory-registry-secrets
+        read_only: true
+        bind:
+          create_host_path: false
     environment:
       FACTORY_NAME: ${FACTORY_NAME}
       FACTORY_AGENT_API_TOKEN: ${FACTORY_AGENT_API_TOKEN}

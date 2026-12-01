@@ -1306,6 +1306,10 @@ class PipelineCoordinator(lifecycle.Coordinator):
         task=lifecycle.build_task(event,approved,event.get('approved_comments',[]),role_context=task.strip())
         kwargs={'provider':provider,'role':stage,'repository':repo,'task':task,'run_id':run_id,
                 'timeout_seconds':int(event['agent'].get('timeout_seconds',900)),'structured_result':True}
+        if 'checkout_credential' in config:
+            # Only encrypted data is persisted in dispatches and sent to the manager.
+            # Retries retain their recorded credential and request fingerprint.
+            kwargs['checkout_credential'] = config['checkout_credential']
         if commit:
             kwargs['commit']=commit
         if review_base:

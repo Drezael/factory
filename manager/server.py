@@ -24,6 +24,7 @@ import uuid
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import claude_usage
+import registry_credentials
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlencode, urlsplit, parse_qs, quote
 
@@ -66,7 +67,7 @@ AUTH_ROOT = Path('/opt/factory-auth')
 AUTH_PROFILES = ('default', 'planner', 'requirements', 'architect', 'developer',
                  'tester', 'reviewer', 'security')
 ROLE_PROFILE = {
-    provider: {role: os.getenv(f'FACTORY_{provider.upper()}_PROFILE_{role.upper()}', 'reviewer' if role=='reviewer' else 'default')
+    provider: {role: os.getenv(f'FACTORY_{provider.upper()}_PROFILE_{role.upper()}', 'default')
                for role in ROLES if role != 'smoke'}
     for provider in PROVIDERS
 }
@@ -484,8 +485,6 @@ def login_profile(provider, role):
     profile = ROLE_PROFILE.get(provider, {}).get(role)
     if profile not in AUTH_PROFILES:
         raise ApiError(500, f'Invalid {provider} login profile configured for role {role}')
-    if role=='reviewer' and profile==ROLE_PROFILE.get(provider,{}).get('developer'):
-        raise ApiError(409,'Reviewer and developer require distinct login profiles')
     return profile
 
 
@@ -946,7 +945,7 @@ def create_job(payload):
     if not isinstance(payload, dict):
         raise ApiError(400, 'JSON object expected')
     allowed = {'provider', 'role', 'task', 'repository', 'ref', 'timeout_seconds', 'structured_result',
-               'run_id', 'commit', 'review_base'}
+               'run_id', 'commit', 'review_base', 'checkout_credential'}
     if set(payload) - allowed:
         raise ApiError(400, 'Unknown request fields; image/command/volumes are not accepted')
     provider = payload.get('provider', 'codex')
@@ -962,6 +961,14 @@ def create_job(payload):
         raise ApiError(400, 'task is required for this role')
     profile = login_profile(provider, role) if role != 'smoke' else ''
     repo = check_repository(payload.get('repository', ''))
+    sealed = payload.get('checkout_credential')
+    if 'checkout_credential' in payload:
+        if not repo:
+            raise ApiError(400, 'Encrypted checkout credential requires a repository')
+        try:
+            registry_credentials.validate(sealed, repo)
+        except registry_credentials.CredentialError as exc:
+            raise ApiError(400, str(exc)) from None
     ref = check_ref(payload.get('ref', ''))
     commit = payload.get('commit', '')
     review_base = payload.get('review_base', '')
@@ -1141,11 +1148,18 @@ def create_job(payload):
         if repo:
             # Checkout helper exits before the model container is created.
             # Only this helper receives the optional clone credential.
+            clone_token = GITHUB_TOKEN
+            if sealed is not None:
+                try:
+                    clone_token = registry_credentials.decrypt(sealed, repo)
+                except registry_credentials.CredentialError as exc:
+                    clear_pending_workspace(job_id)
+                    raise ApiError(409, str(exc)) from None
             checkout=dict(config)
             checkout['Env']=[item for item in env if not item.startswith(('FACTORY_CLAUDE_REVIEW_ACCESS_TOKEN=','HOME=','CODEX_HOME=','CLAUDE_CONFIG_DIR='))]
             checkout['Env'].append('FACTORY_CHECKOUT_ONLY=true')
-            if GITHUB_TOKEN:
-                checkout['Env'].append(f'FACTORY_GITHUB_TOKEN={GITHUB_TOKEN}')
+            if clone_token:
+                checkout['Env'].append(f'FACTORY_GITHUB_TOKEN={clone_token}')
             checkout['HostConfig']={**config['HostConfig'],'Mounts':mounts[:1]}
             checkout['Labels']={**labels,'factory.role':'checkout'}
             helper=engine('POST','/containers/create?'+urlencode({'name':job_name(job_id)+'-checkout'}),checkout)
