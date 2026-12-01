@@ -240,7 +240,7 @@ def claude(timeout=TIMEOUT):
         return envelope(data,now=time.time(),minimum=MIN_REMAIN)
     except subprocess.TimeoutExpired:
         return envelope({'contract_version':1,**unknown('probe_timeout')},now=time.time())
-    except (OSError,UnicodeError,ValueError,RuntimeError):
+    except (OSError,UnicodeError,ValueError,RuntimeError,TypeError,OverflowError,RecursionError):
         return envelope({'contract_version':1,**unknown('probe_contract_unsafe')},now=time.time())
     finally:
         streams.close()

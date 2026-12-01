@@ -353,6 +353,15 @@ entwerten alte Messungen. Es gibt keine Kontenrotation, Credits-Käufe oder
 Schätzung verbleibender Jobs. Ein Statuswert reserviert kein Kontingent
 und begrenzt keine Kosten während eines laufenden Jobs.
 
+Unmittelbar vor dem ersten Claude-Modellstart prüft der Manager die Freigabe
+nach Checkout und auch bei Dispatch-Wiederaufnahme erneut. Veraltete,
+ungestartete Container geben ihr Profil für eine neue Statusabfrage frei;
+die Run-ID und der Request-Hash bleiben für einen kontrollierten Retry erhalten.
+Statusfehler werden pro Profil isoliert und mit begrenztem Cooldown behandelt.
+Parallele automatische Aktualisierungen berücksichtigen unter der Erzeugungssperre
+auch inzwischen abgeschlossene Messungen. Ungültige Zahlen, Zeitstempel und
+übermäßig große oder tiefe Providerdaten führen kontrolliert zu `unknown`.
+
 Die technische Umsetzung benötigt weiterhin eine ausdrücklich autorisierte
 Live-Abnahme mit eigenem Pro-/Max-Testprofil (**BLOCK-001**); sie ist bis
 dahin nicht produktionsfreigegeben. Details zu Vertrag, Authentifizierung,

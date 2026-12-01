@@ -17,7 +17,36 @@ WINDOWS = {'session':('five_hour',300,'session'),
 
 
 def number(value):
-    return type(value) in (int,float) and math.isfinite(value)
+    return (type(value) is int and -(2**53)<value<2**53
+            or type(value) is float and math.isfinite(value) and abs(value)<2**53)
+
+
+def bounded(value):
+    """Bound untrusted graphs iteratively, including ignored additive fields."""
+    pending=[(value,0)];budget=4096;size=0
+    while pending:
+        item,depth=pending.pop();budget-=1
+        if budget<0 or depth>16:return False
+        if type(item) in (dict,list):
+            if len(item)>512:return False
+            children=list(item.items()) if type(item) is dict else enumerate(item)
+            for key,child in children:
+                if type(item) is dict:
+                    if type(key) is not str or len(key)>256:return False
+                    size+=len(key)
+                pending.append((child,depth+1))
+        elif type(item) is str:size+=len(item)
+        elif item is not None and type(item) is not bool and not number(item):return False
+        if size>65536:return False
+    return True
+
+
+def timestamp(value):
+    return number(value) and 0<=value<=253402300799
+
+
+def parameters(now,minimum):
+    return timestamp(now) and number(minimum) and 0<=minimum<=100
 
 
 def label(value):
@@ -31,6 +60,7 @@ def unknown(reason, *, model_calls=None):
 
 def normalize(report, *, now, minimum=5):
     """Project validated meters only; no provider account/session data survives."""
+    if not parameters(now,minimum) or not bounded(report):return unknown('invalid_usage_report')
     if report is None:return unknown('no_usage_report')
     if not isinstance(report,dict):return unknown('invalid_usage_report')
     rates=report.get('rate_limits')
@@ -98,13 +128,15 @@ def normalize(report, *, now, minimum=5):
 
 
 def envelope(data, *, now, minimum=5):
+    valid=parameters(now,minimum) and bounded(data)
     meta={'provider':'claude','method':'claude_sdk_usage','contract_version':CONTRACT,
-          'cli_version':CLI_VERSION,'sdk_version':SDK_VERSION,'checked_at':int(now)}
+          'cli_version':CLI_VERSION,'sdk_version':SDK_VERSION,'checked_at':int(now) if timestamp(now) else None}
+    if not valid:return meta|unknown('probe_contract_unsafe')
     if not isinstance(data,dict) or type(data.get('contract_version')) is not int or data.get('contract_version')!=CONTRACT:
         return meta|unknown('probe_contract_unsafe')
     if data.get('status')=='unknown':
         reason=data.get('reason')
-        return meta|unknown(reason if reason in REASONS else 'probe_contract_unsafe',
+        return meta|unknown(reason if isinstance(reason,str) and reason in REASONS else 'probe_contract_unsafe',
                             model_calls=0 if type(data.get('model_calls')) is int and data.get('model_calls')==0 else None)
     if (data.get('cli_version')!=CLI_VERSION or data.get('sdk_version')!=SDK_VERSION
             or type(data.get('model_calls')) is not int or data['model_calls']!=0):
@@ -120,11 +152,12 @@ def envelope(data, *, now, minimum=5):
 
 def validate_result(data, *, minimum=5):
     """Revalidate an untrusted log result instead of accepting old PTY positives."""
-    if (not isinstance(data,dict) or data.get('provider')!='claude'
+    if (not bounded(data) or not number(minimum) or not 0<=minimum<=100
+            or not isinstance(data,dict) or data.get('provider')!='claude'
             or type(data.get('contract_version')) is not int or data['contract_version']!=CONTRACT
             or data.get('method')!='claude_sdk_usage' or data.get('cli_version')!=CLI_VERSION
-            or data.get('sdk_version')!=SDK_VERSION or not number(data.get('checked_at'))
-            or data.get('reason') not in REASONS):return unknown('probe_contract_unsafe')
+            or data.get('sdk_version')!=SDK_VERSION or not timestamp(data.get('checked_at'))
+            or not isinstance(data.get('reason'),str) or data.get('reason') not in REASONS):return unknown('probe_contract_unsafe')
     status=data.get('status')
     if status=='unknown' and not data.get('buckets'):
         return {k:data[k] for k in ('provider','method','contract_version','cli_version','sdk_version','checked_at')}|unknown(data['reason'])
@@ -142,7 +175,7 @@ def validate_result(data, *, minimum=5):
                  'severity':'normal','is_active':True,'resets_at':None,'scope':None}
             if scope is not None:row['scope']={k:None if v is None else {'display_name':v} for k,v in scope.items()}
             if w['resets_at'] is not None:
-                if not number(w['resets_at']):raise ValueError()
+                if not timestamp(w['resets_at']):raise ValueError()
                 row['resets_at']=datetime.fromtimestamp(w['resets_at'],__import__('datetime').timezone.utc).isoformat()
             raw.append(row)
         clean=normalize({'rate_limits':{'limits':raw,'extra_usage':{'is_enabled':data.get('extra_usage_enabled')}}},

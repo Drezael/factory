@@ -1,3 +1,17 @@
+## Claude-Limit-Monitor – CR-042 bis CR-045
+
+- Abschließende Startfreigabe nach Vorbereitung und bei Recovery; Image-ID-Pinning,
+  Bereinigung ungestarteter Container und alter Credential-Kopien bei erhaltener
+  Dispatch-Identität. Laufende und abgeschlossene Jobs werden nicht neu gestartet.
+- Profilfehler inklusive Image-, Auth-, Create- und Startfehler isoliert;
+  datensparsame Fehler und persistenter, zeitlich begrenzter Cooldown.
+- Fälligkeit, abgeschlossene Messungen, Belegung und Kapazität unter CREATE_LOCK
+  erneut geprüft; manuelle Einzelabfragen behalten ihre Sicherheitsgrenzen.
+- Defensive Zahlen-, Timestamp-, Typ-, Größen- und Tiefenvalidierung beidseitig;
+  SDK-Pflichtfeld severity bleibt erhalten. Regressionen und Release-Nachweise
+  siehe [Nachbesserungsbericht](CLAUDE-LIMITS-CR-042-045.md).
+- BLOCK-001 bleibt offen; keine produktive Bereitstellung oder Veröffentlichung.
+
 ## Claude-Limit-Monitor – technische Umsetzung, Live-Abnahme ausstehend
 
 - Gepinntes Agent SDK 0.3.332 mit unveränderter CLI 2.1.332, nativer Usage-

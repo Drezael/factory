@@ -1,0 +1,272 @@
+{
+  "instruction": "factory-claude-limits-anweisung.md",
+  "base_commit": "08d57104a12de869a95bdcf00aa9909f3211409d",
+  "checked_at": "2026-11-30T14:15:08.388985+00:00",
+  "status": "implemented_offline_verified_live_pending",
+  "production_ready": false,
+  "blockers": [
+    {
+      "id": "BLOCK-001",
+      "reason": "No separately authorized real Pro/Max test profile and provider-network permission supplied; no real provider login or live quota comparison performed."
+    }
+  ],
+  "sdk_version": "0.3.332",
+  "cli_version": "2.1.332",
+  "contract_version": 1,
+  "sdk_archive_integrity": "sha512-N0ejnrTLMNJYXkvhdmLEy8QSfjym2ljJCkUBCrLKesYNGgqooi8zHDHawNsi+An6zav/ImPnpi27sbRsRjfcOw==",
+  "python_suite": {
+    "passed": 192,
+    "skipped_then_verified_in_isolated_postgresql": 8,
+    "subtests_passed": 112
+  },
+  "postgresql_suite": {
+    "passed": 9,
+    "scope": "Existing eight database tests plus workflow test, isolated PostgreSQL only."
+  },
+  "node_suite": {
+    "passed": 9
+  },
+  "shell_suite": {
+    "passed": 5
+  },
+  "actual_sdk_synthetic_protocol": {
+    "actual_sdk": "0.3.332",
+    "synthetic_protocol": true,
+    "model_requests": 0,
+    "model_calls": 0,
+    "pii_removed": true
+  },
+  "actual_cli_offline_native_usage": [
+    {
+      "handshake_version": "2.1.332",
+      "builtin_usage": true,
+      "input_sent_before_handshake": false
+    },
+    {
+      "type": "system",
+      "subtype": "init",
+      "sessionMatch": true,
+      "tools": [],
+      "mcp_servers": [],
+      "plugins": [
+        {
+          "name": "cc-plugin-agents-md",
+          "path": "builtin",
+          "source": "cc-plugin-agents-md@builtin"
+        },
+        {
+          "name": "cc-plugin-telemetry",
+          "path": "builtin",
+          "source": "cc-plugin-telemetry@builtin"
+        },
+        {
+          "name": "cc-plugin-privacy",
+          "path": "builtin",
+          "source": "cc-plugin-privacy@builtin"
+        },
+        {
+          "name": "cc-plugin-plugin-authoring",
+          "path": "builtin",
+          "source": "cc-plugin-plugin-authoring@builtin"
+        }
+      ],
+      "apiKeySource": "none",
+      "permissionMode": "dontAsk"
+    },
+    {
+      "type": "assistant",
+      "sessionMatch": true,
+      "has_usage_report": false
+    },
+    {
+      "type": "result",
+      "subtype": "success",
+      "sessionMatch": true,
+      "is_error": false,
+      "local_command": "usage",
+      "num_turns": 0,
+      "usage": {
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "input_tokens": 0,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "output_tokens": 0,
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "modelUsage": {},
+      "total_cost_usd": 0,
+      "permission_denials": []
+    }
+  ],
+  "actual_manager_probe": {
+    "probe_status": "unknown",
+    "reason": "auth_invalid",
+    "contract_version": 1,
+    "method": "claude_sdk_usage",
+    "model_calls": 0,
+    "image_id": "sha256:e5a6e8e201918658ff5b49f003505271f6b9784a6581bde538a4d5835fa3fda5",
+    "network": "none",
+    "mounts": 1,
+    "allow_policy_still_blocked": true,
+    "model_job_rejected_http": 429,
+    "real_credentials_used": false,
+    "login_generation_invalidated_cache": true,
+    "logout_invalidated_cache": true
+  },
+  "image_sources_sha256": {
+    "claude:/opt/factory/limits.py": "2318f1fa95f21db852d1865b77d6838f79045fbf82de015a91bc27618482f238",
+    "claude:/opt/factory/claude_usage.py": "91835d780fda17fd0b6d8fde84bc77a20755b2e2b1578996c3509ea206d8fb64",
+    "claude:/opt/factory-deps/claude-limits.mjs": "4b9dc9abf5a8563bce68d01bed0e7a35f81d79d8e346559137a143b85586d758",
+    "manager:/app/server.py": "c4b31a7e01b5318d08d42a37656b4863e3199deac8fade42679d3b47bbe9d30e",
+    "manager:/app/claude_usage.py": "91835d780fda17fd0b6d8fde84bc77a20755b2e2b1578996c3509ea206d8fb64"
+  },
+  "images": [
+    {
+      "image": "factory-audit-codex:locked",
+      "image_id": "sha256:6f0ccdca17bf7ec6d3ebe61fcd3163e4abbf3965bcd7800ca5963bfaf8940613",
+      "platform": "linux/amd64"
+    },
+    {
+      "image": "factory-audit-claude:locked",
+      "image_id": "sha256:e5a6e8e201918658ff5b49f003505271f6b9784a6581bde538a4d5835fa3fda5",
+      "platform": "linux/amd64"
+    },
+    {
+      "image": "factory-audit-gemini:locked",
+      "image_id": "sha256:60cb468f840b202a579d138ee0594708e80c9f6ca88178f413f026c7d7203d19",
+      "platform": "linux/amd64"
+    },
+    {
+      "image": "factory-audit-registry:locked",
+      "image_id": "sha256:bc5a020bc935f4648e75ec910bcbb32bad1f4e73320516e8ba225839e307e73c",
+      "platform": "linux/amd64"
+    },
+    {
+      "image": "factory-audit-manager:locked",
+      "image_id": "sha256:936577628140cbaa9044654c454a738bc087d39acebb87603edb9e6b1de4d552",
+      "platform": "linux/amd64"
+    },
+    {
+      "image": "factory-audit-n8n:locked",
+      "image_id": "sha256:70abeea342c045b7441dbcb3cecf131842d607845a42315205b0677d190197b9",
+      "platform": "linux/amd64"
+    },
+    {
+      "image": "factory-audit-postgres:locked",
+      "image_id": "sha256:04dc87672e64970acce242f6963b6fcaef3fcf7f5ba5a8f004dd22c213c58f41",
+      "platform": "linux/amd64"
+    }
+  ],
+  "builds": "All seven release components built from working tree and independent fresh source. Corrective component builds completed before final inventory; all seven final IDs and RootFS layers match. linux/amd64 only.",
+  "release_audit": "All 21 decoded SPDX/notice/vulnerability reports, loaded images, independent rebuild IDs, resident Compose images and successful database-setup verified; release-security --verify passed.",
+  "unresolved_prioritized_scanner_matches": 0,
+  "codex_credential_regression": "Actual client/tools against offline synthetic API passed for all five reader roles.",
+  "source_sha256": {
+    ".dockerignore": "81963268000d7f952a716ba6a78f13ba53e3022c7a6b3bd0a63b721e79f9ceb9",
+    "factory-claude-limits-anweisung.md": "0cc4d0383ec2009ae82aecf2fb21d1c0d624c6bcf4044f2876da7569f8d960ac",
+    "factory.sh": "d1e6b8dc4b01dae6b8be537ff0a66dbd7fb0ac04b8291ec5749ca16747382a22",
+    "manager/Dockerfile": "4ca4dea804241988df619fc4ca026c56d7795c5e1c5892a82e039f5d8453dfab",
+    "manager/alpine-security.lock": "06879e7c68527dcb8be5b3ad9519ac679a81374e0ff35a7cb4e8d39b59b7e0fa",
+    "manager/claude_usage.py": "91835d780fda17fd0b6d8fde84bc77a20755b2e2b1578996c3509ea206d8fb64",
+    "manager/codex-seccomp.json": "af2070db0e5941d753bda580a1b0c476b6e67627c4b4044ca26c7688a0f71262",
+    "manager/server.py": "c4b31a7e01b5318d08d42a37656b4863e3199deac8fade42679d3b47bbe9d30e",
+    "manager/smoke.py": "e22a2d02b29d34a786fe7637cceb38a8eecaafc8046e52457bc6e0924132d6ec",
+    "n8n-workflows/01-factory-systemstatus.json": "70f024b17730daa0867c7d51cfbd8e7126558823ad2b1e14e2ed1979b945df1a",
+    "n8n-workflows/02-factory-agent-job.json": "5f750ee3543317df9ae9bddc38e7da0d707670da529447f3a6f186bc545be2a9",
+    "n8n-workflows/03-factory-smoke-alle-provider.json": "4b22fc3d5fa00b113a18a5bad59d117927b64d4a2e85e461bdb9eb89d96a6e96",
+    "n8n-workflows/04-factory-github-registry-scan.json": "49c880d287d15d8270a3fc59ae9fc6b7b466c1592e372a5c081f0f4b5b202d3a",
+    "n8n-workflows/05-factory-github-issue-inbox.json": "2547712323f48ed75e4904e708c480555f2fc4b7030907b7be8bd943ae1e1907",
+    "n8n-workflows/06-factory-github-registry-status.json": "2535fcb28c67404ebd62fc025556a30469a5404dc7d5bf4e69362b5792023f92",
+    "n8n-workflows/07-factory-github-issue-runner.json": "f00a7023b4768b880fe9db6da2ddef821413808771e6897c34c6cf67c6f89a13",
+    "n8n-workflows/08-factory-pr-merge-gate.json": "d7441a71835c060c530828accd65db284b1fbb0ab0b9069538e13f98d1f125f6",
+    "n8n-workflows/09-factory-kanban-ensure.json": "9a359f5a807466d6004bee60735d8c60fe5e8923d1b3074cb3d0816f1746a66b",
+    "n8n-workflows/10-factory-ki-limit-monitor.json": "59686ca84a72da01ce9e5b190dd7b1f23c085b37aa7a5bcfebf4b80ae6a294bf",
+    "n8n-workflows/factory-agent-smoke.json": "0b4224df2fc225e9bd04c5e43a2c0dfac61fc5737d620a39d406cde23ddc01ef",
+    "n8n-workflows/factory-provider-smoke.json": "804f0be82d31d04919de6e3922c307d55f983d67f2a0d4cafe304ae3f8291ba5",
+    "tests/check_claude_protocol.mjs": "4b440f8cffa67698c4d9658df488fa501b48cbbcc93e39db9ba97124fafb5f7d",
+    "tests/check_claude_sdk.mjs": "f64757611128140c9102f5e3a6f3f3e8a2376c0c63991b1ee71934892c14cd16",
+    "tests/check_codex_credentials.py": "f8b32bad7539cdfc74ac2afadf8809570602b5fb1a72434672bb1c4154fd67fa",
+    "tests/check_graphicsmagick.mjs": "980ee5c1a82c0fea2473ec2aa09df00b204b6464c1ad7550750f41efa663f6cd",
+    "tests/codex_credential_canary.py": "1c74064c08749717a874b2897744e145c9bc60b766693648fbc2f05179c7e97e",
+    "tests/fixtures/backend.yaml": "58c151b44afec7263d02a4ce76f1d56a17ae6337f8f59531cca2486b93e44b79",
+    "tests/fixtures/claude-usage/fake-claude.py": "7ec063a887cb7bb6d1ace222121bc98babffc08ea256962d253f4985548363f8",
+    "tests/fixtures/claude-usage/usage-valid.json": "63526fa177f1a50665f1a81ecfcb84bd9935b82c431663e09f65d2c0bde16312",
+    "tests/test_board_planning.py": "3d13326ce9afd1ef9d72fde0156ec4602762823d6a887b0c8e4ca2199519e62a",
+    "tests/test_claim_scheduler.py": "64ee2c887b5c65c78da6667881259ff2ee0dcad48d334e5bb9b830035a4315b8",
+    "tests/test_claude_limits.mjs": "d42c3844d2e9b57b42d2dc3943019df3aa8e7bccaa1b5c36b0c887d9dc1d2f7a",
+    "tests/test_claude_usage.py": "55030570c4f6107868a7b66dc428dcbeccf54dc326c6684d82c8cb0891d087d5",
+    "tests/test_development_intake.py": "beeaf95de7dbfac566d8c494137d5c66e9c6deae126b1abdace2a491ede430e3",
+    "tests/test_env_repair.sh": "982931670476f3d19ade05d7a5f9deeb2470e083b051ab9db196e71c86a82de8",
+    "tests/test_github_registry.py": "64ba340364b85ec50f2a0b724de8081f538f28b1afd68eb2bda138c801494b5c",
+    "tests/test_intake_priority.py": "335c5f78d2ed6ff476909e89004785d057d6148e5a0e03e2e2ef9416b91b7b11",
+    "tests/test_issue_status_flow.py": "c1ebc6038953b1196a7734c5805fe3cdc895c3b553382b6550e1bcd12a304ddf",
+    "tests/test_latest_pentest.py": "14ddf0dcf4c911d0fe599c37446d83a8f35df4593d8fb53b6219d2a1e705fd7c",
+    "tests/test_limits_monitor.py": "cbe418e6caf7458ed59d4c6bebb372e85c864f6cd0877ecdebbc114fefcfb9e5",
+    "tests/test_manager.py": "00a2fdbecce7b8ad6a15f009684145ed3d32868a8c46295aaacb293d12afdf35",
+    "tests/test_n8n_security.mjs": "59a4edec3eb79a052b3d755bd628967cecc6ecde7a3d8288926f37668309fb59",
+    "tests/test_pentest_regressions.py": "ae302eb4cc7bfd8bed27a9d8a99267e92728fa9b14dbc9d7a2858415f057100c",
+    "tests/test_pipeline.py": "4f04c83e91f4db9ea04ac00be843b4b2b2499bd619ab646353bedacaf76a6dc6",
+    "tests/test_registry_allowlist.py": "3f764db708c118eba9b452e4f58cf627912af1524101b68ff54f042f48f1bbdb",
+    "tests/test_release_security.py": "81757477257307349eecb871fa21bba6a0bbf4fe07c06c23f76d0ca8ecf2a81c",
+    "tests/test_reset_data.sh": "9da8259ca8b98034bf57a30c378ded0bb471e6f7865c23aef15006ca09cb9c20",
+    "tests/test_typed_intake.py": "e3fdbd980622f1eea1e309cd41dab0f201c4be4abbb9ed93b321bf2a49a1ca0b",
+    "tests/test_worker.py": "2505765256ee8db1ddd96650495e65172addc57918ea5253e0ce776d728fcf1a",
+    "tests/test_workflow_auto_compose.sh": "9839f9c1f4297d72763859413d9703a17254346f8f6286a317029522b5bcc13f",
+    "tests/test_workflow_import.sh": "bf72cc29c6608a3ee43106b150e04d1c928b230b4ed84868fbf470d093795ed5",
+    "tests/test_workflow_mount.sh": "492bef9749be3095abe8cf810c68a0cbbcf7ba202365477cf40cefac8f6c653c",
+    "tests/test_workflow_sync.py": "b5fa41a8cbb9d87110d3f8c6ef20e0f9d651c4cffc0b5c52bef6fc31b382d580",
+    "worker/Dockerfile.claude": "c5c479efb5fe1e486153bb28432eb9b0808b6393cfe1d3f8b67693b7cdfdff81",
+    "worker/Dockerfile.codex": "6fb99735ed60a7c35954a831902eed228b0da4a41f591e3b1338d7a12cd5abdc",
+    "worker/Dockerfile.gemini": "68e52566292c7306940ab83c26885b6b94c338a697046207a671eaa2af81b3b2",
+    "worker/agent.py": "73ccc1ba4f5c9815cad1a87b6741bf5e2c22940c480ce804de3c615957157e3c",
+    "worker/build-curl.py": "f8ff0f3528003cabfc59ad755e9808020da7a02a6a016e70c8bcf7dc47068ca6",
+    "worker/claude-limits.mjs": "4b9dc9abf5a8563bce68d01bed0e7a35f81d79d8e346559137a143b85586d758",
+    "worker/codex-requirements.toml": "1f30e43311961736aae8a3e29a0356c9fd6ee1241f3f0dec8ddfe1f414749543",
+    "worker/debian.sources": "7617af9950f2d80570f5f9320c1143e93b69a2e26088d9f2202c0791eb62daf5",
+    "worker/git-askpass.sh": "0002def41ea3e8ad7d34d7b42d9abd7d608d100224fd034f25e15dc212261440",
+    "worker/limits.py": "2318f1fa95f21db852d1865b77d6838f79045fbf82de015a91bc27618482f238",
+    "worker/locks/claude/package-lock.json": "8c13524ee340e5da320b818b4ab0159d573126b12575e7ae28600cd8fdc51af8",
+    "worker/locks/claude/package.json": "2017f5eea99213e3d6eb660b57fac38613816ff7425c13060ff199d01c8bcb5c",
+    "worker/locks/codex/package-lock.json": "f3594a2e9623dfe88e085b3285f7c58267555513771f10d3e0cbe926d14678b2",
+    "worker/locks/codex/package.json": "2de411796de6ba48ec3ae007f85c9f9515ac9962ccd3c23c4f8fca997ce1ebc8",
+    "worker/locks/gemini/package-lock.json": "ce2af7e9fcf3266aa74a654ce14e75545757e9019cee85761d98acdc0b4e5c50",
+    "worker/locks/gemini/package.json": "e13e653ade5e8a49347dd9446b73c7526243a4bc448cf54de5ac93ca1f75e792"
+  },
+  "decisions": [
+    "Claude unknown always blocks even under global allow.",
+    "Known unsupported billing plans remain unknown; complete standard windows required.",
+    "Every valid scoped meter participates; no model-aware routing.",
+    "CLI builtin plugin identities are pinned to the four actually observed official builtin names; no user plugins/MCP/tools.",
+    "Legacy empty ready markers use descriptor-checked device/inode/mtime identity; new official logins use atomic random generation IDs.",
+    "Reset expiry and login generation changes can trigger immediate refresh; ordinary errors keep bounded cooldown.",
+    "No account-capacity summation, credential backwrite, private OAuth HTTP API or model fallback."
+  ],
+  "limitations": [
+    "No live subscription quota, OAuth refresh, organization policy or provider egress acceptance; BLOCK-001 remains open.",
+    "An empty-login native CLI has no usage_report: its local command/zero ledger observation is not a real quota result.",
+    "The synthetic CLI/SDK transport test is explicitly a fixture, not the production CLI quota response.",
+    "No ARM64 execution, production deployment, image publication, GitHub writes, pushes or merges.",
+    "Three pre-existing n8n version-specific attribution gaps remain; see THIRD-PARTY.md."
+  ],
+  "worker_smokes": {
+    "codex": "passed",
+    "claude": "passed",
+    "gemini": "passed"
+  },
+  "historical_only": true,
+  "snapshot_commit": "59e9279dcba226126fda466787ab67366f4beb3b"
+}

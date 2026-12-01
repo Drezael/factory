@@ -29,7 +29,7 @@ class FakeEngine:
         url = urlsplit(path)
         segments = url.path.strip('/').split('/')
         if segments[0] == 'images':
-            return {'Config':{'Labels':{'factory.codex.credential-policy':'deny-auth-v1'}}}
+            return {'Id':'fake-image','Config':{'Labels':{'factory.codex.credential-policy':'deny-auth-v1','factory.claude-usage-contract':'1'}}}
         if url.path == '/_ping':
             return b'OK' if binary else 'OK'
         if url.path == '/containers/json':
@@ -297,7 +297,7 @@ class ValidationTests(unittest.TestCase):
                     self.assertTrue(manager.auth_ready(provider, 'default'))
                     job = manager.create_job({'provider': provider, 'role': 'developer', 'task': 'test'})
                     data = fake.containers[manager.job_name(job['job_id'])]['Config']
-                    self.assertEqual(data['Image'], manager.IMAGE_PREFIX + '-' + provider + ':' + manager.IMAGE_TAG)
+                    self.assertEqual(data['Image'], 'fake-image' if provider=='claude' else manager.IMAGE_PREFIX + '-' + provider + ':' + manager.IMAGE_TAG)
                     self.assertEqual(data['HostConfig']['Mounts'][1]['Source'],
                                      str(manager.HOST_WORKSPACE_ROOT / '.login-seeds' / job['job_id']))
                     self.assertEqual(data['Labels']['factory.provider'], provider)

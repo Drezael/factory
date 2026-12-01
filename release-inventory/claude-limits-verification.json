@@ -1,8 +1,8 @@
 {
   "instruction": "factory-claude-limits-anweisung.md",
   "base_commit": "08d57104a12de869a95bdcf00aa9909f3211409d",
-  "checked_at": "2026-11-30T14:15:08.388985+00:00",
-  "status": "implemented_offline_verified_live_pending",
+  "checked_at": "2026-12-01T13:27:07.383146+00:00",
+  "status": "CR-042_to_CR-045_fixed_offline_verified_live_pending",
   "production_ready": false,
   "blockers": [
     {
@@ -15,19 +15,29 @@
   "contract_version": 1,
   "sdk_archive_integrity": "sha512-N0ejnrTLMNJYXkvhdmLEy8QSfjym2ljJCkUBCrLKesYNGgqooi8zHDHawNsi+An6zav/ImPnpi27sbRsRjfcOw==",
   "python_suite": {
-    "passed": 192,
+    "passed": 214,
     "skipped_then_verified_in_isolated_postgresql": 8,
-    "subtests_passed": 112
+    "subtests_passed": 130,
+    "command": "/tmp/factory-continued-test-env/bin/python -m pytest -q",
+    "new_CR_regression_tests": 22
   },
   "postgresql_suite": {
     "passed": 9,
-    "scope": "Existing eight database tests plus workflow test, isolated PostgreSQL only."
+    "scope": "Eight isolated database cases plus workflow test; unique temporary database, synthetic service credentials, dropped after execution."
   },
   "node_suite": {
-    "passed": 9
+    "passed": 9,
+    "command": "node --test tests/test_claude_limits.mjs"
   },
   "shell_suite": {
-    "passed": 5
+    "passed": 5,
+    "scripts": [
+      "tests/test_env_repair.sh",
+      "tests/test_reset_data.sh",
+      "tests/test_workflow_auto_compose.sh",
+      "tests/test_workflow_import.sh",
+      "tests/test_workflow_mount.sh"
+    ]
   },
   "actual_sdk_synthetic_protocol": {
     "actual_sdk": "0.3.332",
@@ -118,7 +128,7 @@
     "contract_version": 1,
     "method": "claude_sdk_usage",
     "model_calls": 0,
-    "image_id": "sha256:e5a6e8e201918658ff5b49f003505271f6b9784a6581bde538a4d5835fa3fda5",
+    "image_id": "sha256:3e48c87177ffa584a230c01484b7de2cf8623dffaac693b6b2cc9bf1e5bd0419",
     "network": "none",
     "mounts": 1,
     "allow_policy_still_blocked": true,
@@ -128,26 +138,28 @@
     "logout_invalidated_cache": true
   },
   "image_sources_sha256": {
-    "claude:/opt/factory/limits.py": "2318f1fa95f21db852d1865b77d6838f79045fbf82de015a91bc27618482f238",
-    "claude:/opt/factory/claude_usage.py": "91835d780fda17fd0b6d8fde84bc77a20755b2e2b1578996c3509ea206d8fb64",
-    "claude:/opt/factory-deps/claude-limits.mjs": "4b9dc9abf5a8563bce68d01bed0e7a35f81d79d8e346559137a143b85586d758",
-    "manager:/app/server.py": "c4b31a7e01b5318d08d42a37656b4863e3199deac8fade42679d3b47bbe9d30e",
-    "manager:/app/claude_usage.py": "91835d780fda17fd0b6d8fde84bc77a20755b2e2b1578996c3509ea206d8fb64"
+    "manager:/app/server.py": "39d96f1e61416f5599a9f7a20e0914a96419f7eb6884469f9b7df3f843d09390",
+    "manager:/app/claude_usage.py": "9c572b4dafe055def9bf161a47a24babcf83b0bb4905b7f63113ac22f4071de3",
+    "codex:/opt/factory/limits.py": "1dfe4de8ff0f7f4197b7f39efe8014b422e4a2820e193833c05b6b78323f22a2",
+    "gemini:/opt/factory/limits.py": "1dfe4de8ff0f7f4197b7f39efe8014b422e4a2820e193833c05b6b78323f22a2",
+    "claude:/opt/factory/limits.py": "1dfe4de8ff0f7f4197b7f39efe8014b422e4a2820e193833c05b6b78323f22a2",
+    "claude:/opt/factory/claude_usage.py": "9c572b4dafe055def9bf161a47a24babcf83b0bb4905b7f63113ac22f4071de3",
+    "claude:/opt/factory-deps/claude-limits.mjs": "4b9dc9abf5a8563bce68d01bed0e7a35f81d79d8e346559137a143b85586d758"
   },
   "images": [
     {
       "image": "factory-audit-codex:locked",
-      "image_id": "sha256:6f0ccdca17bf7ec6d3ebe61fcd3163e4abbf3965bcd7800ca5963bfaf8940613",
+      "image_id": "sha256:a90bdfa8b931416e52375b920a5f854c81d4225caf8e1ff12a8e7d6894bbebce",
       "platform": "linux/amd64"
     },
     {
       "image": "factory-audit-claude:locked",
-      "image_id": "sha256:e5a6e8e201918658ff5b49f003505271f6b9784a6581bde538a4d5835fa3fda5",
+      "image_id": "sha256:3e48c87177ffa584a230c01484b7de2cf8623dffaac693b6b2cc9bf1e5bd0419",
       "platform": "linux/amd64"
     },
     {
       "image": "factory-audit-gemini:locked",
-      "image_id": "sha256:60cb468f840b202a579d138ee0594708e80c9f6ca88178f413f026c7d7203d19",
+      "image_id": "sha256:2013ce9b279262c1f1f013314dbc1340fef886d8cbfbf4ffa4e7ae4396dcb619",
       "platform": "linux/amd64"
     },
     {
@@ -157,7 +169,7 @@
     },
     {
       "image": "factory-audit-manager:locked",
-      "image_id": "sha256:936577628140cbaa9044654c454a738bc087d39acebb87603edb9e6b1de4d552",
+      "image_id": "sha256:324ac965860e71475cd5fe9311ed90e5dc0599a7ce0d59c084c578806c65eba0",
       "platform": "linux/amd64"
     },
     {
@@ -171,19 +183,23 @@
       "platform": "linux/amd64"
     }
   ],
-  "builds": "All seven release components built from working tree and independent fresh source. Corrective component builds completed before final inventory; all seven final IDs and RootFS layers match. linux/amd64 only.",
-  "release_audit": "All 21 decoded SPDX/notice/vulnerability reports, loaded images, independent rebuild IDs, resident Compose images and successful database-setup verified; release-security --verify passed.",
+  "builds": "All seven components built from working tree and independent fresh source with the existing release-build pins/epoch. Final manager A/B rebuilt after sanitized Docker diagnostics and retry cleanup. All seven final IDs, OS/architecture and RootFS layer arrays match. linux/amd64 only.",
+  "release_audit": "release-audit.py --verify --rebuilt-prefix factory-audit-fresh --runtime-project /tmp/factory-claude-cr-lab passed: all 21 SPDX/notice/vulnerability reports, seven identities/rebuilds, resident Compose images and database-setup exit 0. release-security.py --verify passed.",
   "unresolved_prioritized_scanner_matches": 0,
-  "codex_credential_regression": "Actual client/tools against offline synthetic API passed for all five reader roles.",
+  "codex_credential_regression": "Actual Codex client/tools against local synthetic API passed all five reader roles; /auth, /login-seed, aliases and proc-root paths denied without canary disclosure.",
   "source_sha256": {
     ".dockerignore": "81963268000d7f952a716ba6a78f13ba53e3022c7a6b3bd0a63b721e79f9ceb9",
+    "CHANGELOG.md": "2167095d53fdd0f79a43f0589a6445e0b6099f394005add11fdf086f558f253d",
+    "CLAUDE-LIMITS-CR-042-045.md": "b84e1bb28ba23b9d9a1f3640aa895735f4b52f57d1e105291ce86c236c9a9435",
+    "README.md": "7ce726898800c8b6395045dbf378910ce9aa44b86a7f30c4f6c26b5cb8840d43",
+    "UPDATE-claude-limits.md": "c095c688de8d047efd0bac7f5f7d370967d5549fe486388e894dc25431c48895",
     "factory-claude-limits-anweisung.md": "0cc4d0383ec2009ae82aecf2fb21d1c0d624c6bcf4044f2876da7569f8d960ac",
     "factory.sh": "d1e6b8dc4b01dae6b8be537ff0a66dbd7fb0ac04b8291ec5749ca16747382a22",
     "manager/Dockerfile": "4ca4dea804241988df619fc4ca026c56d7795c5e1c5892a82e039f5d8453dfab",
     "manager/alpine-security.lock": "06879e7c68527dcb8be5b3ad9519ac679a81374e0ff35a7cb4e8d39b59b7e0fa",
-    "manager/claude_usage.py": "91835d780fda17fd0b6d8fde84bc77a20755b2e2b1578996c3509ea206d8fb64",
+    "manager/claude_usage.py": "9c572b4dafe055def9bf161a47a24babcf83b0bb4905b7f63113ac22f4071de3",
     "manager/codex-seccomp.json": "af2070db0e5941d753bda580a1b0c476b6e67627c4b4044ca26c7688a0f71262",
-    "manager/server.py": "c4b31a7e01b5318d08d42a37656b4863e3199deac8fade42679d3b47bbe9d30e",
+    "manager/server.py": "39d96f1e61416f5599a9f7a20e0914a96419f7eb6884469f9b7df3f843d09390",
     "manager/smoke.py": "e22a2d02b29d34a786fe7637cceb38a8eecaafc8046e52457bc6e0924132d6ec",
     "n8n-workflows/01-factory-systemstatus.json": "70f024b17730daa0867c7d51cfbd8e7126558823ad2b1e14e2ed1979b945df1a",
     "n8n-workflows/02-factory-agent-job.json": "5f750ee3543317df9ae9bddc38e7da0d707670da529447f3a6f186bc545be2a9",
@@ -208,6 +224,7 @@
     "tests/test_board_planning.py": "3d13326ce9afd1ef9d72fde0156ec4602762823d6a887b0c8e4ca2199519e62a",
     "tests/test_claim_scheduler.py": "64ee2c887b5c65c78da6667881259ff2ee0dcad48d334e5bb9b830035a4315b8",
     "tests/test_claude_limits.mjs": "d42c3844d2e9b57b42d2dc3943019df3aa8e7bccaa1b5c36b0c887d9dc1d2f7a",
+    "tests/test_claude_review.py": "51576e670eee6f1a339a3e128a51f2decf2ac872a3bb58f597dcafd8d5fbcc3b",
     "tests/test_claude_usage.py": "55030570c4f6107868a7b66dc428dcbeccf54dc326c6684d82c8cb0891d087d5",
     "tests/test_development_intake.py": "beeaf95de7dbfac566d8c494137d5c66e9c6deae126b1abdace2a491ede430e3",
     "tests/test_env_repair.sh": "982931670476f3d19ade05d7a5f9deeb2470e083b051ab9db196e71c86a82de8",
@@ -216,7 +233,7 @@
     "tests/test_issue_status_flow.py": "c1ebc6038953b1196a7734c5805fe3cdc895c3b553382b6550e1bcd12a304ddf",
     "tests/test_latest_pentest.py": "14ddf0dcf4c911d0fe599c37446d83a8f35df4593d8fb53b6219d2a1e705fd7c",
     "tests/test_limits_monitor.py": "cbe418e6caf7458ed59d4c6bebb372e85c864f6cd0877ecdebbc114fefcfb9e5",
-    "tests/test_manager.py": "00a2fdbecce7b8ad6a15f009684145ed3d32868a8c46295aaacb293d12afdf35",
+    "tests/test_manager.py": "6b6e79de71ef58c1318686a91e09ef0d779d276cc4bf06d1b5154d350f39eebe",
     "tests/test_n8n_security.mjs": "59a4edec3eb79a052b3d755bd628967cecc6ecde7a3d8288926f37668309fb59",
     "tests/test_pentest_regressions.py": "ae302eb4cc7bfd8bed27a9d8a99267e92728fa9b14dbc9d7a2858415f057100c",
     "tests/test_pipeline.py": "4f04c83e91f4db9ea04ac00be843b4b2b2499bd619ab646353bedacaf76a6dc6",
@@ -238,7 +255,7 @@
     "worker/codex-requirements.toml": "1f30e43311961736aae8a3e29a0356c9fd6ee1241f3f0dec8ddfe1f414749543",
     "worker/debian.sources": "7617af9950f2d80570f5f9320c1143e93b69a2e26088d9f2202c0791eb62daf5",
     "worker/git-askpass.sh": "0002def41ea3e8ad7d34d7b42d9abd7d608d100224fd034f25e15dc212261440",
-    "worker/limits.py": "2318f1fa95f21db852d1865b77d6838f79045fbf82de015a91bc27618482f238",
+    "worker/limits.py": "1dfe4de8ff0f7f4197b7f39efe8014b422e4a2820e193833c05b6b78323f22a2",
     "worker/locks/claude/package-lock.json": "8c13524ee340e5da320b818b4ab0159d573126b12575e7ae28600cd8fdc51af8",
     "worker/locks/claude/package.json": "2017f5eea99213e3d6eb660b57fac38613816ff7425c13060ff199d01c8bcb5c",
     "worker/locks/codex/package-lock.json": "f3594a2e9623dfe88e085b3285f7c58267555513771f10d3e0cbe926d14678b2",
@@ -253,18 +270,102 @@
     "CLI builtin plugin identities are pinned to the four actually observed official builtin names; no user plugins/MCP/tools.",
     "Legacy empty ready markers use descriptor-checked device/inode/mtime identity; new official logins use atomic random generation IDs.",
     "Reset expiry and login generation changes can trigger immediate refresh; ordinary errors keep bounded cooldown.",
-    "No account-capacity summation, credential backwrite, private OAuth HTTP API or model fallback."
+    "No account-capacity summation, credential backwrite, private OAuth HTTP API or model fallback.",
+    "Final Claude admission after preparation and on created-container recovery; image-ID pinning and generation recheck.",
+    "Pending model cleanup preserves durable request hash; automatic probe can recover an invalid pending model after manager crash.",
+    "Per-profile bounded persisted failure cooldown; no Docker error bodies in EngineError or HTTP diagnostics.",
+    "Automatic due checks repeated with freshly combined active models and completed probes inside CREATE_LOCK.",
+    "Iterative bounded graph validation before arithmetic, timestamp conversion and reason allowlist membership; severity remains mandatory."
   ],
   "limitations": [
     "No live subscription quota, OAuth refresh, organization policy or provider egress acceptance; BLOCK-001 remains open.",
     "An empty-login native CLI has no usage_report: its local command/zero ledger observation is not a real quota result.",
     "The synthetic CLI/SDK transport test is explicitly a fixture, not the production CLI quota response.",
     "No ARM64 execution, production deployment, image publication, GitHub writes, pushes or merges.",
-    "Three pre-existing n8n version-specific attribution gaps remain; see THIRD-PARTY.md."
+    "Three pre-existing n8n version-specific attribution gaps remain; see THIRD-PARTY.md.",
+    "Original external 24 synthetic fixtures not supplied; no claim of rerunning those exact fixtures.",
+    "If local cooldown persistence fails, in-memory cooldown cannot survive a manager restart; no sensitive error text is logged."
   ],
   "worker_smokes": {
     "codex": "passed",
     "claude": "passed",
     "gemini": "passed"
-  }
+  },
+  "reviewed_commit": "59e9279dcba226126fda466787ab67366f4beb3b",
+  "historical_feature_evidence": "history/claude-limits-59e9279.json",
+  "final_source_binding": "The commit containing this evidence; exact implementation/test source hashes below. Final commit ID is reported separately to avoid a self-referential commit hash.",
+  "findings": {
+    "CR-042": {
+      "status": "fixed",
+      "tests": "tests/test_claude_review.py"
+    },
+    "CR-043": {
+      "status": "fixed",
+      "tests": "tests/test_claude_review.py"
+    },
+    "CR-044": {
+      "status": "fixed",
+      "tests": "tests/test_claude_review.py"
+    },
+    "CR-045": {
+      "status": "fixed",
+      "tests": "tests/test_claude_review.py"
+    }
+  },
+  "n8n_security_regressions": "Actual image: patch verification, Zod CommonJS/ESM v3/v4 sync/async transform preservation, bounded arrays/sets/maps passed. GraphicsMagick synthetic SVG decode, PNG encode and identify passed offline.",
+  "execution_constraints": {
+    "real_provider_credentials": false,
+    "model_inference": false,
+    "production_deployment": false,
+    "publication": false,
+    "push_or_merge": false,
+    "platforms_executed": [
+      "linux/amd64"
+    ]
+  },
+  "scanner_summary": {
+    "raw_matches": {
+      "Critical": 73,
+      "High": 755,
+      "Low": 143,
+      "Medium": 684,
+      "Negligible": 2163,
+      "Unknown": 15
+    },
+    "verified_prioritized_matches": 74,
+    "distinct_prioritized_assessment_groups": 10,
+    "unresolved_prioritized_matches": 0,
+    "packages_without_spdx_license_assertion": 88,
+    "known_version_notice_unavailable": 3,
+    "grype_database_built_at": "2026-12-01T06:28:10Z",
+    "note": "Raw scanner matches retained. Every Critical / vendor-fixable High covered by verified source fixes or rejected identifier with retained hardening; no risk waiver."
+  },
+  "transient_verification_errors": [
+    "Early test fixture image metadata lacked the now-required contract/ID; fixture corrected without weakening assertions.",
+    "A new profile-isolation test initially assumed fixed call order despite fair oldest-attempt priority; fault injection keyed to provider instead.",
+    "A triage invocation initially redirected into its own reviewed assessments input; original reviewed file restored unchanged and separately verified against exact current advisory groups."
+  ],
+  "executed_commands": [
+    "/tmp/factory-continued-test-env/bin/python -m pytest -q",
+    "node --test tests/test_claude_limits.mjs",
+    "bash tests/test_env_repair.sh; bash tests/test_reset_data.sh; bash tests/test_workflow_auto_compose.sh; bash tests/test_workflow_import.sh; bash tests/test_workflow_mount.sh (independent processes)",
+    "Isolated registry-image Python unittest discover -s /source/tests -p test_claim_scheduler.py -v with FACTORY_TEST_PG_DSN set only to the temporary laboratory database",
+    "Docker network=none: tests/check_claude_protocol.mjs and tests/check_claude_sdk.mjs in factory-audit-claude:locked",
+    "Docker Compose exec agent-manager Python: controlled /limits/check, /limits/availability and rejected /jobs, followed by synthetic generation change/logout checks",
+    "python3 tests/check_codex_credentials.py",
+    "Docker Compose exec agent-manager python /app/smoke.py codex|claude|gemini (independent processes)",
+    "Docker network=none: /opt/factory-security/verify-patches.mjs, tests/test_n8n_security.mjs, tests/check_graphicsmagick.mjs in factory-audit-n8n:locked",
+    "release-build.sh fixed pins/epoch for all seven images, two independent source directories; final manager-only build repeated independently",
+    "bash release-inventory.sh /tmp/claude-cr-services-inventory factory-audit-manager:locked factory-audit-registry:locked factory-audit-n8n:locked factory-audit-postgres:locked",
+    "bash release-inventory.sh /tmp/claude-cr-workers-inventory factory-audit-codex:locked factory-audit-claude:locked factory-audit-gemini:locked",
+    "python3 release-audit.py release-inventory; python3 release-runtime.py release-inventory",
+    "python3 release-triage.py release-inventory advisories|license-gaps|assessments (separate output files)",
+    "python3 release-security.py release-inventory --verify",
+    "python3 release-audit.py release-inventory --verify --rebuilt-prefix factory-audit-fresh --runtime-project /tmp/factory-claude-cr-lab"
+  ],
+  "isolated_laboratory_cleanup": "Temporary factory-claude-cr-lab Compose project, managed worker/probe containers and laboratory directory removed after successful verification; local release images retained.",
+  "changed_files_manifest": "claude-limits-changed-files.txt",
+  "changed_files_manifest_sha256": "ae5f82043d80feafcfe09e00403b84de231bb2d305eebd6e21016b364d4fdbae",
+  "changed_file_count": 49,
+  "changed_path_entries_without_rename_detection": 57
 }

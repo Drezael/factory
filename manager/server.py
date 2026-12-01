@@ -74,6 +74,7 @@ GITHUB_TOKEN = os.getenv('FACTORY_GITHUB_TOKEN', '')
 MANAGER_PORT = int(os.getenv('FACTORY_AGENT_MANAGER_PORT', '8080'))
 DOCKER_SOCK = '/var/run/docker.sock'
 CREATE_LOCK = threading.Lock()
+PROBE_FAILURES = {}
 LIMIT_ENABLED = os.getenv('FACTORY_LIMIT_MONITOR_ENABLED', 'false').lower() == 'true'
 LIMIT_UNKNOWN_POLICY = os.getenv('FACTORY_LIMIT_UNKNOWN_POLICY', 'block')
 LIMIT_REFRESH_SEC = int(os.getenv('FACTORY_LIMIT_REFRESH_SEC', '300'))
@@ -125,11 +126,8 @@ def engine(method, path, payload=None, *, binary=False):
         if len(data) > limit:
             raise EngineError(502, 'Docker response exceeded size limit')
         if response.status >= 400:
-            try:
-                message = json.loads(data).get('message', 'Docker Engine error')
-            except (ValueError, UnicodeDecodeError):
-                message = data.decode('utf-8', errors='replace')[:300]
-            raise EngineError(response.status, message)
+            # Docker errors may echo environment or mount data; never retain their body.
+            raise EngineError(response.status, 'Docker Engine request failed')
         if binary:
             return data
         return json.loads(data) if data.strip() else {}
@@ -505,13 +503,26 @@ def _probe_result(container):
             if container['Labels'].get('factory.provider')=='claude':
                 labels=info.get('Config',{}).get('Labels',{})
                 if (labels.get('factory.provider')!='claude' or labels.get('factory.profile')!=container['Labels'].get('factory.profile')
+                        or info.get('Image',info.get('Config',{}).get('Image'))!=labels.get('factory.probe_image')
+                        or not claude_usage.bounded(result)
                         or len(json.dumps(result,allow_nan=False).encode())>32768):
                     return claude_usage.unknown('probe_contract_unsafe')
                 return claude_usage.validate_result(result,minimum=LIMIT_MIN_REMAINING_PERCENT)
             return result
-    except (EngineError, ApiError, KeyError, ValueError, TypeError):
+    except (EngineError, ApiError, KeyError, ValueError, TypeError, OverflowError, RecursionError):
         pass
     return {'status': 'unknown', 'reason': 'probe_incomplete_or_failed'}
+
+
+def claude_worker_image():
+    metadata=engine('GET','/images/'+quote(f'{IMAGE_PREFIX}-claude:{IMAGE_TAG}',safe='')+'/json')
+    if not isinstance(metadata,dict):raise ApiError(409,'Invalid Claude worker image metadata')
+    config=metadata.get('Config');image_id=metadata.get('Id')
+    labels=config.get('Labels') if isinstance(config,dict) else None
+    if (not isinstance(labels,dict) or labels.get('factory.claude-usage-contract')!='1'
+            or not isinstance(image_id,str) or not 0<len(image_id)<=128):
+        raise ApiError(409,'Claude worker image lacks usage contract 1')
+    return metadata
 
 
 def limit_snapshot(provider, profile, containers=None):
@@ -520,6 +531,9 @@ def limit_snapshot(provider, profile, containers=None):
     if not auth_ready(provider, profile):
         return {'provider': provider, 'profile': profile, 'status': 'missing_login',
                 'fresh': False, 'reason': 'auth_invalid' if provider=='claude' else 'Login is not configured'}
+    if probe_failure(provider,profile):
+        return {'provider':provider,'profile':profile,'status':'unknown','fresh':False,
+                'reason':'provider_unavailable'}
     matches = [c for c in containers if is_limit_probe(c)
                and c.get('Labels', {}).get('factory.provider') == provider
                and c.get('Labels', {}).get('factory.profile') == profile]
@@ -531,15 +545,15 @@ def limit_snapshot(provider, profile, containers=None):
     if provider=='claude':
         labels=item['Labels'];generation=claude_auth_generation(profile)
         base={'provider':provider,'profile':profile,'fresh':False,
-              'last_attempt_at':int(labels.get('factory.created_at','0'))}
+              'last_attempt_at':int(labels.get('factory.created_at','0')),
+              'worker_image':labels.get('factory.probe_image')}
         if not generation or labels.get('factory.auth_generation')!=generation:
             return base|{'status':'unknown','reason':'profile_changed'}
         if labels.get('factory.claude-usage-contract')!='1':
             return base|{'status':'unknown','reason':'unsupported_cli_contract'}
         try:
-            image=engine('GET','/images/'+quote(f'{IMAGE_PREFIX}-claude:{IMAGE_TAG}',safe='')+'/json')
-            if ((image.get('Config',{}).get('Labels') or {}).get('factory.claude-usage-contract')!='1'
-                    or not image.get('Id') or labels.get('factory.probe_image')!=image.get('Id')):
+            image=claude_worker_image()
+            if labels.get('factory.probe_image')!=image['Id']:
                 return base|{'status':'unknown','reason':'unsupported_cli_contract'}
         except (EngineError,ApiError):
             return base|{'status':'unknown','reason':'unsupported_cli_contract'}
@@ -590,13 +604,58 @@ def limit_availability(provider, role, containers=None):
             'reason': snapshot.get('reason') or snapshot.get('details', {}).get('reason', '')}
 
 
-def _start_limit_probe(provider, profile, existing=None):
+def probe_failure(provider,profile, *, write=False):
+    root=WORKSPACE_ROOT/'.limit-errors'
+    path=root/(provider+'-'+profile+'.json')
+    generation=claude_auth_generation(profile) if provider=='claude' else None
+    if write:
+        value={'at':time.time(),'generation':generation}
+        PROBE_FAILURES[(str(WORKSPACE_ROOT),provider,profile)]=value
+        try:
+            root.mkdir(mode=0o700,exist_ok=True)
+            temporary=path.with_suffix('.'+uuid.uuid4().hex+'.tmp')
+            temporary.write_text(json.dumps(value))
+            temporary.replace(path)
+        except OSError:
+            LOG.warning('Cannot persist quota failure cooldown')
+        return
+    try:
+        value=PROBE_FAILURES.get((str(WORKSPACE_ROOT),provider,profile))
+        if value is None:value=json.loads(path.read_text())
+        return (value.get('generation')==generation and claude_usage.timestamp(value.get('at'))
+                and 0<=time.time()-value['at']<LIMIT_REFRESH_SEC)
+    except (OSError,ValueError,TypeError,AttributeError):return False
+
+
+def probe_due(provider,profile,current):
+    if probe_failure(provider,profile):return False
+    state=limit_snapshot(provider,profile,current)
+    if state['fresh'] or state['status']=='checking':return False
+    attempts=[int(c['Labels'].get('factory.created_at',0)) for c in current
+              if is_limit_probe(c) and c['Labels'].get('factory.provider')==provider
+              and c['Labels'].get('factory.profile')==profile]
+    return not (state['status']=='unknown'
+                and state.get('reason') not in ('profile_changed','unsupported_cli_contract')
+                and attempts and time.time()-max(attempts)<LIMIT_REFRESH_SEC)
+
+
+def quota_containers():
+    # Active model containers and completed probes require different Docker filters.
+    items=docker_list(active=True)+docker_list(probes=True)
+    return list({c.get('Id') or c.get('Labels',{}).get('factory.job_id'):c for c in items}.values())
+
+
+def _start_limit_probe(provider, profile, existing=None, *, automatic=False):
     if provider not in PROVIDERS or profile not in AUTH_PROFILES:
         raise ApiError(400, 'Invalid provider/profile')
     if not auth_ready(provider, profile):
         raise ApiError(409, 'Login missing for requested quota profile')
     with CREATE_LOCK:
-        current = docker_list(active=True)
+        current = quota_containers()
+        retire_pending_claude(provider,profile,current)
+        current=quota_containers()
+        if automatic and not probe_due(provider,profile,current):
+            return None
         active_probes = [item for item in current if is_limit_probe(item)
                          and item['State'] in ACTIVE_STATES]
         if len(active_probes) >= LIMIT_MAX_PROBES:
@@ -610,10 +669,8 @@ def _start_limit_probe(provider, profile, existing=None):
         image=f'{IMAGE_PREFIX}-{provider}:{IMAGE_TAG}'
         metadata=None
         if provider=='claude':
-            metadata=engine('GET','/images/'+quote(image,safe='')+'/json')
-            if (not generation or (metadata.get('Config',{}).get('Labels') or {}).get('factory.claude-usage-contract')!='1'
-                    or not metadata.get('Id')):
-                raise ApiError(409,'Claude quota image/login lacks contract 1; rebuild image-claude or renew login')
+            metadata=claude_worker_image()
+            if not generation:raise ApiError(409,'Claude quota login generation missing')
         job_id = uuid.uuid4().hex[:20]
         labels = {
             'factory.managed': 'true', 'factory.owner': OWNER,
@@ -637,7 +694,7 @@ def _start_limit_probe(provider, profile, existing=None):
             delete_workspace(job_id)
             raise ApiError(409,'Cannot safely prepare quota probe profile/workspace')
         config = {
-            'Image': f'{IMAGE_PREFIX}-{provider}:{IMAGE_TAG}',
+            'Image': metadata['Id'] if provider=='claude' else f'{IMAGE_PREFIX}-{provider}:{IMAGE_TAG}',
             'Entrypoint': ['python3', '/opt/factory/limits.py'],
             'Env': [f'FACTORY_LIMIT_PROVIDER={provider}', 'HOME=/auth',
                     'CODEX_HOME=/auth', 'CLAUDE_CONFIG_DIR=/auth/.claude',
@@ -671,6 +728,8 @@ def _start_limit_probe(provider, profile, existing=None):
                 if ctr:engine('DELETE',f'/containers/{ctr["Id"]}?force=true&v=true')
             finally:delete_workspace(job_id)
             raise
+        PROBE_FAILURES.pop((str(WORKSPACE_ROOT),provider,profile),None)
+        (WORKSPACE_ROOT/'.limit-errors'/(provider+'-'+profile+'.json')).unlink(missing_ok=True)
         return {'job_id': job_id, 'provider': provider, 'profile': profile,
                 'status': 'checking', 'container_id': ctr['Id'][:12]}
 
@@ -687,29 +746,20 @@ def refresh_limits():
             if is_limit_probe(c) and (c['Labels'].get('factory.provider'),c['Labels'].get('factory.profile'))==pair),default=0)
     profiles.sort(key=lambda pair:(last_attempt(pair),pair))
     started, skipped = [], []
-    active = sum(1 for c in current if is_limit_probe(c)
-                 and c.get('State') in ACTIVE_STATES)
     for provider, profile in profiles:
-        if not auth_ready(provider, profile):
-            skipped.append({'provider': provider, 'profile': profile, 'reason': 'missing_login'})
-            continue
-        state = limit_snapshot(provider, profile, current)
-        recent_error=(state['status']=='unknown'
-            and state.get('reason') not in ('profile_changed','unsupported_cli_contract')
-            and last_attempt((provider,profile))
-            and time.time()-last_attempt((provider,profile))<LIMIT_REFRESH_SEC)
-        if state['fresh'] or state['status']=='checking' or recent_error:
-            skipped.append({'provider': provider, 'profile': profile, 'reason': state['status']})
-            continue
-        if active >= LIMIT_MAX_PROBES:
-            skipped.append({'provider': provider, 'profile': profile, 'reason': 'capacity'})
-            continue
         try:
-            job = _start_limit_probe(provider, profile)
-            started.append(job)
-            active += 1
-        except ApiError as exc:
-            skipped.append({'provider': provider, 'profile': profile, 'reason': exc.message})
+            if not probe_due(provider,profile,current):
+                skipped.append({'provider':provider,'profile':profile,'reason':'not_due'})
+                continue
+            job = _start_limit_probe(provider, profile, automatic=True)
+            if job is not None:started.append(job)
+            else:skipped.append({'provider':provider,'profile':profile,'reason':'not_due'})
+        except (ApiError,EngineError,OSError,ValueError,TypeError,AttributeError) as exc:
+            # EngineUnavailable deliberately propagates: connectivity is global.
+            transient=isinstance(exc,ApiError) and exc.code==429
+            if not transient:probe_failure(provider,profile,write=True)
+            skipped.append({'provider':provider,'profile':profile,
+                            'reason':'busy_or_capacity' if transient else 'profile_unavailable'})
     return {'enabled': True, 'started': started, 'skipped': skipped}
 
 
@@ -810,6 +860,72 @@ def acknowledge_workspace(job_id):
             save_workspace(job_id, record)
 
 
+def final_claude_start(info):
+    """Final gate for never-started model containers, also used during recovery."""
+    labels=info['Config']['Labels']
+    if labels.get('factory.provider')!='claude' or labels.get('factory.role')=='smoke':return
+    profile=labels.get('factory.profile');role=labels.get('factory.role')
+    if (profile not in AUTH_PROFILES or role not in ROLES or login_profile('claude',role)!=profile
+            or not auth_ready('claude',profile)
+            or labels.get('factory.auth_generation')!=claude_auth_generation(profile)):
+        raise ApiError(429,'Claude final admission: login changed; retry dispatch')
+    image_id=claude_worker_image()['Id']
+    if info.get('Image',info['Config'].get('Image'))!=image_id:
+        raise ApiError(429,'Claude final admission: image changed; refresh quota and retry dispatch')
+    admission=limit_availability('claude',role)
+    if not admission['available'] or LIMIT_ENABLED and admission.get('worker_image')!=image_id:
+        raise ApiError(429,'Claude final admission: quota unavailable; refresh quota and retry dispatch')
+    if labels.get('factory.auth_generation')!=claude_auth_generation(profile):
+        raise ApiError(429,'Claude final admission: login changed; retry dispatch')
+
+
+def discard_pending(info):
+    job_id=info['Config']['Labels']['factory.job_id']
+    record=read_workspace(job_id)
+    labels=info['Config']['Labels']
+    if not record and labels.get('factory.run_id') and labels.get('factory.request_hash'):
+        record={'created':int(labels['factory.created_at']),'timeout':int(labels['factory.timeout']),
+                'requires_ack':True,'request_hash':labels['factory.request_hash']}
+        save_workspace(job_id,record)
+    engine('DELETE',f'/containers/{info["Id"]}?force=true&v=true')
+    clear_pending_workspace(job_id)
+
+
+def clear_pending_workspace(job_id):
+    # The durable reservation survives while temporary resources are removed.
+    seed=WORKSPACE_ROOT/'.login-seeds'/job_id
+    if seed.is_symlink():seed.unlink()
+    elif seed.is_dir():shutil.rmtree(seed)
+    workspace=WORKSPACE_ROOT/job_id
+    if workspace.is_symlink():workspace.unlink()
+    elif workspace.is_dir():shutil.rmtree(workspace)
+
+
+
+def retire_pending_claude(provider,profile,current):
+    if provider!='claude':return
+    for item in current:
+        labels=item.get('Labels',{})
+        if (item.get('State')!='created' or is_limit_probe(item)
+                or labels.get('factory.provider')!=provider or labels.get('factory.profile')!=profile
+                or labels.get('factory.role') not in ROLES or labels.get('factory.role')=='smoke'):continue
+        info=inspected(labels['factory.job_id'])
+        if info['State']['Status']!='created':continue
+        try:final_claude_start(info)
+        except (ApiError,EngineError):discard_pending(info)
+
+
+def start_model_container(info):
+    if info['State']['Status']!='created':return
+    try:
+        final_claude_start(info)
+    except (ApiError,EngineError):
+        # Release profile/capacity and all credential copies, keeping dispatch identity.
+        discard_pending(info)
+        raise
+    engine('POST',f'/containers/{info["Id"]}/start')
+
+
 def resume_job(job_id, run_id, fingerprint):
     try:
         info = inspected(job_id)
@@ -821,7 +937,7 @@ def resume_job(job_id, run_id, fingerprint):
     if labels.get('factory.run_id') != run_id or labels.get('factory.request_hash') != fingerprint:
         raise ApiError(409, 'Job ID belongs to a different dispatch request')
     if job_info(info, include_logs=False)['status'] == 'pending':
-        engine('POST', f'/containers/{info["Id"]}/start')
+        start_model_container(info)
         info = inspected(job_id)
     return job_info(info, include_logs=False)
 
@@ -903,6 +1019,8 @@ def create_job(payload):
             if not review_token:
                 raise ApiError(409,f'Claude review requires a current OAuth access token. Renew with ./factory.sh auth-login claude {profile}')
         image = f'{IMAGE_PREFIX}-{provider}:{IMAGE_TAG}'
+        if provider=='claude' and role!='smoke':
+            image=claude_worker_image()['Id']
         if provider == 'codex' and role != 'smoke':
             metadata = engine('GET', '/images/' + quote(image, safe='') + '/json')
             if (metadata.get('Config', {}).get('Labels') or {}).get('factory.codex.credential-policy') != 'deny-auth-v1':
@@ -918,6 +1036,8 @@ def create_job(payload):
             'factory.created_at': str(int(time.time())),
             'factory.timeout': str(timeout),
         }
+        if provider=='claude' and profile:
+            labels['factory.auth_generation']=generation
         if run_id:
             labels.update({'factory.run_id':run_id,'factory.request_hash':fingerprint})
         if provider == 'codex':
@@ -955,10 +1075,11 @@ def create_job(payload):
                 raise ApiError(410, 'Dispatch workspace is in quarantine')
             if reservation and (not run_id or reservation.get('request_hash') != fingerprint):
                 raise ApiError(409, 'Workspace belongs to another dispatch')
-            if not reservation:
+            if not workspace.exists():
                 count = sum(1 for entry in WORKSPACE_ROOT.iterdir() if JOB_ID.fullmatch(entry.name))
                 if count >= MAX_WORKSPACES or shutil.disk_usage(WORKSPACE_ROOT).free < MIN_FREE_MB * 1024**2:
                     raise ApiError(429, 'Workspace capacity exhausted; check retained jobs and available disk space')
+            if not reservation:
                 save_workspace(job_id, {'created':int(labels['factory.created_at']), 'timeout': timeout,
                     'requires_ack': bool(run_id), 'request_hash':fingerprint})
             if workspace.is_symlink() or (workspace.exists() and not reservation):
@@ -1045,21 +1166,20 @@ def create_job(payload):
             config['Env']=[item for item in env if not item.startswith(('FACTORY_GITHUB_TOKEN=','GIT_ASKPASS='))]
             config['Env'].append('FACTORY_CHECKOUT_READY=true')
         if provider=='claude' and profile and generation!=claude_auth_generation(profile):
-            delete_workspace(job_id)
+            seed=WORKSPACE_ROOT/'.login-seeds'/job_id
+            if seed.is_dir():shutil.rmtree(seed)
             raise ApiError(409,'Claude login changed before job start')
         url = '/containers/create?' + urlencode({'name': job_name(job_id)})
         try:
             container = engine('POST', url, config)
-            if provider=='claude' and profile and generation!=claude_auth_generation(profile):
-                engine('DELETE',f'/containers/{container["Id"]}?force=true&v=true')
-                delete_workspace(job_id)
-                raise ApiError(409,'Claude login changed during job creation')
         except EngineError as exc:
             if exc.code == 404:
-                delete_workspace(job_id)
+                clear_pending_workspace(job_id)
                 raise ApiError(503, f'Agent image missing: {image}. Run ./factory.sh build-agents') from exc
             raise
-        engine('POST', f'/containers/{container["Id"]}/start')
+        if provider=='claude' and role!='smoke':
+            start_model_container(engine('GET',f'/containers/{container["Id"]}/json'))
+        else:engine('POST',f'/containers/{container["Id"]}/start')
         LOG.info('Started provider=%s role=%s job=%s repo=%s', provider, role, job_id, repo or '(new)')
         return {'job_id': job_id, 'provider': provider, 'role': role, 'status': 'running',
                 'status_url': f'/jobs/{job_id}', 'container_id': container['Id'][:12]}
@@ -1105,7 +1225,7 @@ def sweep_once():
                         if record:
                             delete_workspace(job_id)
         except (ApiError, EngineError, OSError) as exc:
-            LOG.warning('Cleanup of %s failed: %s', job_id, exc)
+            LOG.warning('Cleanup failed for job %s (%s)', job_id, type(exc).__name__)
 
     # Recover reservations left by an interrupted create or container deletion.
     for marker in workspace_metadata('unused').parent.glob('*.json'):
@@ -1176,8 +1296,8 @@ class Handler(BaseHTTPRequestHandler):
         except ApiError as exc:
             self.reply(exc.code, {'error': exc.message})
         except EngineError as exc:
-            LOG.warning('Docker request failed: %s', exc)
-            self.reply(502, {'error': 'Docker Engine failed', 'detail': str(exc)[:240]})
+            LOG.warning('Docker request failed (HTTP %s)', exc.code)
+            self.reply(502, {'error': 'Docker Engine failed'})
         except EngineUnavailable as exc:
             LOG.warning('Docker Engine unavailable: %s', exc)
             self.reply(503, {'error': 'Docker Engine unavailable'})

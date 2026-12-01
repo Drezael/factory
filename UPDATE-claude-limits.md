@@ -10,6 +10,63 @@ ursprünglichen Fixtures waren im Workspace nicht vorhanden. Maßgeblich
 waren die vollständige Hauptanweisung und die lokal verifizierten Typen des
 exakt gepinnten SDK. Die neuen Testdaten sind ausschließlich synthetisch.
 
+## Nachbesserung CR-042 bis CR-045
+
+Geprüfter Ausgangscommit: `59e9279dcba226126fda466787ab67366f4beb3b`.
+Alle vier Befunde waren zu Beginn noch vorhanden. Die Architektur und die
+gepinnten Versionen bleiben bestehen. Der [Implementierungsbericht](CLAUDE-LIMITS-CR-042-045.md)
+ordnet die neuen Tests, Images und verbleibenden Einschränkungen zu.
+
+Die abschließende Startfreigabe liegt unmittelbar vor dem erstmaligen Dockerstart
+und wird auch für vorhandene `created`-Container bei Dispatch-Recovery verwendet.
+Sie prüft Profil/Rolle, Login-Generation, den aktuellen Imagevertrag und die
+konkrete Image-ID sowie die reguläre Kontingentfreigabe mit Frische, Resets und
+Reserve. Claude-Container werden mit der geprüften Image-ID angelegt, damit ein
+zwischenzeitlich umgehängter Tag keine anderen Programmdateien auswählt.
+Die explizite Monitoring-Konfiguration bleibt maßgeblich; Abschalten ist keine
+empfohlene Fehlerbehebung. Laufende und beendete Container werden nicht gestartet.
+
+Bei verweigerter Freigabe werden ungestartete Container, Workspace und temporäre
+Credentials bereinigt; die vorhandene Workspace-Reservierung mit Request-Hash
+bleibt für denselben Dispatch erhalten. Eine automatische Probe kann auch nach
+einem Managerabbruch einen solchen ungültigen Pending-Container entfernen,
+bevor sie die Profilbelegung prüft. Die nächste Dispatch-Verarbeitung bereitet
+Checkout und Credentials neu vor. Abweichende Requests mit derselben Run-ID
+bleiben gesperrt. Die bisherigen Retention-/Quarantänefristen gelten weiterhin;
+Workspace-Kapazitätsgrenzen werden auch beim erneuten Anlegen eingehalten.
+
+Profilspezifische Fehler führen zu `unknown` und einem Cooldown von höchstens
+der konfigurierten Refreshfrist. Der Marker unter `.limit-errors` enthält nur
+Zeitpunkt und nicht geheime Login-Generation, keine Providerfehlermeldung oder
+Credentials. Er übersteht einen Managerneustart; bei einem lokalen Schreibfehler
+bleibt ein In-Memory-Cooldown. Ein Loginwechsel entwertet den alten Fehlerstatus.
+Manuelle Abfragen können Frische und Cooldown umgehen, aber keine Profil-,
+Parallelitäts-, Authentifizierungs- oder Imageprüfungen. Ein Docker-Verbindungs-
+ausfall bleibt ein globaler Fehler.
+
+Innerhalb `CREATE_LOCK` werden abgeschlossene Probes und aktive Container frisch
+abgefragt und anhand ihrer IDs zusammengeführt. Fälligkeit, Fehler-Cooldown,
+Login-/Imagebindung und Resetgrenzen werden erneut geprüft. Damit löst ein
+zweiter automatischer Aufruf nach dem schnellen Abschluss der ersten Probe
+keine überflüssige Messung aus. Die bisherige Reihenfolge ältester Versuche
+bleibt erhalten.
+
+Die gemeinsame Validierung begrenzt numerische Werte vor Konvertierungen,
+Zeitstempel auf den darstellbaren positiven Kalenderbereich und die Eingabe auf
+16 Verschachtelungsebenen, 4096 besuchte Elemente, 512 Einträge je Container und
+65536 Textzeichen einschließlich Schlüsseln. Die engeren Transport-/Metergrenzen
+bleiben bestehen. Auch ignorierte Zusatzdaten dürfen diese Grenzen nicht
+überschreiten; zyklische Strukturen und nicht endliche Zahlen werden verworfen.
+Fehlergründe müssen Strings der festen Allowlist sein. Das SDK-Pflichtfeld
+`severity` wird weiterhin verlangt; die vorhandenen synthetischen Fixtures
+enthalten es bereits. Die ursprünglichen 24 externen Datensätze liegen weiterhin
+nicht vor und werden deshalb nicht als erneut ausgeführt ausgewiesen.
+
+Historischer Feature-Nachweis: `release-inventory/history/claude-limits-59e9279.json`.
+Neue Nachweise stehen in `release-inventory/claude-limits-verification.json`.
+Die Produktionsfreigabe bleibt unabhängig von den technischen Korrekturen durch
+BLOCK-001 gesperrt.
+
 ## Verhalten
 
 Claude verwendet SDK `@anthropic-ai/claude-agent-sdk@0.3.332` und weiterhin
