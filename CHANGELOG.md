@@ -1,3 +1,14 @@
+## Claude-Live-Abnahme – Initialisierung nach Pro-Login
+
+- CLI 2.1.332 meldet nach Anmeldung vor der Initialisierung
+  `system/ui_invalidate` mit `event=ui.render`. Der Adapter akzeptiert exakt
+  diese begrenzte Metadatenform mit passender Session und UUID.
+- Keine Freigabe durch UI-Metadaten: Usage-Bericht, Tool-/MCP-Isolation und
+  Null-Inferenz-/Abschlussprüfung bleiben erforderlich.
+- Neuer Regressionstest einschließlich manipulierter Meldungen und fehlendem
+  Usage-Bericht; echter SDK-Protokolltest enthält jetzt die Startmeldung.
+- Status und tatsächliche Ergebnisse: [Live-Abnahme](CLAUDE-LIVE-ABNAHME.md).
+
 ## Claude-Limit-Monitor – CR-042 bis CR-045
 
 - Abschließende Startfreigabe nach Vorbereitung und bei Recovery; Image-ID-Pinning,

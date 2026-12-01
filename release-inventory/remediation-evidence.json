@@ -12,7 +12,7 @@
         "/usr/local/bin/python3.12": "0e6475dfda68a9b2d93501449fc47593ca169010e8f4881577b97463fd0c1263"
       }
     },
-    "sha256:3e48c87177ffa584a230c01484b7de2cf8623dffaac693b6b2cc9bf1e5bd0419": {
+    "sha256:68a7de6edafec88eed9e22061e7a9364d2526c652ff16aaee515e3098cfcebf3": {
       "kind": "worker",
       "curl_version": "8.23.0",
       "python_version": "3.12.16",

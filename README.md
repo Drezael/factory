@@ -362,10 +362,18 @@ Parallele automatische Aktualisierungen berücksichtigen unter der Erzeugungsspe
 auch inzwischen abgeschlossene Messungen. Ungültige Zahlen, Zeitstempel und
 übermäßig große oder tiefe Providerdaten führen kontrolliert zu `unknown`.
 
-Die technische Umsetzung benötigt weiterhin eine ausdrücklich autorisierte
-Live-Abnahme mit eigenem Pro-/Max-Testprofil (**BLOCK-001**); sie ist bis
-dahin nicht produktionsfreigegeben. Details zu Vertrag, Authentifizierung,
-Frische, Rollback und Nachweisen: [Claude-Limit-Monitor](UPDATE-claude-limits.md).
+Die erste autorisierte Pro-Live-Prüfung deckte eine zusätzliche lokale
+CLI-Startmeldung auf. Der Adapter behandelt nun ausschließlich deren eng
+validierte Form; alle Kontingent- und Sicherheitsprüfungen bleiben erforderlich.
+Den aktuellen Abnahmestand dokumentiert [Claude-Live-Abnahme](CLAUDE-LIVE-ABNAHME.md).
+
+Die ausdrücklich autorisierte Live-Abnahme mit einem Claude-Pro-Testprofil ist
+auf linux/amd64 bestanden; **BLOCK-001 ist für diese Konfiguration geschlossen**.
+Die gemessenen Prozentwerte und Resetzeiten wurden vom Nutzer mit der offiziellen
+Anzeige abgeglichen. Der reale Test bestätigte Null-Modellaufrufe und die Sperre
+bei unterschrittener Mindestreserve. Max, andere Organisationen und ARM64 wurden
+nicht real geprüft. Details: [Live-Abnahme](CLAUDE-LIVE-ABNAHME.md) und
+[Vertrag, Authentifizierung und Rollback](UPDATE-claude-limits.md).
 Die frühere Architektur ist in `UPDATE-v5.15.md` dokumentiert.
 
 

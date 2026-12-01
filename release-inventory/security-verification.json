@@ -220,7 +220,7 @@
     {
       "advisory": "CVE-2026-19931",
       "image": "factory-audit-claude:locked",
-      "image_id": "sha256:3e48c87177ffa584a230c01484b7de2cf8623dffaac693b6b2cc9bf1e5bd0419",
+      "image_id": "sha256:68a7de6edafec88eed9e22061e7a9364d2526c652ff16aaee515e3098cfcebf3",
       "package": "curl",
       "severity": "Critical",
       "status": "fixed_upstream_curl_source",
@@ -229,7 +229,7 @@
     {
       "advisory": "CVE-2026-19931",
       "image": "factory-audit-claude:locked",
-      "image_id": "sha256:3e48c87177ffa584a230c01484b7de2cf8623dffaac693b6b2cc9bf1e5bd0419",
+      "image_id": "sha256:68a7de6edafec88eed9e22061e7a9364d2526c652ff16aaee515e3098cfcebf3",
       "package": "libcurl3t64-gnutls",
       "severity": "Critical",
       "status": "fixed_upstream_curl_source",
@@ -238,7 +238,7 @@
     {
       "advisory": "CVE-2026-19931",
       "image": "factory-audit-claude:locked",
-      "image_id": "sha256:3e48c87177ffa584a230c01484b7de2cf8623dffaac693b6b2cc9bf1e5bd0419",
+      "image_id": "sha256:68a7de6edafec88eed9e22061e7a9364d2526c652ff16aaee515e3098cfcebf3",
       "package": "libcurl4t64",
       "severity": "Critical",
       "status": "fixed_upstream_curl_source",
@@ -247,7 +247,7 @@
     {
       "advisory": "CVE-2026-11856",
       "image": "factory-audit-claude:locked",
-      "image_id": "sha256:3e48c87177ffa584a230c01484b7de2cf8623dffaac693b6b2cc9bf1e5bd0419",
+      "image_id": "sha256:68a7de6edafec88eed9e22061e7a9364d2526c652ff16aaee515e3098cfcebf3",
       "package": "curl",
       "severity": "Critical",
       "status": "fixed_upstream_curl_source",
@@ -256,7 +256,7 @@
     {
       "advisory": "CVE-2026-9079",
       "image": "factory-audit-claude:locked",
-      "image_id": "sha256:3e48c87177ffa584a230c01484b7de2cf8623dffaac693b6b2cc9bf1e5bd0419",
+      "image_id": "sha256:68a7de6edafec88eed9e22061e7a9364d2526c652ff16aaee515e3098cfcebf3",
       "package": "curl",
       "severity": "Critical",
       "status": "fixed_upstream_curl_source",
@@ -265,7 +265,7 @@
     {
       "advisory": "CVE-2026-11856",
       "image": "factory-audit-claude:locked",
-      "image_id": "sha256:3e48c87177ffa584a230c01484b7de2cf8623dffaac693b6b2cc9bf1e5bd0419",
+      "image_id": "sha256:68a7de6edafec88eed9e22061e7a9364d2526c652ff16aaee515e3098cfcebf3",
       "package": "libcurl3t64-gnutls",
       "severity": "Critical",
       "status": "fixed_upstream_curl_source",
@@ -274,7 +274,7 @@
     {
       "advisory": "CVE-2026-9079",
       "image": "factory-audit-claude:locked",
-      "image_id": "sha256:3e48c87177ffa584a230c01484b7de2cf8623dffaac693b6b2cc9bf1e5bd0419",
+      "image_id": "sha256:68a7de6edafec88eed9e22061e7a9364d2526c652ff16aaee515e3098cfcebf3",
       "package": "libcurl3t64-gnutls",
       "severity": "Critical",
       "status": "fixed_upstream_curl_source",
@@ -283,7 +283,7 @@
     {
       "advisory": "CVE-2026-11856",
       "image": "factory-audit-claude:locked",
-      "image_id": "sha256:3e48c87177ffa584a230c01484b7de2cf8623dffaac693b6b2cc9bf1e5bd0419",
+      "image_id": "sha256:68a7de6edafec88eed9e22061e7a9364d2526c652ff16aaee515e3098cfcebf3",
       "package": "libcurl4t64",
       "severity": "Critical",
       "status": "fixed_upstream_curl_source",
@@ -292,7 +292,7 @@
     {
       "advisory": "CVE-2026-9079",
       "image": "factory-audit-claude:locked",
-      "image_id": "sha256:3e48c87177ffa584a230c01484b7de2cf8623dffaac693b6b2cc9bf1e5bd0419",
+      "image_id": "sha256:68a7de6edafec88eed9e22061e7a9364d2526c652ff16aaee515e3098cfcebf3",
       "package": "libcurl4t64",
       "severity": "Critical",
       "status": "fixed_upstream_curl_source",
@@ -301,7 +301,7 @@
     {
       "advisory": "CVE-2026-10536",
       "image": "factory-audit-claude:locked",
-      "image_id": "sha256:3e48c87177ffa584a230c01484b7de2cf8623dffaac693b6b2cc9bf1e5bd0419",
+      "image_id": "sha256:68a7de6edafec88eed9e22061e7a9364d2526c652ff16aaee515e3098cfcebf3",
       "package": "curl",
       "severity": "Critical",
       "status": "fixed_upstream_curl_source",
@@ -310,7 +310,7 @@
     {
       "advisory": "CVE-2026-10536",
       "image": "factory-audit-claude:locked",
-      "image_id": "sha256:3e48c87177ffa584a230c01484b7de2cf8623dffaac693b6b2cc9bf1e5bd0419",
+      "image_id": "sha256:68a7de6edafec88eed9e22061e7a9364d2526c652ff16aaee515e3098cfcebf3",
       "package": "libcurl3t64-gnutls",
       "severity": "Critical",
       "status": "fixed_upstream_curl_source",
@@ -319,7 +319,7 @@
     {
       "advisory": "CVE-2026-10536",
       "image": "factory-audit-claude:locked",
-      "image_id": "sha256:3e48c87177ffa584a230c01484b7de2cf8623dffaac693b6b2cc9bf1e5bd0419",
+      "image_id": "sha256:68a7de6edafec88eed9e22061e7a9364d2526c652ff16aaee515e3098cfcebf3",
       "package": "libcurl4t64",
       "severity": "Critical",
       "status": "fixed_upstream_curl_source",
@@ -328,7 +328,7 @@
     {
       "advisory": "CVE-2026-92388",
       "image": "factory-audit-claude:locked",
-      "image_id": "sha256:3e48c87177ffa584a230c01484b7de2cf8623dffaac693b6b2cc9bf1e5bd0419",
+      "image_id": "sha256:68a7de6edafec88eed9e22061e7a9364d2526c652ff16aaee515e3098cfcebf3",
       "package": "curl",
       "severity": "Critical",
       "status": "fixed_upstream_curl_source",
@@ -337,7 +337,7 @@
     {
       "advisory": "CVE-2026-92388",
       "image": "factory-audit-claude:locked",
-      "image_id": "sha256:3e48c87177ffa584a230c01484b7de2cf8623dffaac693b6b2cc9bf1e5bd0419",
+      "image_id": "sha256:68a7de6edafec88eed9e22061e7a9364d2526c652ff16aaee515e3098cfcebf3",
       "package": "libcurl3t64-gnutls",
       "severity": "Critical",
       "status": "fixed_upstream_curl_source",
@@ -346,7 +346,7 @@
     {
       "advisory": "CVE-2026-92388",
       "image": "factory-audit-claude:locked",
-      "image_id": "sha256:3e48c87177ffa584a230c01484b7de2cf8623dffaac693b6b2cc9bf1e5bd0419",
+      "image_id": "sha256:68a7de6edafec88eed9e22061e7a9364d2526c652ff16aaee515e3098cfcebf3",
       "package": "libcurl4t64",
       "severity": "Critical",
       "status": "fixed_upstream_curl_source",
@@ -355,7 +355,7 @@
     {
       "advisory": "CVE-2026-86414",
       "image": "factory-audit-claude:locked",
-      "image_id": "sha256:3e48c87177ffa584a230c01484b7de2cf8623dffaac693b6b2cc9bf1e5bd0419",
+      "image_id": "sha256:68a7de6edafec88eed9e22061e7a9364d2526c652ff16aaee515e3098cfcebf3",
       "package": "curl",
       "severity": "Critical",
       "status": "fixed_upstream_curl_source",
@@ -364,7 +364,7 @@
     {
       "advisory": "CVE-2026-86414",
       "image": "factory-audit-claude:locked",
-      "image_id": "sha256:3e48c87177ffa584a230c01484b7de2cf8623dffaac693b6b2cc9bf1e5bd0419",
+      "image_id": "sha256:68a7de6edafec88eed9e22061e7a9364d2526c652ff16aaee515e3098cfcebf3",
       "package": "libcurl3t64-gnutls",
       "severity": "Critical",
       "status": "fixed_upstream_curl_source",
@@ -373,7 +373,7 @@
     {
       "advisory": "CVE-2026-86414",
       "image": "factory-audit-claude:locked",
-      "image_id": "sha256:3e48c87177ffa584a230c01484b7de2cf8623dffaac693b6b2cc9bf1e5bd0419",
+      "image_id": "sha256:68a7de6edafec88eed9e22061e7a9364d2526c652ff16aaee515e3098cfcebf3",
       "package": "libcurl4t64",
       "severity": "Critical",
       "status": "fixed_upstream_curl_source",
@@ -382,7 +382,7 @@
     {
       "advisory": "CVE-2026-8926",
       "image": "factory-audit-claude:locked",
-      "image_id": "sha256:3e48c87177ffa584a230c01484b7de2cf8623dffaac693b6b2cc9bf1e5bd0419",
+      "image_id": "sha256:68a7de6edafec88eed9e22061e7a9364d2526c652ff16aaee515e3098cfcebf3",
       "package": "curl",
       "severity": "Critical",
       "status": "fixed_upstream_curl_source",
@@ -391,7 +391,7 @@
     {
       "advisory": "CVE-2026-8926",
       "image": "factory-audit-claude:locked",
-      "image_id": "sha256:3e48c87177ffa584a230c01484b7de2cf8623dffaac693b6b2cc9bf1e5bd0419",
+      "image_id": "sha256:68a7de6edafec88eed9e22061e7a9364d2526c652ff16aaee515e3098cfcebf3",
       "package": "libcurl3t64-gnutls",
       "severity": "Critical",
       "status": "fixed_upstream_curl_source",
@@ -400,7 +400,7 @@
     {
       "advisory": "CVE-2026-8926",
       "image": "factory-audit-claude:locked",
-      "image_id": "sha256:3e48c87177ffa584a230c01484b7de2cf8623dffaac693b6b2cc9bf1e5bd0419",
+      "image_id": "sha256:68a7de6edafec88eed9e22061e7a9364d2526c652ff16aaee515e3098cfcebf3",
       "package": "libcurl4t64",
       "severity": "Critical",
       "status": "fixed_upstream_curl_source",
@@ -409,7 +409,7 @@
     {
       "advisory": "CVE-2026-18924",
       "image": "factory-audit-claude:locked",
-      "image_id": "sha256:3e48c87177ffa584a230c01484b7de2cf8623dffaac693b6b2cc9bf1e5bd0419",
+      "image_id": "sha256:68a7de6edafec88eed9e22061e7a9364d2526c652ff16aaee515e3098cfcebf3",
       "package": "curl",
       "severity": "Critical",
       "status": "fixed_upstream_curl_source",
@@ -418,7 +418,7 @@
     {
       "advisory": "CVE-2026-18924",
       "image": "factory-audit-claude:locked",
-      "image_id": "sha256:3e48c87177ffa584a230c01484b7de2cf8623dffaac693b6b2cc9bf1e5bd0419",
+      "image_id": "sha256:68a7de6edafec88eed9e22061e7a9364d2526c652ff16aaee515e3098cfcebf3",
       "package": "libcurl3t64-gnutls",
       "severity": "Critical",
       "status": "fixed_upstream_curl_source",
@@ -427,7 +427,7 @@
     {
       "advisory": "CVE-2026-18924",
       "image": "factory-audit-claude:locked",
-      "image_id": "sha256:3e48c87177ffa584a230c01484b7de2cf8623dffaac693b6b2cc9bf1e5bd0419",
+      "image_id": "sha256:68a7de6edafec88eed9e22061e7a9364d2526c652ff16aaee515e3098cfcebf3",
       "package": "libcurl4t64",
       "severity": "Critical",
       "status": "fixed_upstream_curl_source",

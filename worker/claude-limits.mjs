@@ -132,6 +132,12 @@ export async function readClaudeUsage({sdkQuery,timeoutMs=25000,env=process.env,
               ||e.apiKeySource!=='none'||e.permissionMode!=='dontAsk')throw new Unsafe();
           } else if(e.type==='system'&&e.subtype==='commands_changed') {
             if(!e.commands?.some(c=>c.name==='usage'&&c.builtin===true))throw new Unsafe();
+          } else if(e.type==='system'&&e.subtype==='ui_invalidate') {
+            // CLI 2.1.332 emits this render notification for logged-in accounts,
+            // including before initialization. It is never quota or admission evidence.
+            if(e.event!=='ui.render'||e.session_id!==id
+              ||typeof e.uuid!=='string'||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(e.uuid)
+              ||Object.keys(e).some(k=>!['type','subtype','event','session_id','uuid'].includes(k)))throw new Unsafe();
           } else if(e.type==='system'&&e.subtype==='status') {
             // Bounded local lifecycle notifications contain no quota evidence.
           } else if(e.type==='assistant') {

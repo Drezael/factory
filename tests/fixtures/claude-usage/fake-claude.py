@@ -9,6 +9,11 @@ for line in sys.stdin:
     if value.get('type')=='control_request':
         request=value['request']
         if request.get('subtype')=='initialize':
+            # Logged-in CLI 2.1.332 emits render metadata before its init reply.
+            sid=next((arg.split('=',1)[1] for arg in sys.argv if arg.startswith('--session-id=')),None)
+            if sid is None:sid=sys.argv[sys.argv.index('--session-id')+1]
+            emit({'type':'system','subtype':'ui_invalidate','event':'ui.render',
+                  'uuid':'11111111-2222-4333-8444-555555555555','session_id':sid})
             emit({'type':'control_response','response':{'subtype':'success','request_id':value['request_id'],
                 'response':{'commands':[{'name':'usage','builtin':True,'description':'Synthetic native usage','argumentHint':''}],
                     'models':[],'agents':[],'account':{'subscriptionType':'pro','apiProvider':'firstParty'},

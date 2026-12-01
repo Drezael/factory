@@ -1,9 +1,10 @@
 # Claude-Limit-Monitor: Implementierung und Abnahme
 
 Stand: Umsetzung nach `factory-claude-limits-anweisung.md`, Referenz
-`08d57104a12de869a95bdcf00aa9909f3211409d`. Die kontrollierte Live-Abnahme
-mit einem ausdrücklich freigegebenen Pro-/Max-Testprofil steht aus
-(**BLOCK-001**). Dieser Stand ist keine Produktionsfreigabe.
+`08d57104a12de869a95bdcf00aa9909f3211409d`. Die reale Abnahme mit einem ausdrücklich freigegebenen Pro-Testprofil auf
+linux/amd64 ist bestanden; **BLOCK-001 ist für diese Konfiguration geschlossen**.
+Nachweis und Grenzen stehen in `CLAUDE-LIVE-ABNAHME.md`. Es wurde keine produktive
+Bereitstellung oder Veröffentlichung vorgenommen.
 
 Die zusätzlich genannten sechs Pläne, `plan.json`, Quellensammlung und
 ursprünglichen Fixtures waren im Workspace nicht vorhanden. Maßgeblich
@@ -64,8 +65,30 @@ nicht vor und werden deshalb nicht als erneut ausgeführt ausgewiesen.
 
 Historischer Feature-Nachweis: `release-inventory/history/claude-limits-59e9279.json`.
 Neue Nachweise stehen in `release-inventory/claude-limits-verification.json`.
-Die Produktionsfreigabe bleibt unabhängig von den technischen Korrekturen durch
-BLOCK-001 gesperrt.
+Der damalige BLOCK-001-Status bleibt in diesem historischen CR-Nachweis erhalten.
+Die nachfolgende erfolgreiche reale Pro-Abnahme ist separat dokumentiert.
+
+## Initialisierung nach echtem Pro-Login
+
+Die auf `7ed2080` gestartete reale Abnahme lieferte vor `/usage` zunächst
+`unknown/provider_unavailable`, `model_calls=0`. Eine getrennte Diagnose ohne
+Eingabe konnte dieselbe CLI initialisieren und beobachtete zuvor die lokale
+Metadatenmeldung `system/ui_invalidate`, `event=ui.render`. Die synthetische
+Regression reproduzierte die Ablehnung dieser zuvor nicht behandelten Meldung.
+
+Die Korrektur akzeptiert ausschließlich die fünf Schlüssel `type`, `subtype`,
+`event`, `session_id`, `uuid`, den exakten Eventnamen `ui.render`, dieselbe Session
+und eine UUID der vorgesehenen Form. Sie übernimmt keine Nutzdaten und liefert
+keinen Kontingentbeleg. Zusätzliche Felder, fremde Sessions/Events, ungültige UUIDs
+und Meldungen nach dem Abschluss bleiben gesperrt. Versionshandshake, natives
+Kommando, vollständige Fenster und sicherer Null-Ledger-Abschluss bleiben
+unverändert erforderlich. Der echte SDK-Test mit simulierter CLI sendet die
+beobachtete Startmeldung jetzt vor der Initialisierungsantwort.
+
+Der vorherige CR-Nachweis steht unverändert und ausdrücklich historisch unter
+`release-inventory/history/claude-limits-7ed2080.json`. Die neue reale Abnahme,
+Imagebindung und verbleibenden Schritte werden in `CLAUDE-LIVE-ABNAHME.md`
+dokumentiert. Ein funktionierender Start allein schließt BLOCK-001 nicht.
 
 ## Verhalten
 
@@ -86,7 +109,7 @@ Widersprüchen, fehlendem Beleg oder nachfolgendem Fehler lautet das Ergebnis
 `unknown`, mit `model_calls=null` bei möglicherweise erfolgter Eingabe.
 `maxTurns=1` ist nur eine zusätzliche Begrenzung.
 
-Der echte Offline-CLI-Lauf bestätigt den Initialisierungshandshake ohne
+Der historische echte Offline-CLI-Lauf bestätigt den Initialisierungshandshake ohne
 Prompt sowie die Null-Ledger-Struktur des lokalen Kommandos. Ohne Anmeldung
 liefert er erwartungsgemäß keinen Abonnementbericht. Das beweist weder den
 Live-Pro-/Max-Vertrag noch das Verhalten aller Providerpläne. Die CLI lädt
@@ -199,8 +222,8 @@ Für eine spätere autorisierte Live-Abnahme: eigenes Testprofil per
 `./factory.sh auth-login claude <profil>` offiziell anmelden, Autorun und
 Auto-Merge ausgeschaltet lassen, anschließend genau einen isolierten
 Statuslauf freigeben und `limits-status` prüfen. Prozentwerte/Resets mit der
-manuellen Anbieteranzeige vergleichen und Null-Inferenz belegen. Ohne diese
-separate Freigabe bleibt BLOCK-001 offen. Der Monitor ist kein Ausgabencap
+manuellen Anbieteranzeige vergleichen und Null-Inferenz belegen. Diese separate Freigabe und der reale Pro-Abgleich wurden inzwischen durchgeführt;
+die konkreten Ergebnisse stehen im Live-Bericht. Der Monitor ist kein Ausgabencap
 für bereits laufende Jobs.
 
 Rollback: vorherige verifizierte Images und Workflow 10 wiederherstellen,

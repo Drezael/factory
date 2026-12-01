@@ -1,0 +1,81 @@
+{
+  "tested_at": "2026-12-01T18:29:42.960503+00:00",
+  "status": "passed",
+  "plan": "Claude Pro",
+  "first_attempt_status": "unknown/provider_unavailable; no usage input; model_calls=0",
+  "retry": {
+    "persistent_credential_metadata_unchanged": true,
+    "login_generation_unchanged": true,
+    "stage": "completed",
+    "job_id": "17c7d7df3675450f88b7",
+    "container_status": "succeeded",
+    "exit_code": 0,
+    "image_id": "sha256:68a7de6edafec88eed9e22061e7a9364d2526c652ff16aaee515e3098cfcebf3",
+    "readonly_root": true,
+    "readonly_seed_only": true,
+    "github_tokens_absent": true,
+    "result": {
+      "status": "exhausted",
+      "reason": "reserve_threshold",
+      "provider": "claude",
+      "method": "claude_sdk_usage",
+      "contract_version": 1,
+      "cli_version": "2.1.332",
+      "sdk_version": "0.3.332",
+      "checked_at": 1796149639,
+      "model_calls": 0,
+      "minimum_remaining_percent": 5.0,
+      "monitored_buckets": [
+        "claude"
+      ],
+      "extra_usage_enabled": false,
+      "buckets": {
+        "claude": {
+          "windows": [
+            {
+              "window": "five_hour",
+              "source_kind": "session",
+              "group": "session",
+              "scope": null,
+              "used_percent": 0,
+              "remaining_percent": 100,
+              "window_minutes": 300,
+              "resets_at": null
+            },
+            {
+              "window": "seven_day",
+              "source_kind": "weekly_all",
+              "group": "weekly",
+              "scope": null,
+              "used_percent": 97,
+              "remaining_percent": 3,
+              "window_minutes": 10080,
+              "resets_at": 1796331600
+            }
+          ],
+          "reached_type": "reserve_threshold"
+        }
+      }
+    },
+    "manager_admission": {
+      "available": false,
+      "status": "exhausted",
+      "fresh": true,
+      "reason": "reserve_threshold",
+      "worker_image": "sha256:68a7de6edafec88eed9e22061e7a9364d2526c652ff16aaee515e3098cfcebf3"
+    }
+  },
+  "official_display_comparison": {
+    "confirmed_by_user": true,
+    "five_hour_used_percent": 0,
+    "weekly_used_percent": 97,
+    "weekly_reset_timezone": "Europe/Berlin",
+    "weekly_reset_local": "2026-12-03T22:00:00+01:00",
+    "additional_model_limits_visible": false
+  },
+  "oauth_validation": "Official Factory login completed by user; adapter auth status and authenticated usage succeeded. No forced OAuth renewal test; no persistent credential backwrite.",
+  "BLOCK-001": "closed_for_tested_Claude_Pro_profile",
+  "production_deployment": false,
+  "publication": false,
+  "model_inference": false
+}

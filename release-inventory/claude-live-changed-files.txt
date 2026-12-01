@@ -1,0 +1,27 @@
+Changes from 7ed2080be02a6fb000a8f5defc1c171632247fea; A=added, M=modified, D=deleted.
+M	CHANGELOG.md
+A	CLAUDE-LIVE-ABNAHME.md
+M	README.md
+M	UPDATE-claude-limits.md
+D	release-inventory/3e48c87177ffa584a230c01484b7de2cf8623dffaac693b6b2cc9bf1e5bd0419.identity.json
+D	release-inventory/3e48c87177ffa584a230c01484b7de2cf8623dffaac693b6b2cc9bf1e5bd0419.notices.json.gz
+D	release-inventory/3e48c87177ffa584a230c01484b7de2cf8623dffaac693b6b2cc9bf1e5bd0419.spdx.json.gz
+D	release-inventory/3e48c87177ffa584a230c01484b7de2cf8623dffaac693b6b2cc9bf1e5bd0419.vulnerabilities.json.gz
+A	release-inventory/68a7de6edafec88eed9e22061e7a9364d2526c652ff16aaee515e3098cfcebf3.identity.json
+A	release-inventory/68a7de6edafec88eed9e22061e7a9364d2526c652ff16aaee515e3098cfcebf3.notices.json.gz
+A	release-inventory/68a7de6edafec88eed9e22061e7a9364d2526c652ff16aaee515e3098cfcebf3.spdx.json.gz
+A	release-inventory/68a7de6edafec88eed9e22061e7a9364d2526c652ff16aaee515e3098cfcebf3.vulnerabilities.json.gz
+M	release-inventory/audit.json
+M	release-inventory/claude-limits-verification.json
+A	release-inventory/claude-live-changed-files.txt
+A	release-inventory/claude-pro-live-acceptance.json
+A	release-inventory/history/claude-limits-7ed2080.json
+M	release-inventory/images.tsv
+M	release-inventory/license-gaps.tsv
+M	release-inventory/remediation-evidence.json
+M	release-inventory/reproducibility.tsv
+M	release-inventory/runtime-images.tsv
+M	release-inventory/security-verification.json
+M	tests/fixtures/claude-usage/fake-claude.py
+M	tests/test_claude_limits.mjs
+M	worker/claude-limits.mjs

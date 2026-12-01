@@ -1,33 +1,31 @@
 {
   "instruction": "factory-claude-limits-anweisung.md",
   "base_commit": "08d57104a12de869a95bdcf00aa9909f3211409d",
-  "checked_at": "2026-12-01T13:27:07.383146+00:00",
-  "status": "CR-042_to_CR-045_fixed_offline_verified_live_pending",
-  "production_ready": false,
-  "blockers": [
-    {
-      "id": "BLOCK-001",
-      "reason": "No separately authorized real Pro/Max test profile and provider-network permission supplied; no real provider login or live quota comparison performed."
-    }
-  ],
+  "checked_at": "2026-12-01T18:30:40.175099+00:00",
+  "status": "claude_pro_live_acceptance_passed",
+  "production_ready": true,
+  "blockers": [],
   "sdk_version": "0.3.332",
   "cli_version": "2.1.332",
   "contract_version": 1,
   "sdk_archive_integrity": "sha512-N0ejnrTLMNJYXkvhdmLEy8QSfjym2ljJCkUBCrLKesYNGgqooi8zHDHawNsi+An6zav/ImPnpi27sbRsRjfcOw==",
   "python_suite": {
     "passed": 214,
-    "skipped_then_verified_in_isolated_postgresql": 8,
     "subtests_passed": 130,
     "command": "/tmp/factory-continued-test-env/bin/python -m pytest -q",
-    "new_CR_regression_tests": 22
+    "new_CR_regression_tests": 22,
+    "skipped_database_tests_current_run": 8
   },
   "postgresql_suite": {
     "passed": 9,
-    "scope": "Eight isolated database cases plus workflow test; unique temporary database, synthetic service credentials, dropped after execution."
+    "scope": "Eight isolated database cases plus workflow test; unique temporary database, synthetic service credentials, dropped after execution.",
+    "executed_for_current_change": false,
+    "historical_verified_commit": "7ed2080be02a6fb000a8f5defc1c171632247fea"
   },
   "node_suite": {
-    "passed": 9,
-    "command": "node --test tests/test_claude_limits.mjs"
+    "passed": 10,
+    "command": "node --test tests/test_claude_limits.mjs",
+    "new_regression": "Logged-in ui_invalidate/ui.render before initialization; wrong session/event/UUID/extra fields fail closed; no positive without usage report or after terminal."
   },
   "shell_suite": {
     "passed": 5,
@@ -37,7 +35,9 @@
       "tests/test_workflow_auto_compose.sh",
       "tests/test_workflow_import.sh",
       "tests/test_workflow_mount.sh"
-    ]
+    ],
+    "executed_for_current_change": false,
+    "historical_verified_commit": "7ed2080be02a6fb000a8f5defc1c171632247fea"
   },
   "actual_sdk_synthetic_protocol": {
     "actual_sdk": "0.3.332",
@@ -123,19 +123,66 @@
     }
   ],
   "actual_manager_probe": {
-    "probe_status": "unknown",
-    "reason": "auth_invalid",
-    "contract_version": 1,
-    "method": "claude_sdk_usage",
-    "model_calls": 0,
-    "image_id": "sha256:3e48c87177ffa584a230c01484b7de2cf8623dffaac693b6b2cc9bf1e5bd0419",
-    "network": "none",
-    "mounts": 1,
-    "allow_policy_still_blocked": true,
-    "model_job_rejected_http": 429,
-    "real_credentials_used": false,
-    "login_generation_invalidated_cache": true,
-    "logout_invalidated_cache": true
+    "persistent_credential_metadata_unchanged": true,
+    "login_generation_unchanged": true,
+    "stage": "completed",
+    "job_id": "17c7d7df3675450f88b7",
+    "container_status": "succeeded",
+    "exit_code": 0,
+    "image_id": "sha256:68a7de6edafec88eed9e22061e7a9364d2526c652ff16aaee515e3098cfcebf3",
+    "readonly_root": true,
+    "readonly_seed_only": true,
+    "github_tokens_absent": true,
+    "result": {
+      "status": "exhausted",
+      "reason": "reserve_threshold",
+      "provider": "claude",
+      "method": "claude_sdk_usage",
+      "contract_version": 1,
+      "cli_version": "2.1.332",
+      "sdk_version": "0.3.332",
+      "checked_at": 1796149639,
+      "model_calls": 0,
+      "minimum_remaining_percent": 5.0,
+      "monitored_buckets": [
+        "claude"
+      ],
+      "extra_usage_enabled": false,
+      "buckets": {
+        "claude": {
+          "windows": [
+            {
+              "window": "five_hour",
+              "source_kind": "session",
+              "group": "session",
+              "scope": null,
+              "used_percent": 0,
+              "remaining_percent": 100,
+              "window_minutes": 300,
+              "resets_at": null
+            },
+            {
+              "window": "seven_day",
+              "source_kind": "weekly_all",
+              "group": "weekly",
+              "scope": null,
+              "used_percent": 97,
+              "remaining_percent": 3,
+              "window_minutes": 10080,
+              "resets_at": 1796331600
+            }
+          ],
+          "reached_type": "reserve_threshold"
+        }
+      }
+    },
+    "manager_admission": {
+      "available": false,
+      "status": "exhausted",
+      "fresh": true,
+      "reason": "reserve_threshold",
+      "worker_image": "sha256:68a7de6edafec88eed9e22061e7a9364d2526c652ff16aaee515e3098cfcebf3"
+    }
   },
   "image_sources_sha256": {
     "manager:/app/server.py": "39d96f1e61416f5599a9f7a20e0914a96419f7eb6884469f9b7df3f843d09390",
@@ -144,7 +191,7 @@
     "gemini:/opt/factory/limits.py": "1dfe4de8ff0f7f4197b7f39efe8014b422e4a2820e193833c05b6b78323f22a2",
     "claude:/opt/factory/limits.py": "1dfe4de8ff0f7f4197b7f39efe8014b422e4a2820e193833c05b6b78323f22a2",
     "claude:/opt/factory/claude_usage.py": "9c572b4dafe055def9bf161a47a24babcf83b0bb4905b7f63113ac22f4071de3",
-    "claude:/opt/factory-deps/claude-limits.mjs": "4b9dc9abf5a8563bce68d01bed0e7a35f81d79d8e346559137a143b85586d758"
+    "claude:/opt/factory-deps/claude-limits.mjs": "96906431c67401f1ef5faf2586074bccefae579cb829494b11a0b4619f1400c0"
   },
   "images": [
     {
@@ -154,7 +201,7 @@
     },
     {
       "image": "factory-audit-claude:locked",
-      "image_id": "sha256:3e48c87177ffa584a230c01484b7de2cf8623dffaac693b6b2cc9bf1e5bd0419",
+      "image_id": "sha256:68a7de6edafec88eed9e22061e7a9364d2526c652ff16aaee515e3098cfcebf3",
       "platform": "linux/amd64"
     },
     {
@@ -183,16 +230,17 @@
       "platform": "linux/amd64"
     }
   ],
-  "builds": "All seven components built from working tree and independent fresh source with the existing release-build pins/epoch. Final manager A/B rebuilt after sanitized Docker diagnostics and retry cleanup. All seven final IDs, OS/architecture and RootFS layer arrays match. linux/amd64 only.",
-  "release_audit": "release-audit.py --verify --rebuilt-prefix factory-audit-fresh --runtime-project /tmp/factory-claude-cr-lab passed: all 21 SPDX/notice/vulnerability reports, seven identities/rebuilds, resident Compose images and database-setup exit 0. release-security.py --verify passed.",
+  "builds": "Claude image rebuilt twice independently with fixed release pins/epoch. Final Claude ID and RootFS match; all six unchanged components still match prior independent rebuilds. Current runtime adapter SHA256 matches source.",
+  "release_audit": "All 21 existing/current reports and seven loaded/rebuilt identities verified; new Claude scan and runtime in factory-claude-abnahme verified. release-security --verify passed.",
   "unresolved_prioritized_scanner_matches": 0,
-  "codex_credential_regression": "Actual Codex client/tools against local synthetic API passed all five reader roles; /auth, /login-seed, aliases and proc-root paths denied without canary disclosure.",
+  "codex_credential_regression": "Historical real-client/tool canary passed on 7ed2080 for unchanged Codex image. No Codex code/image changed in this follow-up.",
   "source_sha256": {
     ".dockerignore": "81963268000d7f952a716ba6a78f13ba53e3022c7a6b3bd0a63b721e79f9ceb9",
-    "CHANGELOG.md": "2167095d53fdd0f79a43f0589a6445e0b6099f394005add11fdf086f558f253d",
+    "CHANGELOG.md": "f727a2ff5ec6c4142b26715fe82eae80a95c490b8b54623c7eb2b049d01cd20a",
     "CLAUDE-LIMITS-CR-042-045.md": "b84e1bb28ba23b9d9a1f3640aa895735f4b52f57d1e105291ce86c236c9a9435",
-    "README.md": "7ce726898800c8b6395045dbf378910ce9aa44b86a7f30c4f6c26b5cb8840d43",
-    "UPDATE-claude-limits.md": "c095c688de8d047efd0bac7f5f7d370967d5549fe486388e894dc25431c48895",
+    "CLAUDE-LIVE-ABNAHME.md": "05bc3a70c7e73cc73727ef51f5e28c9d3e0e0e2a1689051d3e0ccd2b2a332850",
+    "README.md": "211601a502e7cf332a3fe65373dda9d94f0cfc2d382f831286dfde8f232e028b",
+    "UPDATE-claude-limits.md": "d8f9377b1b405fb3ee3abae5c5c881e37740c543df9048240f45a9a94d25247d",
     "factory-claude-limits-anweisung.md": "0cc4d0383ec2009ae82aecf2fb21d1c0d624c6bcf4044f2876da7569f8d960ac",
     "factory.sh": "d1e6b8dc4b01dae6b8be537ff0a66dbd7fb0ac04b8291ec5749ca16747382a22",
     "manager/Dockerfile": "4ca4dea804241988df619fc4ca026c56d7795c5e1c5892a82e039f5d8453dfab",
@@ -219,11 +267,11 @@
     "tests/check_graphicsmagick.mjs": "980ee5c1a82c0fea2473ec2aa09df00b204b6464c1ad7550750f41efa663f6cd",
     "tests/codex_credential_canary.py": "1c74064c08749717a874b2897744e145c9bc60b766693648fbc2f05179c7e97e",
     "tests/fixtures/backend.yaml": "58c151b44afec7263d02a4ce76f1d56a17ae6337f8f59531cca2486b93e44b79",
-    "tests/fixtures/claude-usage/fake-claude.py": "7ec063a887cb7bb6d1ace222121bc98babffc08ea256962d253f4985548363f8",
+    "tests/fixtures/claude-usage/fake-claude.py": "c56886c37602965f4f6b8ff064ad2433ee61565352c6f65ed4e1bf0020d96b1a",
     "tests/fixtures/claude-usage/usage-valid.json": "63526fa177f1a50665f1a81ecfcb84bd9935b82c431663e09f65d2c0bde16312",
     "tests/test_board_planning.py": "3d13326ce9afd1ef9d72fde0156ec4602762823d6a887b0c8e4ca2199519e62a",
     "tests/test_claim_scheduler.py": "64ee2c887b5c65c78da6667881259ff2ee0dcad48d334e5bb9b830035a4315b8",
-    "tests/test_claude_limits.mjs": "d42c3844d2e9b57b42d2dc3943019df3aa8e7bccaa1b5c36b0c887d9dc1d2f7a",
+    "tests/test_claude_limits.mjs": "fa4e68778b888d673b224e38bba542001b5a315f6c70d508fd01bf3f5db8da51",
     "tests/test_claude_review.py": "51576e670eee6f1a339a3e128a51f2decf2ac872a3bb58f597dcafd8d5fbcc3b",
     "tests/test_claude_usage.py": "55030570c4f6107868a7b66dc428dcbeccf54dc326c6684d82c8cb0891d087d5",
     "tests/test_development_intake.py": "beeaf95de7dbfac566d8c494137d5c66e9c6deae126b1abdace2a491ede430e3",
@@ -251,7 +299,7 @@
     "worker/Dockerfile.gemini": "68e52566292c7306940ab83c26885b6b94c338a697046207a671eaa2af81b3b2",
     "worker/agent.py": "73ccc1ba4f5c9815cad1a87b6741bf5e2c22940c480ce804de3c615957157e3c",
     "worker/build-curl.py": "f8ff0f3528003cabfc59ad755e9808020da7a02a6a016e70c8bcf7dc47068ca6",
-    "worker/claude-limits.mjs": "4b9dc9abf5a8563bce68d01bed0e7a35f81d79d8e346559137a143b85586d758",
+    "worker/claude-limits.mjs": "96906431c67401f1ef5faf2586074bccefae579cb829494b11a0b4619f1400c0",
     "worker/codex-requirements.toml": "1f30e43311961736aae8a3e29a0356c9fd6ee1241f3f0dec8ddfe1f414749543",
     "worker/debian.sources": "7617af9950f2d80570f5f9320c1143e93b69a2e26088d9f2202c0791eb62daf5",
     "worker/git-askpass.sh": "0002def41ea3e8ad7d34d7b42d9abd7d608d100224fd034f25e15dc212261440",
@@ -275,21 +323,31 @@
     "Pending model cleanup preserves durable request hash; automatic probe can recover an invalid pending model after manager crash.",
     "Per-profile bounded persisted failure cooldown; no Docker error bodies in EngineError or HTTP diagnostics.",
     "Automatic due checks repeated with freshly combined active models and completed probes inside CREATE_LOCK.",
-    "Iterative bounded graph validation before arithmetic, timestamp conversion and reason allowlist membership; severity remains mandatory."
+    "Iterative bounded graph validation before arithmetic, timestamp conversion and reason allowlist membership; severity remains mandatory.",
+    "Only exact same-session system/ui_invalidate event ui.render with UUID and fixed five-field shape is ignored as local render metadata; it never opens the usage gate or substitutes for a report."
   ],
   "limitations": [
-    "No live subscription quota, OAuth refresh, organization policy or provider egress acceptance; BLOCK-001 remains open.",
-    "An empty-login native CLI has no usage_report: its local command/zero ledger observation is not a real quota result.",
-    "The synthetic CLI/SDK transport test is explicitly a fixture, not the production CLI quota response.",
-    "No ARM64 execution, production deployment, image publication, GitHub writes, pushes or merges.",
-    "Three pre-existing n8n version-specific attribution gaps remain; see THIRD-PARTY.md.",
-    "Original external 24 synthetic fixtures not supplied; no claim of rerunning those exact fixtures.",
-    "If local cooldown persistence fails, in-memory cooldown cannot survive a manager restart; no sensitive error text is logged."
+    "Real acceptance covers the authorized Pro profile on linux/amd64 only; no real Max, other organization, ARM64 or future version acceptance is claimed.",
+    "No model-specific limit was reported; user confirmed none visible in official display. Scoped-meter behavior remains covered synthetically.",
+    "Authentication succeeded; forced OAuth renewal was not separately exercised and persistent credential backwrite was not performed.",
+    "The unauthenticated offline native CLI still has no usage_report and is not the successful real quota proof.",
+    "Eight database tests, five shell suites, Codex canary and unchanged Codex/Gemini smokes were not repeated for this Node-only change; their previous 7ed2080 proofs remain historical.",
+    "Three pre-existing n8n version-specific attribution gaps remain disclosed; see THIRD-PARTY.md.",
+    "No production deployment, publication, push or merge. Quota observations do not reserve future provider capacity."
   ],
   "worker_smokes": {
-    "codex": "passed",
-    "claude": "passed",
-    "gemini": "passed"
+    "claude": {
+      "status": "passed",
+      "image_id": "sha256:68a7de6edafec88eed9e22061e7a9364d2526c652ff16aaee515e3098cfcebf3"
+    },
+    "codex": {
+      "status": "historical_passed_unchanged_image",
+      "snapshot_commit": "7ed2080"
+    },
+    "gemini": {
+      "status": "historical_passed_unchanged_image",
+      "snapshot_commit": "7ed2080"
+    }
   },
   "reviewed_commit": "59e9279dcba226126fda466787ab67366f4beb3b",
   "historical_feature_evidence": "history/claude-limits-59e9279.json",
@@ -314,14 +372,16 @@
   },
   "n8n_security_regressions": "Actual image: patch verification, Zod CommonJS/ESM v3/v4 sync/async transform preservation, bounded arrays/sets/maps passed. GraphicsMagick synthetic SVG decode, PNG encode and identify passed offline.",
   "execution_constraints": {
-    "real_provider_credentials": false,
+    "real_provider_credentials": true,
     "model_inference": false,
     "production_deployment": false,
     "publication": false,
     "push_or_merge": false,
     "platforms_executed": [
       "linux/amd64"
-    ]
+    ],
+    "real_provider_access_explicitly_authorized": true,
+    "account_identifiers_or_tokens_recorded": false
   },
   "scanner_summary": {
     "raw_matches": {
@@ -341,31 +401,119 @@
     "note": "Raw scanner matches retained. Every Critical / vendor-fixable High covered by verified source fixes or rejected identifier with retained hardening; no risk waiver."
   },
   "transient_verification_errors": [
-    "Early test fixture image metadata lacked the now-required contract/ID; fixture corrected without weakening assertions.",
-    "A new profile-isolation test initially assumed fixed call order despite fair oldest-attempt priority; fault injection keyed to provider instead.",
-    "A triage invocation initially redirected into its own reviewed assessments input; original reviewed file restored unchanged and separately verified against exact current advisory groups."
+    "New ui_invalidate preamble regression failed before the fix (9 passed, 1 failed), then all 10 passed.",
+    "First updated synthetic CLI protocol run assumed split --session-id arguments; pinned SDK uses --session-id=<uuid>. Fixture now parses both forms; actual SDK protocol passes.",
+    "The previous live attempt on 7ed2080 failed before usage input; controlled retry on corrected image succeeded. Provider raw diagnostics/account data were withheld."
   ],
   "executed_commands": [
-    "/tmp/factory-continued-test-env/bin/python -m pytest -q",
     "node --test tests/test_claude_limits.mjs",
-    "bash tests/test_env_repair.sh; bash tests/test_reset_data.sh; bash tests/test_workflow_auto_compose.sh; bash tests/test_workflow_import.sh; bash tests/test_workflow_mount.sh (independent processes)",
-    "Isolated registry-image Python unittest discover -s /source/tests -p test_claim_scheduler.py -v with FACTORY_TEST_PG_DSN set only to the temporary laboratory database",
-    "Docker network=none: tests/check_claude_protocol.mjs and tests/check_claude_sdk.mjs in factory-audit-claude:locked",
-    "Docker Compose exec agent-manager Python: controlled /limits/check, /limits/availability and rejected /jobs, followed by synthetic generation change/logout checks",
-    "python3 tests/check_codex_credentials.py",
-    "Docker Compose exec agent-manager python /app/smoke.py codex|claude|gemini (independent processes)",
-    "Docker network=none: /opt/factory-security/verify-patches.mjs, tests/test_n8n_security.mjs, tests/check_graphicsmagick.mjs in factory-audit-n8n:locked",
-    "release-build.sh fixed pins/epoch for all seven images, two independent source directories; final manager-only build repeated independently",
-    "bash release-inventory.sh /tmp/claude-cr-services-inventory factory-audit-manager:locked factory-audit-registry:locked factory-audit-n8n:locked factory-audit-postgres:locked",
-    "bash release-inventory.sh /tmp/claude-cr-workers-inventory factory-audit-codex:locked factory-audit-claude:locked factory-audit-gemini:locked",
-    "python3 release-audit.py release-inventory; python3 release-runtime.py release-inventory",
-    "python3 release-triage.py release-inventory advisories|license-gaps|assessments (separate output files)",
-    "python3 release-security.py release-inventory --verify",
-    "python3 release-audit.py release-inventory --verify --rebuilt-prefix factory-audit-fresh --runtime-project /tmp/factory-claude-cr-lab"
+    "/tmp/factory-continued-test-env/bin/python -m pytest -q",
+    "Independent release-build settings for Claude image, two source directories",
+    "Network-none actual SDK protocol test with synthetic CLI ui.render preamble; offline actual CLI contract test",
+    "No-input authenticated initialization diagnostic with command gate deliberately closed",
+    "One controlled /limits/check retry in isolated authorized laboratory; official quota display comparison confirmed by user",
+    "POST /jobs rejected HTTP 429 after asserting fresh exhausted quota; zero model containers created",
+    "Docker Compose exec agent-manager python /app/smoke.py claude",
+    "release-inventory.sh /tmp/claude-ui-inventory factory-audit-claude:locked",
+    "release-security.py release-inventory --verify",
+    "release-triage.py release-inventory assessments (separate validation output)",
+    "release-audit.py release-inventory --verify --rebuilt-prefix factory-audit-fresh --runtime-project /mnt/e/github/factory-claude-abnahme"
   ],
-  "isolated_laboratory_cleanup": "Temporary factory-claude-cr-lab Compose project, managed worker/probe containers and laboratory directory removed after successful verification; local release images retained.",
-  "changed_files_manifest": "claude-limits-changed-files.txt",
-  "changed_files_manifest_sha256": "ae5f82043d80feafcfe09e00403b84de231bb2d305eebd6e21016b364d4fdbae",
-  "changed_file_count": 49,
-  "changed_path_entries_without_rename_detection": 57
+  "isolated_laboratory_cleanup": "Current authorized factory-claude-abnahme environment retained for user testing; separate from production. Autorun, auto-merge and workflow import remain disabled.",
+  "changed_files_manifest": "claude-live-changed-files.txt",
+  "previous_verification": "history/claude-limits-7ed2080.json",
+  "implementation_parent_commit": "7ed2080be02a6fb000a8f5defc1c171632247fea",
+  "production_ready_scope": "Claude limit monitor, CLI 2.1.332 / SDK 0.3.332 / Contract 1, tested Claude Pro profile on linux/amd64; no production deployment or claim of general vulnerability freedom.",
+  "closed_blockers": [
+    {
+      "id": "BLOCK-001",
+      "scope": "Authorized Claude Pro profile on linux/amd64; real quota/zero-inference result, user-confirmed official display comparison, login validation, isolation and exhausted-quota gate verified.",
+      "evidence": "claude-pro-live-acceptance.json"
+    }
+  ],
+  "actual_claude_pro_acceptance": {
+    "tested_at": "2026-12-01T18:29:42.960503+00:00",
+    "status": "passed",
+    "plan": "Claude Pro",
+    "first_attempt_status": "unknown/provider_unavailable; no usage input; model_calls=0",
+    "retry": {
+      "persistent_credential_metadata_unchanged": true,
+      "login_generation_unchanged": true,
+      "stage": "completed",
+      "job_id": "17c7d7df3675450f88b7",
+      "container_status": "succeeded",
+      "exit_code": 0,
+      "image_id": "sha256:68a7de6edafec88eed9e22061e7a9364d2526c652ff16aaee515e3098cfcebf3",
+      "readonly_root": true,
+      "readonly_seed_only": true,
+      "github_tokens_absent": true,
+      "result": {
+        "status": "exhausted",
+        "reason": "reserve_threshold",
+        "provider": "claude",
+        "method": "claude_sdk_usage",
+        "contract_version": 1,
+        "cli_version": "2.1.332",
+        "sdk_version": "0.3.332",
+        "checked_at": 1796149639,
+        "model_calls": 0,
+        "minimum_remaining_percent": 5.0,
+        "monitored_buckets": [
+          "claude"
+        ],
+        "extra_usage_enabled": false,
+        "buckets": {
+          "claude": {
+            "windows": [
+              {
+                "window": "five_hour",
+                "source_kind": "session",
+                "group": "session",
+                "scope": null,
+                "used_percent": 0,
+                "remaining_percent": 100,
+                "window_minutes": 300,
+                "resets_at": null
+              },
+              {
+                "window": "seven_day",
+                "source_kind": "weekly_all",
+                "group": "weekly",
+                "scope": null,
+                "used_percent": 97,
+                "remaining_percent": 3,
+                "window_minutes": 10080,
+                "resets_at": 1796331600
+              }
+            ],
+            "reached_type": "reserve_threshold"
+          }
+        }
+      },
+      "manager_admission": {
+        "available": false,
+        "status": "exhausted",
+        "fresh": true,
+        "reason": "reserve_threshold",
+        "worker_image": "sha256:68a7de6edafec88eed9e22061e7a9364d2526c652ff16aaee515e3098cfcebf3"
+      }
+    },
+    "official_display_comparison": {
+      "confirmed_by_user": true,
+      "five_hour_used_percent": 0,
+      "weekly_used_percent": 97,
+      "weekly_reset_timezone": "Europe/Berlin",
+      "weekly_reset_local": "2026-12-03T22:00:00+01:00",
+      "additional_model_limits_visible": false
+    },
+    "oauth_validation": "Official Factory login completed by user; adapter auth status and authenticated usage succeeded. No forced OAuth renewal test; no persistent credential backwrite.",
+    "BLOCK-001": "closed_for_tested_Claude_Pro_profile",
+    "production_deployment": false,
+    "publication": false,
+    "model_inference": false
+  },
+  "current_change": "Six-line exact local-render metadata validation in trusted Claude Node adapter; no manager/shared-worker changes.",
+  "changed_files_manifest_sha256": "41794ec14ba93bcc677907bc06bf36b51139ae9c7e97d940c083eb37e6b32d7d",
+  "changed_path_entries_without_rename_detection": 26,
+  "changed_file_count": 23
 }

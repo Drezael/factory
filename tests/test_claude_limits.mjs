@@ -3,7 +3,7 @@ import {readClaudeUsage,projectUsageReport,probeEnv} from '../worker/claude-limi
 const report=JSON.parse(fs.readFileSync(new URL('./fixtures/claude-usage/usage-valid.json',import.meta.url)));
 const ledger={input_tokens:0,output_tokens:0,cache_read_input_tokens:0,cache_creation_input_tokens:0,
   service_tier:'standard',speed:'standard',inference_geo:'',fallback_credit:null,iterations:[],server_tool_use:{web_search_requests:0}};
-function fixture({version='2.1.332',commands=[{name:'usage',builtin:true}],events,initHang=false,streamFail=false,account}={}) {
+function fixture({version='2.1.332',commands=[{name:'usage',builtin:true}],events,initHang=false,streamFail=false,account,preamble=[]}={}) {
   const state={inputs:[],closed:0,options:null};
   state.query=({prompt,options})=>{
     state.options=options;const id=options.sessionId;
@@ -11,6 +11,7 @@ function fixture({version='2.1.332',commands=[{name:'usage',builtin:true}],event
       supportedCommands:async()=>commands,close:()=>state.closed++,
       async *[Symbol.asyncIterator](){
         if(streamFail)throw Error('SYNTHETIC_PRIVATE_ID');
+        for(const entry of preamble)yield typeof entry==='function'?entry(id):entry;
         for await(const input of prompt){
           state.inputs.push(input);assert.equal(input.message.content,'/usage');assert.equal(input.parent_tool_use_id,null);
           yield {type:'system',subtype:'init',session_id:id,claude_code_version:'2.1.332',tools:[],mcp_servers:[],plugins:[],apiKeySource:'none',permissionMode:'dontAsk'};
@@ -79,4 +80,22 @@ test('n8n keeps Codex reset and renders every scoped Claude row without summing'
 test('structured provider rejection blocks without inventing percentages or reset',async()=>{
  const f=fixture({events:n=>[{type:'rate_limit_event',session_id:n[0].session_id,rate_limit_info:{status:'rejected',errorCode:'credits_required'}},n[1]]});
  const out=await run(f);assert.equal(out.status,'exhausted');assert.equal(out.reason,'provider_rejected');assert(!Object.hasOwn(out,'usage_report'));
+});
+
+
+test('account initialization UI invalidation is bounded metadata, never quota evidence',async()=>{
+ const ui=id=>({type:'system',subtype:'ui_invalidate',event:'ui.render',session_id:id,uuid:'11111111-2222-4333-8444-555555555555'});
+ const f=fixture({preamble:[ui]});const out=await run(f);
+ assert.equal(out.status,'ok');assert.equal(out.model_calls,0);assert.equal(f.inputs.length,1);
+ for(const prefix of [id=>({...ui(id),session_id:'wrong'}),id=>({...ui(id),uuid:[]}),id=>({...ui(id),event:'other'}),
+                      id=>({...ui(id),session_id:undefined}),id=>({...ui(id),uuid:undefined}),
+                      id=>({...ui(id),message:{content:[{type:'tool_use'}]}}),
+                      id=>({...ui(id),usage_report:report}),id=>({...ui(id),subtype:'unknown_notice'})]){
+  const unsafe=fixture({preamble:[prefix]});const result=await run(unsafe);
+  assert.equal(result.status,'unknown');assert.equal(unsafe.inputs.length,0);assert.equal(result.model_calls,0);
+ }
+ const noReport=fixture({preamble:[ui],events:n=>[n[1]]});
+ assert.equal((await run(noReport)).reason,'no_usage_report');
+ const afterTerminal=fixture({events:n=>[...n,ui(n[0].session_id)]});
+ assert.equal((await run(afterTerminal)).status,'unknown');
 });
