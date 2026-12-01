@@ -1,3 +1,18 @@
+## Code-Review vom 01.12.2026 – Nachbesserungen
+
+- CR-042/CR-046: Frische Zeitprüfung unmittelbar vor Claude-Starts;
+  Probe-Fehler werden unter derselben Sperre und an Login/Versuch gebunden gespeichert.
+- CR-047/CR-049: deterministische Checkout-Bereinigung bei Abbruch und Recovery,
+  persistente Dispatch-Identität, freie globale Startsperre während Checkout;
+  abgestimmte Zeitlimits von 240/330/360 Sekunden.
+- CR-048: Codex-/Gemini-Kontingente an die tatsächliche Login-Revision gebunden;
+  Login, Import und Logout invalidieren alte Messungen, Rollenwechsel nicht.
+- CR-050/CR-051: Dokumentation gemeinsamer Profile korrigiert und einheitlicher,
+  strikter URL-Vertrag für verschlüsselte Repository-Einträge.
+- CR-052: Registry-Inhalte eines Lesevorgangs an einen unveränderlichen Commit gebunden.
+- Ergebnisse und offene Release-Abnahme:
+  [Implementierungsbericht](CODE-REVIEW-2026-12-01-FIXES.md).
+
 ## Verschlüsselte Repository-Tokens und gemeinsame Provider-Logins
 
 - Rückwärtskompatible JSON-v2-Registry-Einträge mit SOPS 3.13.3 und age 1.3.2;

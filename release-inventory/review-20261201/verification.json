@@ -1,0 +1,224 @@
+{
+  "kind": "code_review_remediation_development_verification",
+  "checked_at": "2026-12-01T23:25:23.581536+00:00",
+  "base_commit": "a3b5a8972adb910176c90eb7c639f3884a1dce35",
+  "base_tree": "a10cbb4b9af5663d0c64fbf67ed521bf3d771e65",
+  "source_state": "Commit containing this inventory; source files independently bound by SHA-256. Inventory deliberately excludes its own hash.",
+  "source_files_sha256": {
+    "CHANGELOG.md": "1d5eb38a059c777c1f2be12f0a2f66d685332ed45f44d6196b6d76a6e9940b21",
+    "CODE-REVIEW-2026-12-01-FIXES.md": "d2509d7ef207fbd85d06918339b533498688b13e60bbb89cbd2ea3a615fe405e",
+    "GITHUB-REGISTRY.md": "2ef8ca928698258551d3c780ed8e1fc8fd7273756c6356f8f27684f1816c1e5b",
+    "README.md": "468b3f80a6f61b913db1643f82e1c7a90fab8d2b6a2406a60da9f354a80188d3",
+    "REGISTRY-CREDENTIALS.md": "b640cd596c55274e503bcacb81a374c42f3031aa57e7d94bd5fe261a15b67bc1",
+    "factory.sh": "4e40302d6102d630947f9abacc6b30a79d499d10329c809d7a6fb68475527270",
+    "github-registry/Dockerfile": "4d2101a3443754bf90baaa5e4533f2e17eb5e493bbc7cd005804a3ab69c3c027",
+    "github-registry/app.py": "71f76f80336b4f8991371b8c3d204cbb20702275b5fe80e4a9f5e8235df983f7",
+    "github-registry/board_setup.py": "65f6738f620c7ebb7eec3722d839b9787736cbf53b7e3a6b6ccc206cd5885b48",
+    "github-registry/bootstrap.py": "5bb9f1e0b70c5ef45c2b3b27ebe9849e22a4097afbde397209f4e0da0e4821fc",
+    "github-registry/forms/00-factory-development.yml": "499aaaf8b4b7c48cf5d7c60276bd937226d35844e64cb10f2e550329a1c86f36",
+    "github-registry/forms/01-factory-bug.yml": "ba8b3eac93e68a2664ace4acfa2b0e4263d47a14ca68491ec6775603cb8f9226",
+    "github-registry/forms/02-factory-feature.yml": "ba7b1fb33c9108697bc01171504460fb660c60c64dbdb449955dfda15e0fdd27",
+    "github-registry/intake.py": "850da63583ade26a3c4f8d6e0f8a3e247d483e7a3c5bed9d3727ba370f36a55c",
+    "github-registry/lifecycle.py": "346ca9620ec10904920a63fed84a17bc59374a807c8a55be94994cf1b00530af",
+    "github-registry/pipeline.py": "9fcba050640062ea2fbd1c0a1f884ac63b53b5de6c5c5ea1718f8aec5296bf8b",
+    "github-registry/planner.py": "7e0ba6965bd4fa243a44ea46931974723e6dcb457baa068ea10dad9bdf9887a4",
+    "github-registry/registry_files.py": "ddb97e04c2d787259fe14b9835f3534de2d394a9e73d7b5ca1e672a7de16258f",
+    "github-registry/requirements.lock": "8f9d73a5ecadf932efd2e85d37ccecb73d1124b6c1a70bff8e22329c9ddc3a7a",
+    "manager/Dockerfile": "86e39904ca1f9dcde32ed4f2155577e9113d95e0c46b4481b94872be6e261f8e",
+    "manager/alpine-security.lock": "06879e7c68527dcb8be5b3ad9519ac679a81374e0ff35a7cb4e8d39b59b7e0fa",
+    "manager/claude_usage.py": "9c572b4dafe055def9bf161a47a24babcf83b0bb4905b7f63113ac22f4071de3",
+    "manager/codex-seccomp.json": "af2070db0e5941d753bda580a1b0c476b6e67627c4b4044ca26c7688a0f71262",
+    "manager/crypto-tools.lock": "876b6ef711a18984835666a8012449e6eac992a65d815cd3cf3bc2a163dd0f25",
+    "manager/install_crypto_tools.py": "07b1c304e309ea10e325f90b49475970d9e0c423383956cf1880d3d7b1127737",
+    "manager/licenses/age-BSD-3-Clause.txt": "c5d65279d02955c0fc2294ae417c3add650d228f4f5c82bd6d531fc26c89cd96",
+    "manager/licenses/sops-MPL-2.0.txt": "1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5",
+    "manager/registry_cli.py": "deb8c2fe1cb7a3c67afb0c0390245d9bc08956b6967283410a0928313aaa99fd",
+    "manager/registry_credentials.py": "7e4b0f7eaf0c10cd0e4d901e6626b2d633de768e2503203d43d74f2d37f6cdee",
+    "manager/server.py": "ec4bdb7bf0a09a50f634f05fb940dd0ff0df8c35ea78a9e6ac630f7ced4b3584",
+    "manager/smoke.py": "e22a2d02b29d34a786fe7637cceb38a8eecaafc8046e52457bc6e0924132d6ec",
+    "n8n-workflows/02-factory-agent-job.json": "427acd21643cdd81c7d1610aba7aabb12092dc2d96a307a6f0e8593e710a15ce",
+    "n8n-workflows/07-factory-github-issue-runner.json": "748ae46dd450b66b7a57bc6277f54be53f53ea7d7d55abbc2c1b8237ee1f26f2",
+    "release-build.sh": "7454f850f4e903579d0254e6e7550aedc8501bb7b38908c0e8fb677169fd8dce",
+    "tests/check_review_dispatch.py": "f2f7e117351b4b92ee66f66cd5d7cb5eb24b3f35e5990a3bf9de1f0a5b14b575",
+    "tests/test_claude_review.py": "c857d2045771ce11e74ce5508a3468e066beba1f4ef2037e697b8bab129c3783",
+    "tests/test_claude_usage.py": "e95da798eb1bb89b0472373928e9c4f8418932937e07d6c956e69a27684b6a57",
+    "tests/test_github_registry.py": "8b2d30cd2d9142f825dc0ccb8c8e2b7eb8fa057799d856e89d27edbb12af352c",
+    "tests/test_limits_monitor.py": "1ab76486c6236d8829f9007518d2f30500a137d807d8e394d6384cc1d93a30c2",
+    "tests/test_review_20261201.py": "643e4946ba26287fea3abb7f84ff85d15b2b8c209ad66ee1d7db4509197a5474",
+    "worker/Dockerfile.claude": "c5c479efb5fe1e486153bb28432eb9b0808b6393cfe1d3f8b67693b7cdfdff81",
+    "worker/Dockerfile.codex": "6fb99735ed60a7c35954a831902eed228b0da4a41f591e3b1338d7a12cd5abdc",
+    "worker/Dockerfile.gemini": "68e52566292c7306940ab83c26885b6b94c338a697046207a671eaa2af81b3b2",
+    "worker/agent.py": "73ccc1ba4f5c9815cad1a87b6741bf5e2c22940c480ce804de3c615957157e3c",
+    "worker/build-curl.py": "f8ff0f3528003cabfc59ad755e9808020da7a02a6a016e70c8bcf7dc47068ca6",
+    "worker/claude-limits.mjs": "96906431c67401f1ef5faf2586074bccefae579cb829494b11a0b4619f1400c0",
+    "worker/codex-requirements.toml": "1f30e43311961736aae8a3e29a0356c9fd6ee1241f3f0dec8ddfe1f414749543",
+    "worker/debian.sources": "7617af9950f2d80570f5f9320c1143e93b69a2e26088d9f2202c0791eb62daf5",
+    "worker/git-askpass.sh": "0002def41ea3e8ad7d34d7b42d9abd7d608d100224fd034f25e15dc212261440",
+    "worker/limits.py": "1dfe4de8ff0f7f4197b7f39efe8014b422e4a2820e193833c05b6b78323f22a2",
+    "worker/locks/claude/package-lock.json": "8c13524ee340e5da320b818b4ab0159d573126b12575e7ae28600cd8fdc51af8",
+    "worker/locks/claude/package.json": "2017f5eea99213e3d6eb660b57fac38613816ff7425c13060ff199d01c8bcb5c",
+    "worker/locks/codex/package-lock.json": "f3594a2e9623dfe88e085b3285f7c58267555513771f10d3e0cbe926d14678b2",
+    "worker/locks/codex/package.json": "2de411796de6ba48ec3ae007f85c9f9515ac9962ccd3c23c4f8fca997ce1ebc8",
+    "worker/locks/gemini/package-lock.json": "ce2af7e9fcf3266aa74a654ce14e75545757e9019cee85761d98acdc0b4e5c50",
+    "worker/locks/gemini/package.json": "e13e653ade5e8a49347dd9446b73c7526243a4bc448cf54de5ac93ca1f75e792"
+  },
+  "source_manifest_sha256": "bcc335130767a626ff6bafaf9c6af50924281644c777f616896f176179a6ac30",
+  "review_archive_sha256": "e54b45d7b87de8d3009b6a8abc1f0b28cbaf96df4cdf46ea8a73a10334f95614",
+  "findings": {
+    "CR-042": "fixed",
+    "CR-046": "fixed",
+    "CR-047": "fixed",
+    "CR-048": "fixed",
+    "CR-049": "fixed",
+    "CR-050": "fixed",
+    "CR-051": "fixed"
+  },
+  "optional_improvements": {
+    "CR-052": "implemented"
+  },
+  "tests": {
+    "python": "243 passed, 8 skipped, 174 subtests passed",
+    "postgresql": "9 passed on disposable tmpfs PostgreSQL, including all 8 no-DSN skips",
+    "new_regression_methods": 17,
+    "long_http": "31.034 seconds, passed; real HTTP with synthetic Docker and credentials",
+    "node_claude": "10 passed",
+    "actual_sdk_protocol": "SDK 0.3.332, synthetic CLI, 0 model requests/calls",
+    "n8n_security": "Pinned runtime CJS/ESM sync/async gates passed",
+    "shell": "5 scripts passed",
+    "codex_canary": "5 reader roles with actual client/sandbox against local synthetic API passed",
+    "docker_recovery": "SIGKILL/restart; created/running/exited helpers and temporary copies removed, reservations preserved",
+    "worker_smokes": [
+      "codex",
+      "claude",
+      "gemini"
+    ],
+    "synthetic_crypto_after_recovery": "passed with persistent existing age key",
+    "real_model_starts": 0,
+    "real_provider_credentials_used": false
+  },
+  "images": {
+    "manager": {
+      "reference": "factory-systemabnahme-manager:review-fixes",
+      "image_id": "sha256:a99c124b4e859822dc5e0e682756a689eee2ca77de6ec62ad9eea2f73a0e6f27",
+      "platform": "linux/amd64",
+      "reproducible": true,
+      "raw_vulnerability_matches_by_severity": {
+        "High": 63,
+        "Critical": 7,
+        "Medium": 49,
+        "Low": 5,
+        "Negligible": 2,
+        "Unknown": 3
+      },
+      "scan_database": {
+        "schemaVersion": "v6.1.10",
+        "from": "https://grype.anchore.io/databases/v6/vulnerability-db_v6.1.10_2026-12-01T00:28:55Z_1796106490.tar.zst?checksum=sha256%3A5d7de3a261b5fe0c6d777dcdc669e72911b6fa37873d04aacdd3350d6f3abe7e",
+        "built": "2026-12-01T06:28:10Z",
+        "path": "/tmp/factory-review-grype-db/6/vulnerability.db",
+        "valid": true
+      },
+      "scan_triaged": false,
+      "release_ready": false
+    },
+    "registry": {
+      "reference": "factory-systemabnahme-registry:review-fixes",
+      "image_id": "sha256:7d2e36ab3eb4d7606851aa8afd462120869760229834d7dec212257ff0cf309f",
+      "platform": "linux/amd64",
+      "reproducible": true,
+      "raw_vulnerability_matches_by_severity": {
+        "Medium": 83,
+        "High": 82,
+        "Negligible": 55,
+        "Low": 14,
+        "Unknown": 3
+      },
+      "scan_database": {
+        "schemaVersion": "v6.1.10",
+        "from": "https://grype.anchore.io/databases/v6/vulnerability-db_v6.1.10_2026-12-01T00:28:55Z_1796106490.tar.zst?checksum=sha256%3A5d7de3a261b5fe0c6d777dcdc669e72911b6fa37873d04aacdd3350d6f3abe7e",
+        "built": "2026-12-01T06:28:10Z",
+        "path": "/tmp/factory-review-grype-db/6/vulnerability.db",
+        "valid": true
+      },
+      "scan_triaged": false,
+      "release_ready": false
+    }
+  },
+  "unchanged_runtime_images": {
+    "codex": {
+      "reference": "factory-audit-codex:locked",
+      "image_id": "sha256:a90bdfa8b931416e52375b920a5f854c81d4225caf8e1ff12a8e7d6894bbebce",
+      "rebuilt": false
+    },
+    "claude": {
+      "reference": "factory-audit-claude:locked",
+      "image_id": "sha256:68a7de6edafec88eed9e22061e7a9364d2526c652ff16aaee515e3098cfcebf3",
+      "rebuilt": false
+    },
+    "gemini": {
+      "reference": "factory-audit-gemini:locked",
+      "image_id": "sha256:2013ce9b279262c1f1f013314dbc1340fef886d8cbfbf4ffa4e7ae4396dcb619",
+      "rebuilt": false
+    },
+    "n8n": {
+      "reference": "factory-audit-n8n:locked",
+      "image_id": "sha256:70abeea342c045b7441dbcb3cecf131842d607845a42315205b0677d190197b9",
+      "rebuilt": false
+    },
+    "postgres": {
+      "reference": "factory-audit-postgres:locked",
+      "image_id": "sha256:04dc87672e64970acce242f6963b6fcaef3fcf7f5ba5a8f004dd22c213c58f41",
+      "rebuilt": false
+    }
+  },
+  "scanners": {
+    "syft": {
+      "version": "1.57.2",
+      "archive_sha256": "ad92bd3ec1b94a3df01d4d0aec199afa9c42b72e86da436ff5f837914d32706b"
+    },
+    "grype": {
+      "version": "0.122.1",
+      "archive_sha256": "f1ba7e2917ee1395618de20a98da0aa7c0fb1788927797651047c50502a37538"
+    }
+  },
+  "evidence_files_sha256": {
+    "codex-canary.log": "cd60215f8ae839b6a161b732d662f2f85f978a167c250fdea5204449ec73772d",
+    "long-dispatch-http.json": "02e4460c0b35998e56d9b045e4b51cc6c9a26e832a007ccf367e78baa1a25041",
+    "manager-builds.log": "65a20a0421eb84fbe83e3345ca7a9ac9001fd79a5599f0c901939fb9762104de",
+    "manager.identity.json": "bc2f2a6d9a5e58f75b35d6f79e990920bfd0007fa7e7ef8d31bf465d06715e36",
+    "manager.notices.json.gz": "e482bf5c9f246b759f466d04077f0c98be24fb63a7a572695c0eb3e05ba713fc",
+    "manager.reproducibility.json": "5d6444183dfe1ab80f38d19593d34ec6e2704f865f76b6ff11669976a2548ead",
+    "manager.spdx.json.gz": "3c3f3157e7ebc719d6ae7685c82c0decc9028b7204f076167cef6abfd1b31b53",
+    "manager.vulnerabilities.json.gz": "ea03da3cba97fa9e6a14e86111df18e7d24964250693edd73122f96f7f920495",
+    "n8n-security.log": "6581dd65eb577ed78c7ca6075c7978d79236df72d84707e593bc68a7285ee7e2",
+    "n8n-timeouts.json": "ab12024555f351d9759976ffb37c00ba047a1fc79a98cb524c62cd015942797d",
+    "node-tests.log": "06bfe88d1f55ec095b2fa76237979014604ede2306a0bd0e96fa0c1538be7c17",
+    "postgresql-tests.json": "d013a0b568fb7bca14706170283593ce80873ab63eb885d763e2b79678532064",
+    "postgresql-tests.log": "f0e9dd32fc380f15dee8237d33834b071c0a4d3d2f35600cf7540e3a013c4045",
+    "python-tests.log": "e9beeee421c5e6af329a2a4b41edf81ef56a81281cde3bd9f1ad3612ab5d55d7",
+    "recovery-docker.json": "29c65eb7567468f6b043e9085d21d6907be715bfe5fc478201a1c2a07e197031",
+    "registry-builds.log": "46d61e26742cc174a88cb5d906fbc96f084d598fd636bd43b70b2865391052ed",
+    "registry.identity.json": "f4287ea0f00c73e7947a4ceda832a791bab6c1105cd1f174ebd5046a13ba0dff",
+    "registry.notices.json.gz": "0d75e72ad9e87dd4a6243878ba6efe7ead8e18aa82145aca2d769750f8569051",
+    "registry.reproducibility.json": "affc7f123df6aa5580bea0fa2eed15848993b56dd59540e71d6b35c7a3895a22",
+    "registry.spdx.json.gz": "58e58deb96439ee551f23eb3c1e51303a1684683f2a8eedf966d0941cd5ac504",
+    "registry.vulnerabilities.json.gz": "ce5ab6dc64f43f3c3366f65e220b29c9be20f54f220c294db973112102372972",
+    "runtime-crypto.json": "c9888280f7a3b2828a5c3b9b2e8c310b55cfe22d139248473f26946115c24ba6",
+    "sdk-protocol.log": "df75e070682ad3ea45b780e7d5d0718de76609b2fcbb6041940baccfba588e4f",
+    "shell-tests.log": "9f7e8e29c9efc254b469fc9a26d16a7ba43390a7951054c5fb8d211847dc992e",
+    "worker-smokes.log": "8476e824c58dbdbebc9e9b570ad81b745171c37a4b2302d9ca6ff7c385af2540"
+  },
+  "release_ready": false,
+  "blockers": [
+    "Fine-grained test credential and Codex/default login not configured by user; real E2E not executed",
+    "Current raw Critical/High image matches require individual assessment/remediation; no new exceptions granted",
+    "Independent full re-review outstanding; original review covered only part of repository"
+  ],
+  "not_executed": [
+    "Real provider inference or OAuth renewal",
+    "Real user-token encrypted checkout and Planner/Developer/Reviewer pipeline",
+    "Full host reboot and complete stack restore",
+    "Arm64 builds",
+    "Production deployment, publication, push or merge"
+  ],
+  "historical_inventories": "Unchanged; previous successful and failed observations remain historical, not revalidated by this inventory."
+}

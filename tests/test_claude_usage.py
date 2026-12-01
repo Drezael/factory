@@ -172,16 +172,19 @@ class CacheTests(unittest.TestCase):
     def test_generation_change_between_seed_and_start_removes_created_probe(self):
         metadata={'Id':'image-1','Config':{'Labels':{'factory.claude-usage-contract':'1'}}}
         calls=[]
+        generation=['a'*32]
         def engine(method,path,payload=None,**kwargs):
             calls.append((method,path))
             if path.startswith('/images/'):return metadata
-            if path.startswith('/containers/create'):return {'Id':'probe-1'}
+            if path.startswith('/containers/create'):
+                generation[0]='b'*32
+                return {'Id':'probe-1'}
             return {}
-        # auth_ready uses generation once, then before seed, after seed, after create.
+        # A real state transition at Create, independent of getter call counts.
         with tempfile.TemporaryDirectory() as root,patch.object(manager,'WORKSPACE_ROOT',Path(root)), \
              patch.object(manager,'docker_list',return_value=[]),patch.object(manager,'prepare_job_auth'), \
              patch.object(manager,'auth_ready',return_value=True), \
-             patch.object(manager,'claude_auth_generation',side_effect=['a'*32,'a'*32,'b'*32]), \
+             patch.object(manager,'claude_auth_generation',side_effect=lambda profile:generation[0]), \
              patch.object(manager,'engine',side_effect=engine):
             with self.assertRaises(manager.ApiError):manager._start_limit_probe('claude','default')
             self.assertIn(('DELETE','/containers/probe-1?force=true&v=true'),calls)

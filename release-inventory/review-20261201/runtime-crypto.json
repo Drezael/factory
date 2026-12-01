@@ -1,0 +1,21 @@
+{
+  "synthetic_crypto_roundtrip_after_recovery": true,
+  "existing_public_recipient_unchanged": true,
+  "codex_role_profiles": {
+    "planner": "default",
+    "requirements": "default",
+    "architect": "default",
+    "developer": "default",
+    "tester": "default",
+    "reviewer": "default",
+    "security": "default"
+  },
+  "model_inference": false,
+  "registry_automation_flags": {
+    "FACTORY_GITHUB_AUTORUN_ENABLED": "false",
+    "FACTORY_GITHUB_AUTOMERGE_ENABLED": "false"
+  },
+  "workflow_sync_automation_flags": {
+    "FACTORY_GITHUB_AUTO_PUBLISH": "false"
+  }
+}

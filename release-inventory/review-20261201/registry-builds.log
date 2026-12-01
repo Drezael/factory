@@ -1,0 +1,161 @@
+#0 building with "factory-review-20261201" instance using docker-container driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 820B 0.0s done
+#1 DONE 0.1s
+
+#2 [internal] load metadata for docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#2 DONE 0.8s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B 0.0s done
+#3 DONE 0.0s
+
+#4 [1/7] FROM docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#4 resolve docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 0.0s done
+#4 DONE 0.1s
+
+#5 [internal] load build context
+#5 transferring context: 241.65kB 0.1s done
+#5 DONE 0.1s
+
+#4 [1/7] FROM docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#4 sha256:286d8c291daa64125703b22c3d009462bcae0b630eaa16ad5b934502c4917233 248B / 248B 0.1s done
+#4 sha256:e3e428093f5e80791498526d73a46eabf0e69575dc10897cf47aa99120e41712 12.12MB / 12.12MB 0.3s done
+#4 sha256:30cf67d7101c07c55eef20970bc403fbde5f8600c2c4c38b4881a2da4fffb0b6 0B / 1.29MB 0.2s
+#4 sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861 1.05MB / 29.84MB 0.2s
+#4 sha256:30cf67d7101c07c55eef20970bc403fbde5f8600c2c4c38b4881a2da4fffb0b6 1.29MB / 1.29MB 0.3s done
+#4 sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861 19.92MB / 29.84MB 0.5s
+#4 sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861 29.84MB / 29.84MB 0.6s done
+#4 extracting sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861
+#4 extracting sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861 0.5s done
+#4 DONE 1.1s
+
+#4 [1/7] FROM docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#4 extracting sha256:30cf67d7101c07c55eef20970bc403fbde5f8600c2c4c38b4881a2da4fffb0b6 0.1s done
+#4 extracting sha256:e3e428093f5e80791498526d73a46eabf0e69575dc10897cf47aa99120e41712
+#4 extracting sha256:e3e428093f5e80791498526d73a46eabf0e69575dc10897cf47aa99120e41712 0.2s done
+#4 DONE 1.4s
+
+#4 [1/7] FROM docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#4 extracting sha256:286d8c291daa64125703b22c3d009462bcae0b630eaa16ad5b934502c4917233 done
+#4 DONE 1.4s
+
+#6 [2/7] COPY --chmod=0644 requirements.lock /opt/factory/requirements.lock
+#6 DONE 0.0s
+
+#7 [3/7] RUN pip install --no-cache-dir --no-compile --require-hashes --only-binary=:all: -r /opt/factory/requirements.lock
+#7 0.903 Collecting PyYAML==6.0.4 (from -r /opt/factory/requirements.lock (line 2))
+#7 1.012   Downloading pyyaml-6.0.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (849 kB)
+#7 1.114      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 849.2/849.2 kB 15.9 MB/s eta 0:00:00
+#7 1.142 Collecting psycopg==3.3.9 (from -r /opt/factory/requirements.lock (line 13))
+#7 1.160   Downloading psycopg-3.3.9-py3-none-any.whl (219 kB)
+#7 1.308 Collecting psycopg-binary==3.3.9 (from -r /opt/factory/requirements.lock (line 15))
+#7 1.330   Downloading psycopg_binary-3.3.9-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (3.9 MB)
+#7 1.377      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3.9/3.9 MB 86.7 MB/s eta 0:00:00
+#7 1.400 Collecting typing-extensions==4.16.0 (from -r /opt/factory/requirements.lock (line 27))
+#7 1.413   Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+#7 1.422 Installing collected packages: typing-extensions, PyYAML, psycopg-binary, psycopg
+#7 1.518 Successfully installed PyYAML-6.0.4 psycopg-3.3.9 psycopg-binary-3.3.9 typing-extensions-4.16.0
+#7 1.518 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+#7 1.610 
+#7 1.610 [notice] A new release of pip is available: 25.0.1 -> 26.3
+#7 1.610 [notice] To update, run: pip install --upgrade pip
+#7 DONE 1.7s
+
+#8 [4/7] RUN groupadd --gid 10001 registry     && useradd --uid 10001 --gid 10001 --no-create-home --no-log-init registry     && sed -i "s/^registry:!:[0-9]*:/registry:!:20785:/" /etc/shadow
+#8 DONE 0.1s
+
+#9 [5/7] WORKDIR /app
+#9 DONE 0.0s
+
+#10 [6/7] COPY --chmod=0644 app.py bootstrap.py registry_files.py lifecycle.py pipeline.py planner.py board_setup.py intake.py /app/
+#10 DONE 0.1s
+
+#11 [7/7] COPY --chmod=0644 forms/*.yml /app/forms/
+#11 DONE 0.0s
+
+#12 exporting to docker image format
+#12 exporting layers
+#12 exporting layers 0.5s done
+#12 rewriting layers with source-date-epoch 1795824000 (2026-11-28 00:00:00 +0000 UTC)
+#12 rewriting layers with source-date-epoch 1795824000 (2026-11-28 00:00:00 +0000 UTC) 0.4s done
+#12 exporting manifest sha256:ff1c98b7d292b2e2f8d2a55181e541d146d68edaa372fea75d19bbbda12113dd done
+#12 exporting config sha256:7d2e36ab3eb4d7606851aa8afd462120869760229834d7dec212257ff0cf309f done
+#12 sending tarball
+#12 sending tarball 0.2s done
+#12 DONE 1.1s
+
+#13 importing to docker
+#13 loading layer bc63a7775766 59.79kB / 59.79kB 0.0s done
+#13 loading layer b55265f04288 1.41kB / 1.41kB 0.0s done
+#13 DONE 0.0s
+#0 building with "factory-review-20261201" instance using docker-container driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 820B 0.1s done
+#1 DONE 0.1s
+
+#2 [internal] load metadata for docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 0.0s
+#3 transferring context: 2B 0.0s done
+#3 DONE 0.0s
+
+#4 [1/7] FROM docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#4 resolve docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 0.0s done
+#4 CACHED
+
+#5 [internal] load build context
+#5 transferring context: 462B 0.2s done
+#5 DONE 0.2s
+
+#6 [2/7] COPY --chmod=0644 requirements.lock /opt/factory/requirements.lock
+#6 DONE 0.0s
+
+#7 [3/7] RUN pip install --no-cache-dir --no-compile --require-hashes --only-binary=:all: -r /opt/factory/requirements.lock
+#7 0.967 Collecting PyYAML==6.0.4 (from -r /opt/factory/requirements.lock (line 2))
+#7 1.023   Downloading pyyaml-6.0.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (849 kB)
+#7 1.082      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 849.2/849.2 kB 27.8 MB/s eta 0:00:00
+#7 1.104 Collecting psycopg==3.3.9 (from -r /opt/factory/requirements.lock (line 13))
+#7 1.116   Downloading psycopg-3.3.9-py3-none-any.whl (219 kB)
+#7 1.229 Collecting psycopg-binary==3.3.9 (from -r /opt/factory/requirements.lock (line 15))
+#7 1.244   Downloading psycopg_binary-3.3.9-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (3.9 MB)
+#7 1.298      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3.9/3.9 MB 75.8 MB/s eta 0:00:00
+#7 1.319 Collecting typing-extensions==4.16.0 (from -r /opt/factory/requirements.lock (line 27))
+#7 1.332   Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+#7 1.340 Installing collected packages: typing-extensions, PyYAML, psycopg-binary, psycopg
+#7 1.488 Successfully installed PyYAML-6.0.4 psycopg-3.3.9 psycopg-binary-3.3.9 typing-extensions-4.16.0
+#7 1.489 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+#7 1.606 
+#7 1.606 [notice] A new release of pip is available: 25.0.1 -> 26.3
+#7 1.606 [notice] To update, run: pip install --upgrade pip
+#7 DONE 1.7s
+
+#8 [4/7] RUN groupadd --gid 10001 registry     && useradd --uid 10001 --gid 10001 --no-create-home --no-log-init registry     && sed -i "s/^registry:!:[0-9]*:/registry:!:20785:/" /etc/shadow
+#8 DONE 0.6s
+
+#9 [5/7] WORKDIR /app
+#9 DONE 0.4s
+
+#10 [6/7] COPY --chmod=0644 app.py bootstrap.py registry_files.py lifecycle.py pipeline.py planner.py board_setup.py intake.py /app/
+#10 DONE 0.6s
+
+#11 [7/7] COPY --chmod=0644 forms/*.yml /app/forms/
+#11 DONE 0.2s
+
+#12 exporting to docker image format
+#12 exporting layers
+#12 exporting layers 1.0s done
+#12 rewriting layers with source-date-epoch 1795824000 (2026-11-28 00:00:00 +0000 UTC)
+#12 rewriting layers with source-date-epoch 1795824000 (2026-11-28 00:00:00 +0000 UTC) 0.4s done
+#12 exporting manifest sha256:ff1c98b7d292b2e2f8d2a55181e541d146d68edaa372fea75d19bbbda12113dd done
+#12 exporting config sha256:7d2e36ab3eb4d7606851aa8afd462120869760229834d7dec212257ff0cf309f done
+#12 sending tarball
+#12 sending tarball 0.3s done
+#12 DONE 1.6s
+
+#13 importing to docker
+#13 DONE 0.0s

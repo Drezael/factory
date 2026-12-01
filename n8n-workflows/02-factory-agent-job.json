@@ -106,7 +106,9 @@
       "parameters": {
         "method": "POST",
         "url": "http://agent-manager:8080/jobs",
-        "options": {},
+        "options": {
+          "timeout": 360000
+        },
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,

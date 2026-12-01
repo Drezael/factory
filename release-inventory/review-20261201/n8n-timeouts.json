@@ -1,0 +1,15 @@
+{
+  "verified": true,
+  "nodes": [
+    {
+      "workflow_id": "c3484f60-1e80-578c-aaab-7f5c1e25be5a",
+      "node": "Neuen Worker starten",
+      "timeout": 360000
+    },
+    {
+      "workflow_id": "d22dba82-b6ff-5236-a66d-78aaca527d97",
+      "node": "Job starten",
+      "timeout": 360000
+    }
+  ]
+}

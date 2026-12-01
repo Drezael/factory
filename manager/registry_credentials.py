@@ -36,8 +36,9 @@ def document(text):
     if (not isinstance(data, dict) or set(data) != {'version', 'repository', 'clone_token', 'sops'}
             or type(data['version']) is not int or data['version'] != 2
             or not isinstance(data['repository'], str)
-            or not re.fullmatch(r'https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+', data['repository'])
+            or not re.fullmatch(r'https://github\.com/[A-Za-z0-9][A-Za-z0-9_.-]{0,99}/[A-Za-z0-9][A-Za-z0-9_.-]{0,99}', data['repository'])
             or '..' in data['repository']
+            or data['repository'].endswith('.git')
             or not isinstance(data['clone_token'], str)
             or not data['clone_token'].startswith('ENC[AES256_GCM,') or not data['clone_token'].endswith(',type:str]')):
         raise CredentialError('Invalid encrypted checkout credential')
@@ -62,7 +63,7 @@ def document(text):
 
 def validate(text, repository):
     data = document(text)
-    if data['repository'].removeprefix('https://github.com/').removesuffix('.git').lower() != repository.lower():
+    if data['repository'].removeprefix('https://github.com/').lower() != repository.lower():
         raise CredentialError('Checkout credential repository mismatch')
     return data
 

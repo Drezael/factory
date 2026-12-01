@@ -464,6 +464,36 @@ os.replace(name,"/auth/.factory-login-ready")
 '
 }
 
+# Codex/Gemini keep one profile across roles. Only explicit login operations
+# change this nonsecret revision; role dispatch never changes it.
+provider_login_begin() {
+  local provider=$1 profile=$2
+  command -v flock >/dev/null || { echo 'flock wird fuer Login-Aenderungen benoetigt.' >&2; return 1; }
+  exec {provider_login_lock}<"$(auth_path "$provider" "$profile")"
+  flock -n "$provider_login_lock" || { echo 'Login-Aenderung laeuft bereits.' >&2; return 1; }
+  docker run --rm --network none --read-only --user 1000:1000 \
+    --mount "type=bind,source=$(auth_path "$provider" "$profile"),target=/auth" \
+    --entrypoint python3 "$(worker_image "$provider")" -c '
+from pathlib import Path
+Path("/auth/.factory-login-changing").write_text("changing\n")
+'
+  profile_active "$provider" "$profile" && { echo 'Profil ist inzwischen belegt; Login-Aenderung abgebrochen.' >&2; return 1; }
+  return 0
+}
+provider_login_finish() {
+  local provider=$1 profile=$2
+  docker run --rm --network none --read-only --user 1000:1000 \
+    --mount "type=bind,source=$(auth_path "$provider" "$profile"),target=/auth" \
+    --entrypoint python3 "$(worker_image "$provider")" -c '
+import os,tempfile,uuid
+from pathlib import Path
+with tempfile.NamedTemporaryFile(mode="w",dir="/auth",prefix=".factory-generation-",delete=False) as f:
+ f.write(uuid.uuid4().hex+"\n");name=f.name
+os.replace(name,"/auth/.factory-login-generation")
+Path("/auth/.factory-login-changing").unlink(missing_ok=True)
+'
+}
+
 stop_workers() {
   local ids cid failed=0
   ids=$(docker ps -q --filter "$worker_filter" --filter 'label=factory.managed=true') || return
@@ -802,6 +832,7 @@ case "${1:-help}" in
     profile_active "$auth_provider" "$auth_profile" && { echo 'Profil wird gerade von einem Worker verwendet.' >&2; exit 1; }
     init_profile "$auth_provider" "$auth_profile"
     echo "Starte $auth_provider-Kontoanmeldung fuer Profil $auth_profile"
+    [[ "$auth_provider" == claude ]] || provider_login_begin "$auth_provider" "$auth_profile"
     case "$auth_provider" in
       codex)
         docker run --rm -it --network "$(env_value FACTORY_EGRESS_NETWORK)" --user 1000:1000 \
@@ -835,6 +866,7 @@ case "${1:-help}" in
         ;;
     esac
     auth_status "$auth_provider" "$auth_profile"
+    [[ "$auth_provider" == claude ]] || provider_login_finish "$auth_provider" "$auth_profile"
     ;;
   auth-import)
     parse_provider_profile "${2:-default}" "${3:-default}"
@@ -845,6 +877,7 @@ case "${1:-help}" in
     init_profile "$auth_provider" "$auth_profile"
     if [[ "$auth_provider" == codex ]]; then
       [[ -f "$source_file" ]] || { echo 'Codex auth.json fehlt.' >&2; exit 2; }
+      provider_login_begin "$auth_provider" "$auth_profile"
       docker run --rm -i --user 1000:1000 \
         --mount "type=bind,source=$(auth_path codex "$auth_profile"),target=/auth" \
         --env CODEX_HOME=/auth --entrypoint /bin/sh "$(worker_image codex)" -ec '
@@ -856,6 +889,7 @@ case "${1:-help}" in
         ' < "$source_file"
     elif [[ "$auth_provider" == gemini ]]; then
       [[ -d "$source_file" && -f "$source_file/oauth_creds.json" ]] || { echo 'Verzeichnis mit oauth_creds.json fehlt.' >&2; exit 2; }
+      provider_login_begin "$auth_provider" "$auth_profile"
       source_file=$(cd -- "$source_file" && pwd -P)
       docker run --rm --user 0:0 --network none \
         --mount "type=bind,source=$source_file,target=/source,readonly" \
@@ -873,6 +907,7 @@ case "${1:-help}" in
       exit 2
     fi
     auth_status "$auth_provider" "$auth_profile"
+    provider_login_finish "$auth_provider" "$auth_profile"
     ;;
   auth-status)
     parse_provider_profile "${2:-default}" "${3:-default}"
@@ -881,6 +916,10 @@ case "${1:-help}" in
   auth-logout)
     parse_provider_profile "${2:-default}" "${3:-default}"
     profile_active "$auth_provider" "$auth_profile" && { echo 'Profil ist aktiv.' >&2; exit 1; }
+    if [[ "$auth_provider" != claude ]]; then
+      init_profile "$auth_provider" "$auth_profile"
+      provider_login_begin "$auth_provider" "$auth_profile"
+    fi
     case "$auth_provider" in
       codex) auth_docker codex "$auth_profile" logout ;;
       claude)
@@ -897,6 +936,7 @@ case "${1:-help}" in
           --entrypoint /bin/sh "$(worker_image gemini)" -ec 'rm -f /auth/.gemini/oauth_creds.json'
         ;;
     esac
+    [[ "$auth_provider" == claude ]] || provider_login_finish "$auth_provider" "$auth_profile"
     ;;
   smoke)
     prepare_workspace_permissions

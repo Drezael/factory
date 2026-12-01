@@ -80,7 +80,7 @@ def config_for(repo, owner_type):
     """Create an in-memory default config from trusted GitHub repo metadata.
 
     This config is NOT committed to the registry. Every tracked repo has exactly
-    one URL-only .repo file; settings come from centrally versioned defaults.
+    one URL or encrypted-credential .repo file; execution settings come from central defaults.
     """
     slug = repo['full_name']
     owner = repo['owner']['login']

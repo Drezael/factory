@@ -354,6 +354,14 @@ class GitHubClient:
     def registry(self, slug, ref, directory):
         """Read ONLY user-created *.repo entries; never auto-discover repos."""
         try:
+            owner, name = _validate_repo_slug(slug).split('/')
+            if not isinstance(ref,str) or not ref:
+                raise ValueError('Invalid registry ref')
+            if not re.fullmatch(r'[a-f0-9]{40}', ref):
+                commit, _ = self.get(f'repos/{quote(owner,safe="")}/{quote(name,safe="")}/commits/{quote(ref,safe="")}')
+                ref = commit.get('sha') if isinstance(commit,dict) else None
+                if not isinstance(ref, str) or not re.fullmatch(r'[a-f0-9]{40}', ref):
+                    raise ValueError('Registry ref did not resolve to an immutable commit')
             return registry_files.parse_allowlist(
                 self, slug, ref, directory, parse_config=parse_config,
                 validate_slug=_validate_repo_slug, max_files=MAX_REPO_FILES)

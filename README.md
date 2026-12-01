@@ -1,5 +1,12 @@
 # Factory v5.16 – GitHub-Registry ueber URL-Dateien
 
+## Prüfstand der Nachbesserungen vom 02.12.2026
+
+Die sieben Befunde und die zusätzliche Verbesserung aus dem Code-Review vom
+01.12.2026 sind umgesetzt. Prüfumfang, konkrete Nachweise und offene
+Release-Blocker stehen im [Implementierungsbericht](CODE-REVIEW-2026-12-01-FIXES.md).
+Die Entwicklungsimages sind nicht produktiv freigegeben.
+
 **Erweiterung: verschlüsselte Repository-Zugänge und ein Login je Provider.**
 Neben den bisherigen URL-Dateien werden SOPS-/age-verschlüsselte JSON-Einträge
 in `repos/*.repo` unterstützt. Der Entschlüsselungsschlüssel bleibt einmalig
@@ -24,6 +31,13 @@ in den historischen `UPDATE-v*.md`-Dateien dokumentiert.
 
 ---
 
+# Historische Versionshinweise
+
+Die folgenden Abschnitte zu v5.14 und älter beschreiben frühere Entwicklungsstände.
+Für Neuinstallation und Upgrades gelten die aktuelle Anleitung in GITHUB-REGISTRY.md
+und REGISTRY-CREDENTIALS.md. Insbesondere gelten heute ein gemeinsames Loginprofil
+je Provider und `.repo`-Dateien als URL oder verschlüsseltes JSON v2.
+
 # Factory v5.14 – Entwicklung als Eingangskategorie mit höchster Priorität
 
 Die Factory hat **drei getrennte GitHub-Issue-Formulare** und pro Repository **drei Eingangsspalten** im Kanban:
@@ -38,7 +52,7 @@ Für eine Änderung an laufender Entwicklung erstellst du ein **Entwicklungs-Iss
 
 Das Fach-Statusfeld des GitHub-Projects bleibt die einzige Prozesssteuerung. Der vorhandene Status `In Arbeit` bleibt für laufende Umsetzung bestehen; **Entwicklung Eingang** ist die neue Eingangskategorie, nicht ein weiterer Laufzeitstatus.
 
-Für bereits konfigurierte Registry-Repositories ist vor dem Upgrade in **jeder** `repos/*.yaml` bei `kanban.columns` der Eintrag `development_intake: Entwicklung Eingang` zu ergänzen. Siehe [UPDATE-v5.14.md](UPDATE-v5.14.md) und `registry-example/repos/`. Das Update liefert keine `.env` und ersetzt keine gespeicherten Logins.
+Historischer Migrationshinweis für v5.14 (heute nicht mehr anwenden): In **jeder** `repos/*.yaml` bei `kanban.columns` der Eintrag `development_intake: Entwicklung Eingang` zu ergänzen. Siehe [UPDATE-v5.14.md](UPDATE-v5.14.md) und `registry-example/repos/`. Das Update liefert keine `.env` und ersetzt keine gespeicherten Logins.
 
 ---
 
@@ -75,12 +89,12 @@ sofern der Token die nötigen Schreibrechte besitzt.
 
 **GitHub controls the business state; n8n schedules and dispatches; AI agents are disposable.**
 
-- A private registry repository lists monitored target repositories (`repos/*.yaml`).
+- A private registry repository lists monitored target repositories (`repos/*.repo`, URL oder verschlüsseltes JSON v2).
 - Workflow 04 calls the internal `/boards/ensure` endpoint **before** scanning. Missing GitHub Projects v2 boards are created and linked to the repository; configured Status options and a Kanban view are added without replacing existing status IDs. Workflow 09 provides a manual recheck. No AI worker is used for board setup.
 - Each root issue moved to `Bereit` is handled as a Planning Issue. One **fresh Planner worker** returns a feature/task breakdown. The adapter creates linked GitHub feature and task sub-issues, each initially in `Backlog`.
 - The Planning Issue goes to `Erledigt` and is closed only after all child Issues were created and linked. Only then does the scheduled scanner release unblocked task issues to `Bereit`. Later tasks require their dependencies in `Erledigt`.
 - New disposable Developer workers implement individual tasks in their own `factory/issue-N` branches. Independent reviewers check the PR; CI checks must pass before an enabled automatic merge. Questions stay as comments in the respective original issue; the worker exits. Moving `Rueckfrage` to `Bereit` creates another fresh worker.
-- Auto-run and auto-merge remain disabled in `.env` until GitHub permissions, provider logins, CI and branch rules are verified. Repository YAML also requires `agent.auto_execute: true`.
+- Auto-run and auto-merge remain disabled in `.env` until GitHub permissions, provider logins, CI and branch rules are verified. Repository execution settings come from the current central defaults.
 
 **Start here:** [UPDATE-v5.12.md](UPDATE-v5.12.md); private registry examples: `registry-example/repos/`. The HTTP-only setup is for a trusted local network.
 
@@ -272,10 +286,10 @@ sudo ./factory.sh github-events   # Offene Tickets anzeigen
 sudo ./factory.sh github-logs     # Fehler und Scanprotokoll
 ```
 
-Ein **privates** GitHub-Registry-Repository enthaelt `repos/*.yaml`, eine Datei
-je ueberwachtem Repository. Zugangsdaten bleiben ausschliesslich lokal in der
-Factory-`.env`. In v5.8 erfolgt die Issue-Erfassung **lesend**; es werden noch
-keine autonomen Code-Aenderungen ausgelöst. Details: `GITHUB-REGISTRY.md`.
+Ein **privates** GitHub-Registry-Repository enthaelt `repos/*.repo`, eine Datei
+je ueberwachtem Repository: URL oder SOPS-/age-verschlüsseltes JSON v2.
+Der Classic-Zugang bleibt im Steuerungsdienst, der age-Key im Manager.
+Auftragsausführung benötigt eine gesonderte AutoRun-Freigabe. Details: `GITHUB-REGISTRY.md`.
 
 ## Bestehende Factory-Werkzeuge
 
@@ -298,7 +312,7 @@ sudo ./factory.sh status                     # Status anzeigen
 Der Reset leert weiterhin die registrierten Bind-Datenverzeichnisse und auch
 die GitHub-Issue-Inbox, weil diese im PostgreSQL-Bind-Mount liegt. Deine
 lokalen JSON-Dateien, die gesamte Factory-Konfiguration und die privaten
-GitHub-Registry-YAML-Dateien werden nicht geloescht.
+GitHub-Registry-Dateien und das separate age-Schlüsselverzeichnis werden nicht geloescht.
 
 ## Docker-Netzwerke
 
@@ -410,10 +424,14 @@ Tokens werden unabhängig vom Agent-Manager-Token erzeugt.
 Worker übernehmen nur ausgewählte Auth-Dateien in ein frisches Job-Profil.
 Änderungen und Token-Erneuerungen im Worker bleiben auf diesen Auftrag
 begrenzt. Persistente Profile werden über den vertrauenswürdigen
-`auth-login`-Befehl erneuert. Die Vorlage verwendet getrennte Profile je
-Rolle. Die alte Reviewer-Zuordnung auf `default` wird beim Upgrade auf
-`reviewer` umgestellt. Dieses Profil benötigt eine eigene Anmeldung.
-Der Manager verweigert gemeinsam konfigurierte Entwickler-/Reviewer-Profile. Der Checkout erfolgt in einem vorherigen kurzlebigen Container.
+`auth-login`-Befehl erneuert. Der Standard ist ein gemeinsames Profil `default`
+je Provider für sämtliche Rollen. Jede Rolle startet einen frischen Container
+mit eigener Sitzung und eigenem Workspace; derselbe Login wird nacheinander
+verwendet. Gleichzeitige Modelljobs oder Probes desselben Profils bleiben
+gesperrt. Explizite Sonderprofile bleiben unverändert und optional. Ein bloßer
+Rollenwechsel erfordert keine neue Anmeldung. Bei Login, Import oder Logout
+wird dagegen die Kontingentbindung invalidiert. Der Checkout erfolgt in einem
+vorherigen kurzlebigen Container mit idempotenter Cleanup-/Recovery-Identität.
 Der nachfolgende KI-Container erhält den Clone-Token weder als Umgebung
 noch über einen Profilmount, auch bei Aufträgen ohne Repository. Login-Seeds
 liegen außerhalb des eingebundenen Job-Verzeichnisses; Claude-Lesewerkzeuge

@@ -75,6 +75,9 @@ GITHUB_TOKEN = os.getenv('FACTORY_GITHUB_TOKEN', '')
 MANAGER_PORT = int(os.getenv('FACTORY_AGENT_MANAGER_PORT', '8080'))
 DOCKER_SOCK = '/var/run/docker.sock'
 CREATE_LOCK = threading.Lock()
+PREPARING_JOBS = {}
+CANCELLED_PREPARATIONS = set()
+PROBE_ATTEMPTS = {}
 PROBE_FAILURES = {}
 LIMIT_ENABLED = os.getenv('FACTORY_LIMIT_MONITOR_ENABLED', 'false').lower() == 'true'
 LIMIT_UNKNOWN_POLICY = os.getenv('FACTORY_LIMIT_UNKNOWN_POLICY', 'block')
@@ -260,6 +263,71 @@ def inspected(job_id):
             labels.get('factory.job_id') != job_id):
         raise ApiError(404, 'Job not found')
     return info
+
+
+def checkout_info(job_id):
+    if not JOB_ID.fullmatch(job_id):
+        raise ApiError(400,'Invalid job ID')
+    try:
+        info = engine('GET','/containers/'+job_name(job_id)+'-checkout/json')
+    except EngineError as exc:
+        if exc.code == 404:
+            return None
+        raise
+    labels = info.get('Config',{}).get('Labels',{})
+    if (labels.get('factory.managed') != 'true' or labels.get('factory.owner') != OWNER
+            or labels.get('factory.job_id') != job_id or labels.get('factory.role') != 'checkout'):
+        raise ApiError(409,'Conflicting checkout identity; refusing removal')
+    return info
+
+
+def delete_checkout(job_id, *, run_id=None, fingerprint=None):
+    info = checkout_info(job_id)
+    if info is None:
+        return False
+    labels = info['Config']['Labels']
+    if fingerprint is not None and (labels.get('factory.request_hash') != fingerprint
+                                     or labels.get('factory.run_id') != run_id):
+        raise ApiError(409,'Checkout belongs to a different dispatch')
+    engine('DELETE',f'/containers/{info["Id"]}?force=true&v=true')
+    return True
+
+
+def reconcile_checkout(job_id, *, run_id=None, fingerprint=None):
+    """An interrupted helper is never resumed with old credentials."""
+    if job_id in PREPARING_JOBS:
+        return False
+    info = checkout_info(job_id)
+    if info is None:
+        return False
+    try:
+        model = inspected(job_id)
+    except ApiError as exc:
+        if exc.code != 404:
+            raise
+        model = None
+    if model is not None and fingerprint is not None:
+        labels = model['Config']['Labels']
+        if labels.get('factory.request_hash') != fingerprint or labels.get('factory.run_id') != run_id:
+            raise ApiError(409,'Job belongs to a different dispatch')
+    delete_checkout(job_id,run_id=run_id,fingerprint=fingerprint)
+    if model is None:
+        clear_pending_workspace(job_id)
+    return True
+
+
+def pending_checkout(job_id):
+    record = read_workspace(job_id)
+    helper = checkout_info(job_id)
+    preparation = PREPARING_JOBS.get(job_id)
+    if preparation is not None or helper is not None:
+        labels = helper['Config']['Labels'] if helper else preparation
+        return {'job_id':job_id, 'status':'pending', 'stage':'checkout',
+                'provider':labels.get('factory.provider'), 'role':labels.get('factory.worker_role')}
+    if record and record.get('preparation_cancelled'):
+        return {'job_id':job_id,'status':'failed','stage':'checkout',
+                'result':{'status':'error','summary':'Checkout cancelled'}}
+    return None
 
 
 def container_logs(container_id, lines=80, *, truncate=True):
@@ -458,6 +526,33 @@ def claude_auth_generation(profile):
     return None
 
 
+def auth_generation(provider, profile):
+    """Revision of the stored login, not of a role or model session."""
+    if provider == 'claude':
+        return claude_auth_generation(profile)
+    if provider not in ('codex', 'gemini') or profile not in AUTH_PROFILES:
+        return None
+    try:
+        try:
+            read_profile_file(provider, profile, '.factory-login-changing')
+        except FileNotFoundError:
+            pass
+        else:
+            return None
+        filename = 'auth.json' if provider == 'codex' else '.gemini/oauth_creds.json'
+        _, info = read_profile_file(provider, profile, filename, with_stat=True)
+        try:
+            revision = read_profile_file(provider, profile, '.factory-login-generation').decode('ascii').strip()
+            if not re.fullmatch(r'[0-9a-f]{32}', revision):
+                return None
+        except FileNotFoundError:
+            revision = 'legacy'
+        # Also invalidate replacements performed outside the official commands.
+        return f'{revision}:{info.st_dev}:{info.st_ino}:{info.st_mtime_ns}:{info.st_size}'
+    except (OSError, ValueError, UnicodeError):
+        return None
+
+
 def auth_ready(provider, profile):
     """Check for stored login files, without reading secrets into logs.
 
@@ -468,14 +563,15 @@ def auth_ready(provider, profile):
     root = auth_root_for(provider, profile)
     try:
         if provider == 'codex':
-            credentials = json.loads((root / 'auth.json').read_text(encoding='utf-8'))
+            credentials = json.loads(read_profile_file(provider, profile, 'auth.json'))
             return (isinstance(credentials, dict)
                     and credentials.get('auth_mode') == 'chatgpt'
-                    and bool(credentials.get('tokens', {}).get('access_token')))
+                    and bool(credentials.get('tokens', {}).get('access_token'))
+                    and auth_generation(provider, profile) is not None)
         if provider == 'claude':
             return claude_auth_generation(profile) is not None
         if provider == 'gemini':
-            return (root / '.gemini' / 'oauth_creds.json').is_file()
+            return auth_generation(provider, profile) is not None
         return False
     except (OSError, ValueError, TypeError, AttributeError):
         return False
@@ -560,23 +656,32 @@ def limit_snapshot(provider, profile, containers=None):
         if item.get('State') in ACTIVE_STATES:
             return base|{'status':'checking','age_seconds':max(0,int(now-started))}
         result=_probe_result(item);checked=result.get('checked_at')
+        # I/O can cross both TTL and reset boundaries. Never reuse its start time.
+        now=time.time()
         if (not claude_usage.number(checked) or checked<started-2 or checked>now+2
                 or checked>started+LIMIT_CHECK_TIMEOUT_SEC+17):
             return base|{'status':'unknown','reason':'probe_contract_unsafe'}
         # Recheck after reading logs; a concurrent login cannot bless old data.
         if generation!=claude_auth_generation(profile):
             return base|{'status':'unknown','reason':'profile_changed'}
+        now=time.time()
         age=max(0,now-checked)
         resets=[w.get('resets_at') for b in result.get('buckets',{}).values() for w in b.get('windows',[])]
         expired=any(r is not None and r<=now for r in resets)
         return base|{'status':result['status'],'fresh':age<LIMIT_REFRESH_SEC and not expired,
                      'age_seconds':int(age),'checked_at':checked,'details':result,
                      'reason':'reset_expired' if expired else result.get('reason')}
-    age = max(0, int(time.time()) - int(item['Labels'].get('factory.created_at', '0')))
+    generation = auth_generation(provider, profile)
+    if not generation or item['Labels'].get('factory.auth_generation') != generation:
+        return {'provider':provider, 'profile':profile, 'status':'unknown', 'fresh':False, 'reason':'profile_changed'}
+    age = max(0, time.time() - int(item['Labels'].get('factory.created_at', '0')))
     if item.get('State') in ACTIVE_STATES:
         return {'provider': provider, 'profile': profile, 'status': 'checking',
                 'fresh': False, 'age_seconds': age}
     result = _probe_result(item)
+    if generation != auth_generation(provider, profile):
+        return {'provider':provider, 'profile':profile, 'status':'unknown', 'fresh':False, 'reason':'profile_changed'}
+    age = max(0, time.time() - int(item['Labels'].get('factory.created_at', '0')))
     return {'provider': provider, 'profile': profile, 'status': result['status'],
             'fresh': age < LIMIT_REFRESH_SEC, 'age_seconds': age,
             'checked_at': result.get('checked_at'), 'details': result}
@@ -603,12 +708,15 @@ def limit_availability(provider, role, containers=None):
             'reason': snapshot.get('reason') or snapshot.get('details', {}).get('reason', '')}
 
 
-def probe_failure(provider,profile, *, write=False):
+def probe_failure(provider,profile, *, write=False, attempt=None):
     root=WORKSPACE_ROOT/'.limit-errors'
     path=root/(provider+'-'+profile+'.json')
-    generation=claude_auth_generation(profile) if provider=='claude' else None
+    generation=auth_generation(provider,profile)
     if write:
-        value={'at':time.time(),'generation':generation}
+        if attempt is not None and (attempt != PROBE_ATTEMPTS.get((str(WORKSPACE_ROOT),provider,profile))
+                                    or attempt['generation'] != generation):
+            return
+        value={'at':time.time(),'generation':generation, 'attempt':attempt['id'] if attempt else None}
         PROBE_FAILURES[(str(WORKSPACE_ROOT),provider,profile)]=value
         try:
             root.mkdir(mode=0o700,exist_ok=True)
@@ -647,90 +755,108 @@ def quota_containers():
 def _start_limit_probe(provider, profile, existing=None, *, automatic=False):
     if provider not in PROVIDERS or profile not in AUTH_PROFILES:
         raise ApiError(400, 'Invalid provider/profile')
+    with CREATE_LOCK:
+        attempt = {'id':uuid.uuid4().hex, 'generation':auth_generation(provider,profile)}
+        PROBE_ATTEMPTS[(str(WORKSPACE_ROOT),provider,profile)] = attempt
+        try:
+            return _prepare_limit_probe(provider, profile, automatic=automatic)
+        except (ApiError,EngineError,OSError,ValueError,TypeError,AttributeError) as exc:
+            if not isinstance(exc,ApiError) or exc.code != 429:
+                # Commit failure before releasing the creation lock, and only
+                # for the login revision with which this attempt began.
+                probe_failure(provider,profile,write=True,attempt=attempt)
+            raise
+
+
+def _prepare_limit_probe(provider, profile, *, automatic=False):
     if not auth_ready(provider, profile):
         raise ApiError(409, 'Login missing for requested quota profile')
-    with CREATE_LOCK:
-        current = quota_containers()
-        retire_pending_claude(provider,profile,current)
-        current=quota_containers()
-        if automatic and not probe_due(provider,profile,current):
-            return None
-        active_probes = [item for item in current if is_limit_probe(item)
-                         and item['State'] in ACTIVE_STATES]
-        if len(active_probes) >= LIMIT_MAX_PROBES:
-            raise ApiError(429, 'Maximum concurrent quota checks reached')
-        if any(item['State'] in ACTIVE_STATES
-               and item['Labels'].get('factory.provider') == provider
-               and item['Labels'].get('factory.profile') == profile
-               for item in current):
-            raise ApiError(429, 'Login profile is currently busy')
-        generation=claude_auth_generation(profile) if provider=='claude' else None
-        image=f'{IMAGE_PREFIX}-{provider}:{IMAGE_TAG}'
-        metadata=None
-        if provider=='claude':
-            metadata=claude_worker_image()
-            if not generation:raise ApiError(409,'Claude quota login generation missing')
-        job_id = uuid.uuid4().hex[:20]
-        labels = {
-            'factory.managed': 'true', 'factory.owner': OWNER,
-            'factory.job_id': job_id, 'factory.role': 'limit-check',
-            'factory.provider': provider, 'factory.profile': profile,
-            'factory.created_at': str(int(time.time())),
-            'factory.timeout': str(LIMIT_CHECK_TIMEOUT_SEC + 15),
-        }
-        if provider=='claude':
-            labels.update({'factory.auth_generation':generation,'factory.claude-usage-contract':'1',
-                           'factory.probe_image':metadata['Id']})
-        workspace=WORKSPACE_ROOT/job_id
+    current = quota_containers()
+    for item in current:
+        if item.get('Labels',{}).get('factory.role') == 'checkout':
+            reconcile_checkout(item['Labels']['factory.job_id'])
+    retire_pending_claude(provider,profile,current)
+    current=quota_containers()
+    if automatic and not probe_due(provider,profile,current):
+        return None
+    active_probes = [item for item in current if is_limit_probe(item)
+                     and item['State'] in ACTIVE_STATES]
+    if len(active_probes) >= LIMIT_MAX_PROBES:
+        raise ApiError(429, 'Maximum concurrent quota checks reached')
+    if any(item['State'] in ACTIVE_STATES
+           and item['Labels'].get('factory.provider') == provider
+           and item['Labels'].get('factory.profile') == profile
+           for item in current) or any(entry.get('factory.provider') == provider and entry.get('factory.profile') == profile
+                                      for entry in PREPARING_JOBS.values()):
+        raise ApiError(429, 'Login profile is currently busy')
+    generation=auth_generation(provider,profile)
+    image=f'{IMAGE_PREFIX}-{provider}:{IMAGE_TAG}'
+    metadata=None
+    if provider=='claude':
+        metadata=claude_worker_image()
+        if not generation:raise ApiError(409,'Claude quota login generation missing')
+    job_id = uuid.uuid4().hex[:20]
+    labels = {
+        'factory.managed': 'true', 'factory.owner': OWNER,
+        'factory.job_id': job_id, 'factory.role': 'limit-check',
+        'factory.provider': provider, 'factory.profile': profile,
+        'factory.created_at': str(int(time.time())),
+        'factory.auth_generation': generation,
+        'factory.timeout': str(LIMIT_CHECK_TIMEOUT_SEC + 15),
+    }
+    if provider=='claude':
+        labels.update({'factory.auth_generation':generation,'factory.claude-usage-contract':'1',
+                       'factory.probe_image':metadata['Id']})
+    workspace=WORKSPACE_ROOT/job_id
+    try:
+        workspace.mkdir(mode=0o750)
+        save_workspace(job_id,{'created':int(labels['factory.created_at']),
+            'timeout':LIMIT_CHECK_TIMEOUT_SEC+15,'requires_ack':False})
+        prepare_job_auth(provider,profile,workspace)
+        if generation!=auth_generation(provider,profile):
+            raise ValueError('profile_changed')
+    except (OSError,ValueError):
+        delete_workspace(job_id)
+        raise ApiError(409,'Cannot safely prepare quota probe profile/workspace')
+    config = {
+        'Image': metadata['Id'] if provider=='claude' else f'{IMAGE_PREFIX}-{provider}:{IMAGE_TAG}',
+        'Entrypoint': ['python3', '/opt/factory/limits.py'],
+        'Env': [f'FACTORY_LIMIT_PROVIDER={provider}', 'HOME=/auth',
+                'CODEX_HOME=/auth', 'CLAUDE_CONFIG_DIR=/auth/.claude',
+                'XDG_CACHE_HOME=/tmp/.cache', 'DISABLE_AUTOUPDATER=1',
+                f'FACTORY_LIMIT_CHECK_TIMEOUT_SEC={LIMIT_CHECK_TIMEOUT_SEC}',
+                f'FACTORY_LIMIT_MIN_REMAINING_PERCENT={LIMIT_MIN_REMAINING_PERCENT}',
+                f'FACTORY_LIMIT_CODEX_BUCKETS={LIMIT_CODEX_BUCKETS}',
+                'GEMINI_TELEMETRY_ENABLED=false', 'GEMINI_CLI_TRUST_WORKSPACE=true'],
+        'Labels': labels, 'User': '1000:1000',
+        'WorkingDir': '/tmp', 'Tty': True, 'OpenStdin': False,
+        'HostConfig': {'NetworkMode': NETWORK_MODE,
+            'Mounts': [{'Type': 'bind',
+                        'Source': str(HOST_WORKSPACE_ROOT / '.login-seeds' / job_id),
+                        'Target': '/login-seed', 'ReadOnly': True}],
+            'Memory': min(MEMORY_MB, 1024) * 1024 * 1024,
+            'NanoCpus': int(min(CPUS, 1.0) * 1e9),
+            'PidsLimit': 128, 'ReadonlyRootfs': True,
+            'CapDrop': ['ALL'], 'SecurityOpt': ['no-new-privileges'],
+            'Tmpfs': {'/tmp': 'rw,nosuid,noexec,size=96m','/auth':'rw,nosuid,noexec,size=16m,uid=1000,gid=1000'},
+            'AutoRemove': False,
+            'LogConfig': {'Type': 'json-file', 'Config': {'max-size': '2m', 'max-file': '1'}}},
+    }
+    ctr=None
+    try:
+        ctr=engine('POST','/containers/create?'+urlencode({'name':job_name(job_id)}),config)
+        if generation!=auth_generation(provider,profile):
+            raise ApiError(409,'Claude login changed before quota probe start')
+        engine('POST',f'/containers/{ctr["Id"]}/start')
+    except Exception:
         try:
-            workspace.mkdir(mode=0o750)
-            save_workspace(job_id,{'created':int(labels['factory.created_at']),
-                'timeout':LIMIT_CHECK_TIMEOUT_SEC+15,'requires_ack':False})
-            prepare_job_auth(provider,profile,workspace)
-            if provider=='claude' and generation!=claude_auth_generation(profile):
-                raise ValueError('profile_changed')
-        except (OSError,ValueError):
-            delete_workspace(job_id)
-            raise ApiError(409,'Cannot safely prepare quota probe profile/workspace')
-        config = {
-            'Image': metadata['Id'] if provider=='claude' else f'{IMAGE_PREFIX}-{provider}:{IMAGE_TAG}',
-            'Entrypoint': ['python3', '/opt/factory/limits.py'],
-            'Env': [f'FACTORY_LIMIT_PROVIDER={provider}', 'HOME=/auth',
-                    'CODEX_HOME=/auth', 'CLAUDE_CONFIG_DIR=/auth/.claude',
-                    'XDG_CACHE_HOME=/tmp/.cache', 'DISABLE_AUTOUPDATER=1',
-                    f'FACTORY_LIMIT_CHECK_TIMEOUT_SEC={LIMIT_CHECK_TIMEOUT_SEC}',
-                    f'FACTORY_LIMIT_MIN_REMAINING_PERCENT={LIMIT_MIN_REMAINING_PERCENT}',
-                    f'FACTORY_LIMIT_CODEX_BUCKETS={LIMIT_CODEX_BUCKETS}',
-                    'GEMINI_TELEMETRY_ENABLED=false', 'GEMINI_CLI_TRUST_WORKSPACE=true'],
-            'Labels': labels, 'User': '1000:1000',
-            'WorkingDir': '/tmp', 'Tty': True, 'OpenStdin': False,
-            'HostConfig': {'NetworkMode': NETWORK_MODE,
-                'Mounts': [{'Type': 'bind',
-                            'Source': str(HOST_WORKSPACE_ROOT / '.login-seeds' / job_id),
-                            'Target': '/login-seed', 'ReadOnly': True}],
-                'Memory': min(MEMORY_MB, 1024) * 1024 * 1024,
-                'NanoCpus': int(min(CPUS, 1.0) * 1e9),
-                'PidsLimit': 128, 'ReadonlyRootfs': True,
-                'CapDrop': ['ALL'], 'SecurityOpt': ['no-new-privileges'],
-                'Tmpfs': {'/tmp': 'rw,nosuid,noexec,size=96m','/auth':'rw,nosuid,noexec,size=16m,uid=1000,gid=1000'},
-                'AutoRemove': False,
-                'LogConfig': {'Type': 'json-file', 'Config': {'max-size': '2m', 'max-file': '1'}}},
-        }
-        ctr=None
-        try:
-            ctr=engine('POST','/containers/create?'+urlencode({'name':job_name(job_id)}),config)
-            if provider=='claude' and generation!=claude_auth_generation(profile):
-                raise ApiError(409,'Claude login changed before quota probe start')
-            engine('POST',f'/containers/{ctr["Id"]}/start')
-        except Exception:
-            try:
-                if ctr:engine('DELETE',f'/containers/{ctr["Id"]}?force=true&v=true')
-            finally:delete_workspace(job_id)
-            raise
-        PROBE_FAILURES.pop((str(WORKSPACE_ROOT),provider,profile),None)
-        (WORKSPACE_ROOT/'.limit-errors'/(provider+'-'+profile+'.json')).unlink(missing_ok=True)
-        return {'job_id': job_id, 'provider': provider, 'profile': profile,
-                'status': 'checking', 'container_id': ctr['Id'][:12]}
+            if ctr:engine('DELETE',f'/containers/{ctr["Id"]}?force=true&v=true')
+        finally:delete_workspace(job_id)
+        raise
+    PROBE_FAILURES.pop((str(WORKSPACE_ROOT),provider,profile),None)
+    (WORKSPACE_ROOT/'.limit-errors'/(provider+'-'+profile+'.json')).unlink(missing_ok=True)
+    return {'job_id': job_id, 'provider': provider, 'profile': profile,
+            'status': 'checking', 'container_id': ctr['Id'][:12]}
 
 
 def refresh_limits():
@@ -756,7 +882,6 @@ def refresh_limits():
         except (ApiError,EngineError,OSError,ValueError,TypeError,AttributeError) as exc:
             # EngineUnavailable deliberately propagates: connectivity is global.
             transient=isinstance(exc,ApiError) and exc.code==429
-            if not transient:probe_failure(provider,profile,write=True)
             skipped.append({'provider':provider,'profile':profile,
                             'reason':'busy_or_capacity' if transient else 'profile_unavailable'})
     return {'enabled': True, 'started': started, 'skipped': skipped}
@@ -876,6 +1001,20 @@ def final_claude_start(info):
         raise ApiError(429,'Claude final admission: quota unavailable; refresh quota and retry dispatch')
     if labels.get('factory.auth_generation')!=claude_auth_generation(profile):
         raise ApiError(429,'Claude final admission: login changed; retry dispatch')
+    if claude_worker_image()['Id'] != image_id:
+        raise ApiError(429,'Claude final admission: image changed; retry dispatch')
+    if labels.get('factory.auth_generation') != claude_auth_generation(profile):
+        raise ApiError(429,'Claude final admission: login changed; retry dispatch')
+    # No blocking reads after this timestamp: enforce freshness and every reset
+    # once more at the actual start boundary, not just at snapshot acquisition.
+    if LIMIT_ENABLED:
+        now = time.time()
+        checked = admission.get('checked_at')
+        windows = [window for bucket in admission.get('details',{}).get('buckets',{}).values()
+                   for window in bucket.get('windows',[])]
+        if (not claude_usage.number(checked) or not 0 <= now-checked < LIMIT_REFRESH_SEC
+                or any(w.get('resets_at') is not None and w['resets_at'] <= now for w in windows)):
+            raise ApiError(429,'Claude final admission: measurement expired; refresh quota and retry dispatch')
 
 
 def discard_pending(info):
@@ -902,7 +1041,6 @@ def clear_pending_workspace(job_id):
 
 
 def retire_pending_claude(provider,profile,current):
-    if provider!='claude':return
     for item in current:
         labels=item.get('Labels',{})
         if (item.get('State')!='created' or is_limit_probe(item)
@@ -910,14 +1048,30 @@ def retire_pending_claude(provider,profile,current):
                 or labels.get('factory.role') not in ROLES or labels.get('factory.role')=='smoke'):continue
         info=inspected(labels['factory.job_id'])
         if info['State']['Status']!='created':continue
-        try:final_claude_start(info)
+        try:final_model_start(info)
         except (ApiError,EngineError):discard_pending(info)
+
+
+def final_model_start(info):
+    labels = info['Config']['Labels']
+    provider, role, profile = (labels.get('factory.provider'), labels.get('factory.role'), labels.get('factory.profile'))
+    if role == 'smoke':
+        return
+    if provider == 'claude':
+        return final_claude_start(info)
+    if (provider not in PROVIDERS or role not in ROLES or profile != login_profile(provider,role)
+            or not auth_ready(provider,profile)
+            or labels.get('factory.auth_generation') != auth_generation(provider,profile)):
+        raise ApiError(429,'Final admission: login changed; refresh quota and retry dispatch')
+    admission = limit_availability(provider,role)
+    if not admission['available'] or labels.get('factory.auth_generation') != auth_generation(provider,profile):
+        raise ApiError(429,'Final admission: quota unavailable or login changed; retry dispatch')
 
 
 def start_model_container(info):
     if info['State']['Status']!='created':return
     try:
-        final_claude_start(info)
+        final_model_start(info)
     except (ApiError,EngineError):
         # Release profile/capacity and all credential copies, keeping dispatch identity.
         discard_pending(info)
@@ -990,18 +1144,26 @@ def create_job(payload):
 
     with CREATE_LOCK:
         job_id = run_id[:20] if run_id else uuid.uuid4().hex[:20]
+        if job_id in PREPARING_JOBS:
+            raise ApiError(429,'Dispatch checkout is still in progress; poll status before retry')
+        if repo:
+            reconcile_checkout(job_id,run_id=run_id,fingerprint=fingerprint if run_id else None)
         if run_id:
             previous = resume_job(job_id, run_id, fingerprint)
             if previous is not None:
                 return previous
+        if (read_workspace(job_id) or {}).get('preparation_cancelled'):
+            raise ApiError(409,'Dispatch checkout was cancelled')
         if profile and not auth_ready(provider, profile):
             raise ApiError(409, f'{provider} login missing for profile {profile}. '
                            f'Run ./factory.sh auth-login {provider} {profile} (or auth-import)')
-        generation=claude_auth_generation(profile) if provider=='claude' and profile else None
+        generation=auth_generation(provider,profile) if profile else None
         if provider=='claude' and profile and not generation:
             raise ApiError(409,'Claude login changed before quota admission')
         existing = docker_list(active=True)
-        active = sum(1 for entry in existing if not is_limit_probe(entry) and entry.get('State') in ACTIVE_STATES)
+        active = len({entry.get('Labels',{}).get('factory.job_id',entry.get('Id'))
+                      for entry in existing if not is_limit_probe(entry) and entry.get('State') in ACTIVE_STATES}
+                     | set(PREPARING_JOBS))
         if active >= MAX_CONCURRENT:
             raise ApiError(429, 'Maximum concurrent agent containers reached')
         # Refresh tokens are rotated in auth.json. Avoid concurrent writers
@@ -1011,12 +1173,13 @@ def create_job(payload):
             if not admission['available']:
                 raise ApiError(429, f'Quota preflight blocked {provider}/{profile}: '
                                f'{admission["status"]}. Refresh quota status before dispatch.')
-        if profile and any(
+        if profile and (any(
             entry.get('State') in ACTIVE_STATES
             and entry.get('Labels', {}).get('factory.provider', 'codex') == provider
             and entry.get('Labels', {}).get('factory.profile', entry.get('Labels', {}).get('factory.codex_profile')) == profile
             for entry in existing
-        ):
+        ) or any(entry.get('factory.provider') == provider and entry.get('factory.profile') == profile
+                 for entry in PREPARING_JOBS.values())):
             raise ApiError(429, f'{provider} profile {profile} is already in use; '
                            'use separate login profiles for parallel agents')
         isolated_review=provider=='claude' and role not in ('developer','tester','smoke')
@@ -1043,7 +1206,7 @@ def create_job(payload):
             'factory.created_at': str(int(time.time())),
             'factory.timeout': str(timeout),
         }
-        if provider=='claude' and profile:
+        if profile:
             labels['factory.auth_generation']=generation
         if run_id:
             labels.update({'factory.run_id':run_id,'factory.request_hash':fingerprint})
@@ -1115,7 +1278,10 @@ def create_job(payload):
         if profile and not isolated_review:
             try:
                 prepare_job_auth(provider,profile,workspace)
+                if generation != auth_generation(provider,profile):
+                    raise ValueError('login_changed')
             except (OSError,ValueError):
+                clear_pending_workspace(job_id)
                 raise ApiError(409,'Invalid login profile structure; renew the selected provider login')
             mounts.append({'Type':'bind','Source':str(HOST_WORKSPACE_ROOT/'.login-seeds'/job_id),
                            'Target':'/login-seed','ReadOnly':True})
@@ -1146,43 +1312,72 @@ def create_job(payload):
             },
         }
         if repo:
-            # Checkout helper exits before the model container is created.
-            # Only this helper receives the optional clone credential.
-            clone_token = GITHUB_TOKEN
-            if sealed is not None:
-                try:
-                    clone_token = registry_credentials.decrypt(sealed, repo)
-                except registry_credentials.CredentialError as exc:
-                    clear_pending_workspace(job_id)
-                    raise ApiError(409, str(exc)) from None
-            checkout=dict(config)
-            checkout['Env']=[item for item in env if not item.startswith(('FACTORY_CLAUDE_REVIEW_ACCESS_TOKEN=','HOME=','CODEX_HOME=','CLAUDE_CONFIG_DIR='))]
-            checkout['Env'].append('FACTORY_CHECKOUT_ONLY=true')
-            if clone_token:
-                checkout['Env'].append(f'FACTORY_GITHUB_TOKEN={clone_token}')
-            checkout['HostConfig']={**config['HostConfig'],'Mounts':mounts[:1]}
-            checkout['Labels']={**labels,'factory.role':'checkout'}
-            helper=engine('POST','/containers/create?'+urlencode({'name':job_name(job_id)+'-checkout'}),checkout)
+            # Persist the deterministic helper identity before the first Docker
+            # mutation. Recovery never needs a returned container ID or token.
+            record = read_workspace(job_id)
+            record.update(checkout_name=job_name(job_id)+'-checkout', checkout_stage='creating')
+            save_workspace(job_id,record)
+            PREPARING_JOBS[job_id] = {**labels, 'factory.worker_role':role}
+            CANCELLED_PREPARATIONS.discard(job_id)
+            completed = False
+            CREATE_LOCK.release()
             try:
-                engine('POST',f'/containers/{helper["Id"]}/start')
-                deadline=time.monotonic()+240
-                while True:
-                    state=engine('GET',f'/containers/{helper["Id"]}/json')['State']
-                    if state.get('Status') in ('exited','dead'):
-                        if state.get('ExitCode')!=0:
-                            raise ApiError(409,'Isolated repository checkout failed')
-                        break
-                    if time.monotonic()>=deadline:
-                        raise ApiError(504,'Isolated repository checkout timed out')
-                    time.sleep(0.25)
+                clone_token = GITHUB_TOKEN
+                if sealed is not None:
+                    try:
+                        clone_token = registry_credentials.decrypt(sealed, repo)
+                    except registry_credentials.CredentialError as exc:
+                        raise ApiError(409,str(exc)) from None
+                if job_id in CANCELLED_PREPARATIONS:
+                    raise ApiError(409,'Checkout cancelled')
+                checkout=dict(config)
+                checkout['Env']=[item for item in env if not item.startswith(('FACTORY_CLAUDE_REVIEW_ACCESS_TOKEN=','HOME=','CODEX_HOME=','CLAUDE_CONFIG_DIR='))]
+                checkout['Env'].append('FACTORY_CHECKOUT_ONLY=true')
+                if clone_token:
+                    checkout['Env'].append(f'FACTORY_GITHUB_TOKEN={clone_token}')
+                checkout['HostConfig']={**config['HostConfig'],'Mounts':mounts[:1]}
+                checkout['Labels']={**labels,'factory.role':'checkout','factory.worker_role':role}
+                try:
+                    helper=engine('POST','/containers/create?'+urlencode({'name':job_name(job_id)+'-checkout'}),checkout)
+                    if job_id in CANCELLED_PREPARATIONS or generation!=auth_generation(provider,profile) and profile:
+                        raise ApiError(409,'Checkout cancelled or login changed')
+                    engine('POST',f'/containers/{helper["Id"]}/start')
+                    deadline=time.monotonic()+240
+                    while True:
+                        if job_id in CANCELLED_PREPARATIONS:
+                            raise ApiError(409,'Checkout cancelled')
+                        state=engine('GET',f'/containers/{helper["Id"]}/json')['State']
+                        if state.get('Status') in ('exited','dead'):
+                            if state.get('ExitCode')!=0:
+                                raise ApiError(409,'Isolated repository checkout failed')
+                            break
+                        if time.monotonic()>=deadline:
+                            raise ApiError(504,'Isolated repository checkout timed out')
+                        time.sleep(0.25)
+                finally:
+                    # Even a lost Create response is cleaned up by its reserved
+                    # name, after validating ownership and dispatch identity.
+                    delete_checkout(job_id,run_id=run_id,fingerprint=fingerprint if run_id else None)
+                completed = True
             finally:
-                engine('DELETE',f'/containers/{helper["Id"]}?force=true')
+                CREATE_LOCK.acquire()
+                PREPARING_JOBS.pop(job_id,None)
+                cancelled = job_id in CANCELLED_PREPARATIONS
+                CANCELLED_PREPARATIONS.discard(job_id)
+                if not completed or cancelled:
+                    clear_pending_workspace(job_id)
+            if cancelled:
+                raise ApiError(409,'Checkout cancelled')
+            record = read_workspace(job_id)
+            if record:
+                record['checkout_stage']='complete'
+                save_workspace(job_id,record)
             config['Env']=[item for item in env if not item.startswith(('FACTORY_GITHUB_TOKEN=','GIT_ASKPASS='))]
             config['Env'].append('FACTORY_CHECKOUT_READY=true')
-        if provider=='claude' and profile and generation!=claude_auth_generation(profile):
+        if profile and generation!=auth_generation(provider,profile):
             seed=WORKSPACE_ROOT/'.login-seeds'/job_id
             if seed.is_dir():shutil.rmtree(seed)
-            raise ApiError(409,'Claude login changed before job start')
+            raise ApiError(409,'Login changed before job start')
         url = '/containers/create?' + urlencode({'name': job_name(job_id)})
         try:
             container = engine('POST', url, config)
@@ -1191,7 +1386,7 @@ def create_job(payload):
                 clear_pending_workspace(job_id)
                 raise ApiError(503, f'Agent image missing: {image}. Run ./factory.sh build-agents') from exc
             raise
-        if provider=='claude' and role!='smoke':
+        if role!='smoke':
             start_model_container(engine('GET',f'/containers/{container["Id"]}/json'))
         else:engine('POST',f'/containers/{container["Id"]}/start')
         LOG.info('Started provider=%s role=%s job=%s repo=%s', provider, role, job_id, repo or '(new)')
@@ -1205,6 +1400,13 @@ def sweep_once():
         labels = container.get('Labels', {})
         job_id = labels.get('factory.job_id', '')
         if not JOB_ID.fullmatch(job_id):
+            continue
+        if labels.get('factory.role') == 'checkout':
+            try:
+                with CREATE_LOCK:
+                    reconcile_checkout(job_id)
+            except (ApiError,EngineError,OSError) as exc:
+                LOG.warning('Checkout reconciliation failed for %s (%s)',job_id,type(exc).__name__)
             continue
         created = int(labels.get('factory.created_at', int(now)))
         timeout = int(labels.get('factory.timeout', DEFAULT_TIMEOUT))
@@ -1247,6 +1449,8 @@ def sweep_once():
         if not JOB_ID.fullmatch(job_id):
             continue
         with CREATE_LOCK:
+            if job_id in PREPARING_JOBS:
+                continue
             record = read_workspace(job_id)
             if not record:
                 continue
@@ -1403,6 +1607,8 @@ class Handler(BaseHTTPRequestHandler):
             return 200, {'job_id':job_id,'acknowledged':True}
         if self.command == 'DELETE' and not suffix:
             with CREATE_LOCK:
+                if job_id in PREPARING_JOBS:
+                    CANCELLED_PREPARATIONS.add(job_id)
                 try:
                     info = inspected(job_id)
                 except ApiError as exc:
@@ -1410,12 +1616,36 @@ class Handler(BaseHTTPRequestHandler):
                         raise
                 else:
                     engine('DELETE', f'/containers/{info["Id"]}?force=true&v=true')
+                delete_checkout(job_id)
                 record = read_workspace(job_id)
                 if record and 'quarantined_at' in record:
                     purge_quarantine(job_id)
                 delete_workspace(job_id)
             return 200, {'job_id': job_id, 'removed': True}
-        info = inspected(job_id)
+        if self.command == 'POST' and suffix == '/cancel':
+            with CREATE_LOCK:
+                helper = checkout_info(job_id)
+                if job_id in PREPARING_JOBS or helper is not None:
+                    if self.read_json() != {}:
+                        raise ApiError(400,'Use an empty JSON body for cancellation')
+                    if job_id in PREPARING_JOBS:
+                        CANCELLED_PREPARATIONS.add(job_id)
+                    delete_checkout(job_id)
+                    record = read_workspace(job_id)
+                    if record:
+                        record['preparation_cancelled'] = True
+                        save_workspace(job_id,record)
+                    clear_pending_workspace(job_id)
+                    return 200, {'job_id':job_id,'status':'failed','stage':'checkout',
+                                 'result':{'status':'error','summary':'Checkout cancelled'}}
+        try:
+            info = inspected(job_id)
+        except ApiError as exc:
+            if exc.code == 404 and self.command == 'GET' and not suffix:
+                pending = pending_checkout(job_id)
+                if pending is not None:
+                    return 200,pending
+            raise
         if self.command == 'GET' and not suffix:
             return 200, job_info(info)
         if self.command == 'GET' and suffix == '/logs':
@@ -1468,6 +1698,11 @@ def main():
     HOST_AUTH_ROOT, HOST_WORKSPACE_ROOT = daemon_mount_paths()
     LOG.info('Docker daemon bind mount roots resolved: auth=%s, workspaces=%s',
              HOST_AUTH_ROOT, HOST_WORKSPACE_ROOT)
+    # Remove old credential-bearing helpers before accepting any new dispatch.
+    with CREATE_LOCK:
+        for item in docker_list():
+            if item.get('Labels',{}).get('factory.role') == 'checkout':
+                reconcile_checkout(item['Labels']['factory.job_id'])
     threading.Thread(target=sweeper, daemon=True, name='job-sweeper').start()
     server = ThreadingHTTPServer(('0.0.0.0', MANAGER_PORT), Handler)
     LOG.info('Agent manager listening port=%s, owner=%s, max_concurrent=%s',

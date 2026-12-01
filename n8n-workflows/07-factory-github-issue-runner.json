@@ -121,7 +121,7 @@
         "method": "POST",
         "url": "={{ \"http://github-registry:8090/runner/\" + $(\"Ticket claimen\").first().json.run_id + \"/start\" }}",
         "options": {
-          "timeout": 30000
+          "timeout": 360000
         },
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth"

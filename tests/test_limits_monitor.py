@@ -20,10 +20,14 @@ def fake_container(provider='codex', profile='default', role='limit-check', stat
     return {'State': state, 'Id': 'abc123', 'Labels': {
         'factory.managed':'true', 'factory.owner': manager.OWNER, 'factory.job_id':'a'*20,
         'factory.role': role, 'factory.provider': provider, 'factory.profile': profile,
+        'factory.auth_generation':'synthetic-generation',
         'factory.created_at':str(timestamp)}}
 
 
 class QuotaTests(unittest.TestCase):
+    def setUp(self):
+        generation=mock.patch.object(manager,'auth_generation',return_value='synthetic-generation')
+        generation.start();self.addCleanup(generation.stop)
     def test_codex_multi_window_has_percentages_and_reset(self):
         with mock.patch.dict(os.environ, {'FACTORY_LIMIT_CODEX_BUCKETS':'codex'}):
             with mock.patch.object(probe, 'MIN_REMAIN', 5):
@@ -121,6 +125,7 @@ class QuotaTests(unittest.TestCase):
             running=fake_container(role='developer',state=state)
             with self.subTest(state=state), \
                  mock.patch.object(manager,'docker_list',return_value=[running]), \
+                 mock.patch.object(manager,'inspected',return_value={'Id':running['Id'],'Config':{'Labels':running['Labels']},'State':{'Status':state}}), \
                  mock.patch.object(manager,'auth_ready',return_value=True):
                 with self.assertRaises(manager.ApiError) as cm:
                     manager._start_limit_probe('codex','default')

@@ -1,0 +1,24 @@
+{
+  "Id": "sha256:a99c124b4e859822dc5e0e682756a689eee2ca77de6ec62ad9eea2f73a0e6f27",
+  "RepoTags": [
+    "factory-systemabnahme-manager:review-fixes",
+    "factory-systemabnahme-manager:review-fixes-b"
+  ],
+  "Created": "2026-11-28T00:00:00Z",
+  "Architecture": "amd64",
+  "Os": "linux",
+  "RootFS": {
+    "Type": "layers",
+    "Layers": [
+      "sha256:75f1d9657d880da5f75298e8f40e9928bb6e260c50d26f97af196845307e3064",
+      "sha256:d6c38381cc85b3dfb2dc52f4ad75386f844a220358291e69c060b0c6bda7f493",
+      "sha256:c55c05421254604f61c029616b7e7f3de8d875d262a12f30ead74640bc93398a",
+      "sha256:33245a72efc0b5e9c6338ed25da088588bda96f70b9a58e02de970f1a72a55a4",
+      "sha256:53350325c2a2b0866a2327f3ad37c385e5313e47e0fad8fe485ca1c46065df6b",
+      "sha256:95ce04b4d710c45ac2ac24955325e18982eb2d981d7fee3c344fa85f5449eca3",
+      "sha256:a598144922447c2d274b862e7f7196c892870e615f1b26491fcdda2fbd994a55",
+      "sha256:65c5b02912ed360cf9831f42f5c2384053d5a115ff9bdaae0dc5975a32cd30a9",
+      "sha256:91a3d096f07e6f680892f2be1431822154225a14b5e6647d01bd12729c240cd2"
+    ]
+  }
+}

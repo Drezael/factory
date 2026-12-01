@@ -121,3 +121,36 @@ für ihre dort verzeichneten Images. Sie sind kein Release-Nachweis für die
 neuen Quellen. Vor produktiver Freigabe müssen die betroffenen Manager- und
 Registry-Images ein neues vollständiges Release-Audit erhalten. Arm64-Hashes
 sind gepinnt; ein tatsächlich ausgeführter Arm64-Build wird separat ausgewiesen.
+
+## Review-Nachbesserungen und aktueller Vertrag
+
+Verschlüsselte JSON-v2-Einträge benötigen exakt die kanonische URL
+`https://github.com/OWNER/REPO`: kein abschließender Slash, `.git`-Suffix oder
+Leerraum, keine abweichende Schreibweise von Schema/Host. Groß-/Kleinschreibung
+von OWNER und REPO bleibt zulässig. Registry und Manager prüfen denselben
+Vertrag; ein bereits verschlüsseltes Dokument wird nicht nachträglich
+umgeschrieben. Legacy-URL-Einträge behalten ihre bisherige Normalisierung.
+
+Jeder Registry-Lesevorgang löst den konfigurierten Branch einmalig auf eine
+Commit-SHA auf und verwendet sie für alle Verzeichnis- und Dateiabrufe.
+
+Der synchrone Startvertrag erlaubt dem Checkout-Helfer 240 Sekunden, dem
+Registry-Manager-Aufruf 330 Sekunden und dem äußeren n8n-Aufruf 360 Sekunden.
+Vorübergehende Transport-Timeouts führen zu kontrolliertem Dispatch-Backoff;
+Wiederholungen verwenden dieselbe Run-ID und denselben Request-Fingerprint.
+Während des Checkouts bleibt die globale Startsperre frei. Eine Reservierung
+pro Job hält Profil und Kapazität belegt, sodass kein zweiter Worker oder Probe
+dasselbe Profil gleichzeitig nutzt.
+
+Der Helfername und der Dispatch-Hash sind vor Create persistent reserviert.
+Startup, Sweeper und Retry entfernen verwaiste Helfer anhand von Name und
+geprüften Owner-/Job-/Dispatch-Labels, auch wenn eine Create-Antwort verloren
+ging. Teil-Checkouts und Credential-Kopien werden neu erstellt; vorhandene
+laufende oder abgeschlossene Modellcontainer werden nicht doppelt gestartet.
+
+Codex/Gemini-Login, Import und Logout setzen eine nichtgeheime Profilrevision;
+eine laufende Login-Änderung blockiert Quota-Freigaben. Messungen und
+Probe-Fehler sind an diese Revision gebunden. Ein Rollenwechsel ändert sie
+nicht. Auch eine außerhalb der Factory ersetzte Auth-Datei invalidiert ihre
+Messung über nichtgeheime Dateimetadaten. Claude behält seine bestehenden
+Login-Generationen. Die abschließende Startprüfung prüft diese Bindung erneut.

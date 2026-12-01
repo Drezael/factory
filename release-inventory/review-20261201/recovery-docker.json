@@ -1,0 +1,32 @@
+{
+  "scope": "isolated laboratory only",
+  "synthetic_credentials": true,
+  "provider_inference": false,
+  "fixtures": [
+    {
+      "job_id": "71c2f56c24524c9f8e81",
+      "initial_state": "created",
+      "helper_removed": true,
+      "partial_workspace_removed": true,
+      "credential_seed_removed": true,
+      "dispatch_reservation_preserved": true
+    },
+    {
+      "job_id": "bd85edc3f091432790a9",
+      "initial_state": "running",
+      "helper_removed": true,
+      "partial_workspace_removed": true,
+      "credential_seed_removed": true,
+      "dispatch_reservation_preserved": true
+    },
+    {
+      "job_id": "5cc0a20bce634bfc98ec",
+      "initial_state": "exited",
+      "helper_removed": true,
+      "partial_workspace_removed": true,
+      "credential_seed_removed": true,
+      "dispatch_reservation_preserved": true
+    }
+  ],
+  "result": "passed"
+}

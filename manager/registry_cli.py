@@ -13,7 +13,8 @@ import registry_credentials
 
 
 def encrypt(repository, recipient, token):
-    if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,99}/[A-Za-z0-9][A-Za-z0-9_.-]{0,99}', repository) or '..' in repository:
+    if (not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,99}/[A-Za-z0-9][A-Za-z0-9_.-]{0,99}', repository)
+            or '..' in repository or repository.endswith('.git')):
         raise ValueError('Expected GitHub OWNER/REPO')
     if not re.fullmatch(r'age1[023456789acdefghjklmnpqrstuvwxyz]{58}', recipient):
         raise ValueError('Expected an age X25519 public recipient')

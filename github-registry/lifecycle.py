@@ -42,11 +42,13 @@ def _manager(method, path, data=None):
     request = Request(f'http://agent-manager:{port}{path}', method=method, data=body,
                       headers={'Authorization': f'Bearer {token}', 'Content-Type': 'application/json'})
     try:
-        with urlopen(request, timeout=30) as response:
+        # A synchronous job start may include the manager's bounded 240-second
+        # checkout plus crypto/Docker preparation. Outer n8n waits 360 seconds.
+        with urlopen(request, timeout=330 if method == 'POST' and path == '/jobs' else 30) as response:
             return json.loads(response.read(512 * 1024))
     except HTTPError as exc:
         raise ManagerHTTPError(exc.code) from exc
-    except URLError as exc:
+    except (URLError,TimeoutError,OSError) as exc:
         raise RuntimeError('Agent manager unreachable') from exc
 
 

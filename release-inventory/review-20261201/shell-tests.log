@@ -1,0 +1,5 @@
+PASS: env alias repair, legacy compatibility, conflict detection, no-data-loss and stop fallback
+PASS: factory reset dry-run, guards, Compose failures and destructive reset
+PASS: bind mounts, internal-only network, env repair, auto-sync service
+PASS: import command, optional project, fixed IDs and inactive workflows
+PASS: custom workflow paths, missing env repair, directory creation, read-only bind

@@ -212,7 +212,7 @@ class SchedulingTests(unittest.TestCase):
                       OSError('SYNTHETIC_SECRET'),ValueError('SYNTHETIC_SECRET')]:
             with self.subTest(error=type(error).__name__),patch.object(m,'PROVIDERS',('claude','codex','gemini')), \
                  patch.object(m,'ROLES',('developer',)),patch.object(m,'auth_ready',return_value=True), \
-                 patch.object(m,'_start_limit_probe',side_effect=lambda provider,profile,**kw: (_ for _ in ()).throw(error) if provider=='claude' else {'provider':provider}) as start:
+                 patch.object(m,'_prepare_limit_probe',side_effect=lambda provider,profile,**kw: (_ for _ in ()).throw(error) if provider=='claude' else {'provider':provider}) as start:
                 m.PROBE_FAILURES.clear()
                 (m.WORKSPACE_ROOT/'.limit-errors/claude-default.json').unlink(missing_ok=True)
                 result=m.refresh_limits()

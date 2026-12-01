@@ -1,0 +1,19 @@
+{
+  "builds": [
+    {
+      "reference": "factory-systemabnahme-manager:review-fixes",
+      "image_id": "sha256:a99c124b4e859822dc5e0e682756a689eee2ca77de6ec62ad9eea2f73a0e6f27",
+      "platform": "linux/amd64"
+    },
+    {
+      "reference": "factory-systemabnahme-manager:review-fixes-b",
+      "image_id": "sha256:a99c124b4e859822dc5e0e682756a689eee2ca77de6ec62ad9eea2f73a0e6f27",
+      "platform": "linux/amd64"
+    }
+  ],
+  "no_cache": true,
+  "buildkit": "moby/buildkit:v0.34.0@sha256:b059f8d7226d0b326bc871af489a5dddf65e36af4d20d14251b072974d9ee87c",
+  "source_date_epoch": 1795824000,
+  "rewrite_timestamp": true,
+  "identical_image_ids": true
+}

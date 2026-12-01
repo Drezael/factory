@@ -116,7 +116,7 @@ class GitHubTests(unittest.TestCase):
         metadata={'full_name':'acme/backend','owner':{'login':'acme','type':'Organization'},
                   'default_branch':'main','has_issues':True}
         listing=[{'name':'backend.repo','type':'file','path':'repos/backend.repo','size':32}]
-        with patch.object(client,'get',side_effect=[(listing,''),(contents,''),(metadata,'')]):
+        with patch.object(client,'get',side_effect=[({'sha':'a'*40},''),(listing,''),(contents,''),(metadata,'')]):
             defs=client.registry('acme/private-registry','main','repos')
         self.assertEqual([v['repository'] for v in defs],['acme/backend'])
         self.assertTrue(defs[0]['planning']['enabled'])
@@ -129,7 +129,7 @@ class GitHubTests(unittest.TestCase):
                   'default_branch':'main','has_issues':True}
         listing=[{'name':'backend.repo','type':'file','path':'repos/backend.repo'},
                  {'name':'backend2.repo','type':'file','path':'repos/backend2.repo'}]
-        with patch.object(client,'get',side_effect=[(listing,''),(data,''),(metadata,''),(data,'')]):
+        with patch.object(client,'get',side_effect=[({'sha':'a'*40},''),(listing,''),(data,''),(metadata,''),(data,'')]):
             with self.assertRaises(app.RegistryError):
                 client.registry('acme/private-registry','main','repos')
 

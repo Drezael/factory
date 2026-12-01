@@ -1,0 +1,15 @@
+test_blocked_run_retains_retry_budget_and_starts_on_next_eligible_claim (test_claim_scheduler.ClaimSchedulerTests.test_blocked_run_retains_retry_budget_and_starts_on_next_eligible_claim) ... ok
+test_canonical_rework_report_survives_database_round_trip_and_supersession (test_claim_scheduler.ClaimSchedulerTests.test_canonical_rework_report_survives_database_round_trip_and_supersession) ... ok
+test_changed_approval_rejects_waiting_run (test_claim_scheduler.ClaimSchedulerTests.test_changed_approval_rejects_waiting_run) ... Dispatch 918d84dab87e4bb3905297fc failed: Status approval revision changed before worker start
+ok
+test_empty_preferred_group_falls_through (test_claim_scheduler.ClaimSchedulerTests.test_empty_preferred_group_falls_through) ... ok
+test_owned_and_free_sequences_migrate_transactionally (test_claim_scheduler.ClaimSchedulerTests.test_owned_and_free_sequences_migrate_transactionally) ... ok
+test_parallel_claims_keep_single_active_run_and_atomic_rotation (test_claim_scheduler.ClaimSchedulerTests.test_parallel_claims_keep_single_active_run_and_atomic_rotation) ... ok
+test_three_preferred_groups_with_continuous_fresh_work (test_claim_scheduler.ClaimSchedulerTests.test_three_preferred_groups_with_continuous_fresh_work) ... ok
+test_upgrade_restores_only_the_failed_prerequisite_run (test_claim_scheduler.ClaimSchedulerTests.test_upgrade_restores_only_the_failed_prerequisite_run) ... ok
+test_blocked_start_reports_and_exits_without_polling (test_claim_scheduler.WorkflowTest.test_blocked_start_reports_and_exits_without_polling) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 1.407s
+
+OK

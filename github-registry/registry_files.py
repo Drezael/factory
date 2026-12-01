@@ -19,6 +19,7 @@ URL_MAX_BYTES = 512
 ENTRY_MAX_BYTES = 16384
 REGISTRY_FILE_EXT = '.repo'
 SLUG = re.compile(r'^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$')
+SEALED_URL = re.compile(r'https://github\.com/[A-Za-z0-9][A-Za-z0-9_.-]{0,99}/[A-Za-z0-9][A-Za-z0-9_.-]{0,99}')
 
 
 def parse_entry(text, path):
@@ -60,7 +61,10 @@ def parse_entry(text, path):
                 or not recipient['enc'].startswith('-----BEGIN AGE ENCRYPTED FILE-----\n')
                 or not recipient['enc'].endswith('-----END AGE ENCRYPTED FILE-----\n')):
             raise ValueError(f'{path}: unsupported SOPS encryption recipient')
-    return parse_url(entry['repository'], path), text
+    url = entry['repository']
+    if not isinstance(url, str) or not SEALED_URL.fullmatch(url) or '..' in url or url.endswith('.git'):
+        raise ValueError(f'{path}: encrypted repository URL must be canonical https://github.com/OWNER/REPO')
+    return parse_url(url, path), text
 
 
 def parse_url(text, path):

@@ -128,7 +128,9 @@ Inhalt von `repos/backend.repo`:
 https://github.com/organisation/backend
 ```
 
-Mehr ist nicht erforderlich: keine YAML-Felder, kein `enabled`, keine Tokens.
+Für die URL-Variante ist nicht mehr erforderlich: keine YAML-Felder, kein `enabled`
+und keine Token-Angabe. Optional kann dieselbe `.repo`-Datei stattdessen das
+verschlüsselte JSON-v2-Dokument enthalten (siehe REGISTRY-CREDENTIALS.md).
 Die Factory ermittelt die Basisinformationen (Owner, Branch, Project-Owner)
 aus der GitHub-API und verwendet zentrale Standardregeln:
 - Eigenes Projects-v2-Board je Repository, alle Statuskategorien inklusive
@@ -171,7 +173,7 @@ Bedarf in URL-Dateien umgewandelt werden.
    leere Registry und scannt dann alle vorhandenen `.repo`-Dateien. Manuell:
    `sudo ./factory.sh github-bootstrap`, `github-boards-ensure`, `github-scan`.
 5. Ein Repo durch eine Datei `repos/<name>.repo` mit genau einer
-   `https://github.com/OWNER/REPO`-URL aufnehmen und committen.
+   `https://github.com/OWNER/REPO`-URL oder einem verschlüsselten JSON-v2-Eintrag aufnehmen und committen.
 
 ## Entfernen / Deaktivieren
 
