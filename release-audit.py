@@ -90,9 +90,10 @@ def verify_image(reference, row):
         raise ValueError(f'Published inventory differs from the loaded image {reference}')
 
 
-def verify_rebuilt(root, results, prefix):
-    expected = {row['image'].removeprefix('factory-audit-').removesuffix(':locked'): row
-                for row in results if row['image'].startswith('factory-audit-')}
+def verify_rebuilt(root, results, prefix, published_prefix="factory-audit"):
+    origin=published_prefix+"-"
+    expected = {row['image'].removeprefix(origin).removesuffix(':locked'): row
+                for row in results if row['image'].startswith(origin)}
     with (root / 'reproducibility.tsv').open(newline='', encoding='utf-8') as manifest:
         rows = list(csv.DictReader(manifest, delimiter='\t'))
     if sorted(row['component'] for row in rows) != sorted(expected):
@@ -106,10 +107,10 @@ def verify_rebuilt(root, results, prefix):
         verify_image(reference, published)
 
 
-def verify_runtime(root, project):
+def verify_runtime(root, project, image_prefix="factory-audit"):
     with (root/'runtime-images.tsv').open() as manifest:
         entries=list(csv.DictReader(manifest,delimiter='\t'))
-    expected={s:expected_images()[c] for s,c in SERVICE_COMPONENTS.items()}
+    expected={s:expected_images(image_prefix)[c] for s,c in SERVICE_COMPONENTS.items()}
     if len(entries)!=len(expected) or {r['service']:r['release_reference'] for r in entries}!=expected:
         raise ValueError('Incomplete runtime release scope')
     with (root / 'runtime-images.tsv').open(newline='', encoding='utf-8') as manifest:
@@ -152,9 +153,9 @@ def main():
                         str(args.inventory), "--verify", "--scope",args.scope,"--image-prefix",args.image_prefix,
                         *[part for c,ref in (components or {}).items() for part in ("--component",c+"="+ref)]],check=True,stdout=subprocess.DEVNULL)
         if args.rebuilt_prefix:
-            verify_rebuilt(args.inventory, results, args.rebuilt_prefix)
+            verify_rebuilt(args.inventory, results, args.rebuilt_prefix,args.image_prefix)
         if args.runtime_project:
-            verify_runtime(args.inventory, args.runtime_project)
+            verify_runtime(args.inventory, args.runtime_project,args.image_prefix)
     else:
         print(json.dumps(results if components is None else {'inventory_scope':'partial','expected_components':components,'images':results}, indent=2, sort_keys=True))
 

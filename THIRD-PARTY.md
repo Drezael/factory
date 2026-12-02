@@ -167,3 +167,26 @@ und Image-/Plattformprüfung werden pro Image ausgewiesen. Bedienung und Migrati
 stehen in [README.md](README.md#vollständige-und-begrenzte-release-prüfungen),
 aktuelle Build-, Scan- und Lizenznachweise im
 [Engineering-Bericht](ENGINEERING-ANALYSE-2026-12-02-FIXES.md).
+
+
+## Sicherheitsnachbesserung des Engineering-Retests
+
+Die npm-eigene TAR-Abhängigkeit bleibt API-kompatibel auf
+`7.5.22+factory.1`. Die vollständige für GHSA-25mm-r35j-6hgm relevante
+UnpackSync-Korrektur aus
+[Upstream-Commit 73b352e](https://github.com/isaacs/node-tar/commit/73b352e0010d6c99794ea7374800816a46d3bdb2)
+wird auf exakt geprüfte Originalbytes der CommonJS-/ESM-Module und beider
+Bundles angewandt. Die Quellen, BlueOak-1.0.0-Lizenz und Patch-Metadaten liegen
+unter `worker/security/npm-tar/` und im Image unter `/opt/factory-security/`.
+Version und Paketmetadaten werden nicht versteckt; Raw-Scannerberichte bleiben erhalten.
+Die bestehende Policy akzeptiert nur den nachgewiesenen Quellfix für die konkrete
+Image-ID mit exakt geprüften Runtime-Dateihashes und tatsächlichem Regressionstest.
+
+Die weiteren gezielten Sicherheitsupdates betreffen n8n-Abhängigkeiten
+`cross-spawn` 7.1.0, `http-proxy-middleware` 3.0.11 und `ws` 8.23.0 sowie
+Alpine OpenSSL 3.5.10-r0 und BusyBox 1.37.0-r32. Die n8n-Version, KI-CLI-/SDK-
+Versionen und Basisimage-Digests bleiben unverändert. Neue npm-Locks und APK-
+Prüfsummen pinnen diese Updates; neue SPDX- und Lizenzinventare dokumentieren
+die tatsächlich gebauten Images. Frühere Inventare werden nicht ersetzt.
+Der [Retest-Bericht](ENGINEERING-ANALYSE-2026-12-02-RETEST-FIXES.md) beschreibt
+kompatible API-Prüfungen, aktuelle Sicherheitsbewertung und verbleibende Grenzen.

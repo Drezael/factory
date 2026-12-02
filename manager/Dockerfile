@@ -38,5 +38,6 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 COPY --chmod=0644 server.py smoke.py codex-seccomp.json claude_usage.py codex_usage.py registry_credentials.py registry_cli.py ./
 COPY --chmod=0644 licenses/ /usr/share/licenses/factory-crypto/
+LABEL factory.release.worker-images-contract="1"
 EXPOSE 8080
 CMD ["python3", "/app/server.py"]

@@ -1,0 +1,26 @@
+[
+  {
+    "provider": "codex",
+    "passed": true,
+    "exit_code": 0,
+    "stdout": "{\"passed\":true,\"entry_points\":4,\"cases\":8,\"regular_and_damaged\":true}\n/usr/local/lib/node_modules/npm/node_modules/tar/package.json\n12.2.3\ncodex-cli 0.172.0\n",
+    "stderr": "WARNING: proceeding, even though we could not create PATH aliases: Read-only file system (os error 30)\n",
+    "real_provider_calls": 0
+  },
+  {
+    "provider": "claude",
+    "passed": true,
+    "exit_code": 0,
+    "stdout": "{\"passed\":true,\"entry_points\":4,\"cases\":8,\"regular_and_damaged\":true}\n/usr/local/lib/node_modules/npm/node_modules/tar/package.json\n12.2.3\n2.1.332 (Claude Code)\n",
+    "stderr": "",
+    "real_provider_calls": 0
+  },
+  {
+    "provider": "gemini",
+    "passed": true,
+    "exit_code": 0,
+    "stdout": "{\"passed\":true,\"entry_points\":4,\"cases\":8,\"regular_and_damaged\":true}\n/usr/local/lib/node_modules/npm/node_modules/tar/package.json\n12.2.3\n0.71.1\n",
+    "stderr": "",
+    "real_provider_calls": 0
+  }
+]

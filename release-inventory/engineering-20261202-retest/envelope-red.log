@@ -1,0 +1,26 @@
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+_ EnvelopeNoDataSafety.test_no_windows_reason_requires_the_reported_bucket_structure _
+
+self = <test_engineering_retest.EnvelopeNoDataSafety testMethod=test_no_windows_reason_requires_the_reported_bucket_structure>
+
+    def test_no_windows_reason_requires_the_reported_bucket_structure(self):
+        value=m.codex_usage.base(['codex'],5)|m.codex_usage.unknown('no_reported_windows')|{'checked_at':prior.NOW}
+>       self.assertFalse(m.codex_usage.validate_result(value)['contract_safe'])
+E       AssertionError: True is not false
+
+tests/test_engineering_retest.py:408: AssertionError
+_ EnvelopeNoDataSafety.test_transport_unknown_cannot_erase_an_explicit_provider_block _
+
+self = <test_engineering_retest.EnvelopeNoDataSafety testMethod=test_transport_unknown_cannot_erase_an_explicit_provider_block>
+
+    def test_transport_unknown_cannot_erase_an_explicit_provider_block(self):
+        value=m.codex_usage.base(['codex'],5)|m.codex_usage.unknown('codex_rate_limits_timeout')|{'ordinary_usage_allowed':False}
+>       self.assertFalse(m.codex_usage.envelope(value,now=prior.NOW)['contract_safe'])
+E       AssertionError: True is not false
+
+tests/test_engineering_retest.py:405: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_engineering_retest.py::EnvelopeNoDataSafety::test_no_windows_reason_requires_the_reported_bucket_structure
+FAILED tests/test_engineering_retest.py::EnvelopeNoDataSafety::test_transport_unknown_cannot_erase_an_explicit_provider_block
+2 failed in 0.56s

@@ -1,0 +1,66 @@
+[
+  {
+    "command": [
+      "/usr/bin/python3",
+      "/mnt/e/github/factory/release-security.py",
+      "/mnt/e/github/factory/release-inventory/engineering-20261202-retest",
+      "--scope",
+      "full",
+      "--image-prefix",
+      "factory-retest",
+      "--verify"
+    ],
+    "exit_code": 0,
+    "stdout": "security-verification.json",
+    "stderr": "security-verification.json.stderr.log",
+    "timestamp_utc": "2026-12-02T16:45:56.745874+00:00"
+  },
+  {
+    "command": [
+      "/usr/bin/python3",
+      "/mnt/e/github/factory/release-audit.py",
+      "/mnt/e/github/factory/release-inventory/engineering-20261202-retest",
+      "--scope",
+      "full",
+      "--image-prefix",
+      "factory-retest"
+    ],
+    "exit_code": 0,
+    "stdout": "audit.json",
+    "stderr": "audit.json.stderr.log",
+    "timestamp_utc": "2026-12-02T16:45:58.593579+00:00"
+  },
+  {
+    "command": [
+      "/usr/bin/python3",
+      "/mnt/e/github/factory/release-runtime.py",
+      "/mnt/e/github/factory/release-inventory/engineering-20261202-retest",
+      "--scope",
+      "full",
+      "--image-prefix",
+      "factory-retest"
+    ],
+    "exit_code": 0,
+    "stdout": "runtime-images.tsv",
+    "stderr": "runtime-images.tsv.stderr.log",
+    "timestamp_utc": "2026-12-02T16:46:00.049046+00:00"
+  },
+  {
+    "command": [
+      "/usr/bin/python3",
+      "/mnt/e/github/factory/release-audit.py",
+      "/mnt/e/github/factory/release-inventory/engineering-20261202-retest",
+      "--scope",
+      "full",
+      "--image-prefix",
+      "factory-retest",
+      "--verify",
+      "--rebuilt-prefix",
+      "factory-retest-second"
+    ],
+    "exit_code": 0,
+    "stdout": "audit-verify.log",
+    "stderr": "audit-verify.log.stderr.log",
+    "timestamp_utc": "2026-12-02T16:46:06.063059+00:00"
+  }
+]

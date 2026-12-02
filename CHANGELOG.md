@@ -1,3 +1,20 @@
+## Engineering-Retest vom 02.12.2026 – SEC-001, EA-007 bis EA-010
+
+- Containerunabhängiger persistenter Cleanup-Index für Abbrüche, Migration,
+  Wiederanlauf nach Fehlern und erneute Bereinigung verspäteter Docker-Erzeugungen.
+- Strikte Abbruchmetadatenvalidierung, auftragsbezogene Fehlerisolation und
+  begrenzte Diagnose-/Retry-Wiederholungen; globale Speicherfehler bleiben fail-closed.
+- Bekannte Codex-Erschöpfung vor Unknown; vorhandene Messwerte und Sperrflags
+  bleiben im Envelope erhalten. Fehlende Bucket-Struktur kann keine Freigabe begründen.
+- Alle Release-Runtime-Prüfungen verwenden die geprüfte Image-ID. Release-Starts
+  pinnen neun Services und die dynamischen Worker; Nachkontrolle und sichere Fehlerausgabe.
+- Vollständige relevante Upstream-TAR-Korrektur in CommonJS/ESM und den gebündelten
+  Einstiegspunkten, mit Originalhash-Prüfung, korrekter Downstream-Version und Lizenz.
+- Zusätzliche aktuelle n8n-/PostgreSQL-Befunde durch gezielte kompatible
+  Sicherheitsupdates behoben; unveränderte Security-Policy, keine Waiver.
+- Tatsächliche Tests, reproduzierbare Builds, SBOMs und Grenzen:
+  [Retest-Bericht](ENGINEERING-ANALYSE-2026-12-02-RETEST-FIXES.md).
+
 ## Engineering-Analyse vom 02.12.2026 – EA-001 bis EA-006
 
 - Persistente, atomar synchronisierte Abbruchentscheidungen für Checkout,

@@ -1,0 +1,53 @@
+[
+  {
+    "component": "codex",
+    "baseline_image_id": "sha256:b9135a269cb3eb9d68915646b67053ecf1314160e104af7362a56c56eaef26ea",
+    "image_id": "sha256:c58d8a319d3c8b8bf26f89ad7b05d8749dd6cb1e1e8de8be975db52887e0c5ea",
+    "removed": [
+      [
+        "tar",
+        "7.5.22"
+      ]
+    ],
+    "added": [
+      [
+        "tar",
+        "7.5.22+factory.1"
+      ]
+    ]
+  },
+  {
+    "component": "claude",
+    "baseline_image_id": "sha256:0c2edcfc305407bce72541302a09286d466fd2bad08d8db7045f13a5a04d3894",
+    "image_id": "sha256:fd50b3f67d8be769418692dc761edcdccd855b9a670bf8403114fef33e1046bf",
+    "removed": [
+      [
+        "tar",
+        "7.5.22"
+      ]
+    ],
+    "added": [
+      [
+        "tar",
+        "7.5.22+factory.1"
+      ]
+    ]
+  },
+  {
+    "component": "gemini",
+    "baseline_image_id": "sha256:e7598f73927a6abf25054074573d8505e0b07fb72cf69b5a595d8257380d3b02",
+    "image_id": "sha256:25b4f3905e7979d7932dd35de77fa04f6b467131f9a4be329f717cffd66b3194",
+    "removed": [
+      [
+        "tar",
+        "7.5.22"
+      ]
+    ],
+    "added": [
+      [
+        "tar",
+        "7.5.22+factory.1"
+      ]
+    ]
+  }
+]

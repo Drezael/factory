@@ -572,7 +572,7 @@ class RuntimeVerification(unittest.TestCase):
                 return ''
             with patch.object(security,'command',side_effect=command),patch.object(security,'verify_files') as hashes:
                 out=security.evaluate(root,True,components=expected)
-            hashes.assert_called_once_with('factory-codex:locked',files,True)
+            hashes.assert_called_once_with(second,files,True)
             self.assertTrue(out['verified_runtime_hashes']);self.assertEqual(out['verified_files'],4)
             self.assertEqual(out['images'][0]['runtime_hash_verification']['status'],'not_applicable')
             self.assertEqual(out['images'][1]['remediation_verification']['status'],'passed')

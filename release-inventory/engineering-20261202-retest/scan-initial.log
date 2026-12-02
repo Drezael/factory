@@ -1,0 +1,9 @@
+[0000]  WARN go binary packages were found but none carry function symbols; go vulnerability matching falls back to module granularity and may report false positives. if scanning an SBOM, regenerate it with symbol capture enabled for more precise results.
+manager sha256:ffb5c9f00737b9dad2cdb2824a14be8f8b9b7c437204bbd2972fcafee967040c scanned; existing source-fix hashes retained and checked
+registry sha256:7d2e36ab3eb4d7606851aa8afd462120869760229834d7dec212257ff0cf309f scanned; existing source-fix hashes retained and checked
+codex sha256:69427c0b0b0e68a4f1e8a1b9658cee5cb8d15c118047e7173d392b4fc33c009b scanned; existing source-fix hashes retained and checked
+claude sha256:589743081030cc88082771028877630870073ebbdb7894f00db5ed92b4d72400 scanned; existing source-fix hashes retained and checked
+gemini sha256:4fa42022cd0f768660404c2cc40dd53a9eef7d780aa09c06c28f014261e5112b scanned; existing source-fix hashes retained and checked
+n8n sha256:70abeea342c045b7441dbcb3cecf131842d607845a42315205b0677d190197b9 scanned; existing source-fix hashes retained and checked
+[0000]  WARN go binary packages were found but none carry function symbols; go vulnerability matching falls back to module granularity and may report false positives. if scanning an SBOM, regenerate it with symbol capture enabled for more precise results.
+postgres sha256:04dc87672e64970acce242f6963b6fcaef3fcf7f5ba5a8f004dd22c213c58f41 scanned; existing source-fix hashes retained and checked

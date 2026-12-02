@@ -1,0 +1,12 @@
+{
+  "elapsed_seconds": 31.063,
+  "actual_http_transport": true,
+  "manager_timeout_seconds": 330,
+  "pending_status_verified": true,
+  "same_profile_worker_and_probe_denied": true,
+  "other_provider_completed_during_checkout": true,
+  "same_dispatch_model_starts_simulated": 1,
+  "real_model_starts": 0,
+  "real_docker_calls": 0,
+  "passed": true
+}

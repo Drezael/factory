@@ -36,6 +36,11 @@ RUN rm -rf /usr/local/lib/node_modules/npm \
     && mkdir /usr/local/lib/node_modules/npm \
     && tar -xzf /tmp/npm.tgz -C /usr/local/lib/node_modules/npm --strip-components=1 \
     && rm /tmp/npm.tgz
+COPY --chmod=0644 worker/security/npm-tar/ /opt/factory-security/npm-tar/
+COPY --chmod=0644 security/n8n/fix-npm-tar.mjs /opt/factory-security/fix-npm-tar.mjs
+RUN chmod 0755 /opt/factory-security /opt/factory-security/npm-tar \
+    && node /opt/factory-security/fix-npm-tar.mjs \
+    && node /opt/factory-security/npm-tar/test.cjs
 COPY --from=npm-security /opt/factory-security/node_modules /opt/factory-security/node_modules
 COPY --chmod=0644 security/n8n/apply-patches.mjs security/n8n/verify-patches.mjs /opt/factory-security/
 RUN --network=none node /opt/factory-security/apply-patches.mjs \

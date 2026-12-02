@@ -1,0 +1,8 @@
+{
+  "exit_code": 0,
+  "fixture_container": "factory-retest-pg-fixture",
+  "fixture_only_tmpfs": true,
+  "factory_database_used": false,
+  "secret_or_dsn_recorded": false,
+  "method": "Dedicated disposable PostgreSQL; test creates/drops own unique DB; no host ports."
+}

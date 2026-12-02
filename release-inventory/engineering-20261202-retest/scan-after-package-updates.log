@@ -1,0 +1,8 @@
+manager sha256:ffb5c9f00737b9dad2cdb2824a14be8f8b9b7c437204bbd2972fcafee967040c actual reports and source-fix bytes verified
+registry sha256:7d2e36ab3eb4d7606851aa8afd462120869760229834d7dec212257ff0cf309f actual reports and source-fix bytes verified
+codex sha256:69427c0b0b0e68a4f1e8a1b9658cee5cb8d15c118047e7173d392b4fc33c009b actual reports and source-fix bytes verified
+claude sha256:589743081030cc88082771028877630870073ebbdb7894f00db5ed92b4d72400 actual reports and source-fix bytes verified
+gemini sha256:4fa42022cd0f768660404c2cc40dd53a9eef7d780aa09c06c28f014261e5112b actual reports and source-fix bytes verified
+n8n sha256:154c3de92441b252f3a9fed51573aa6128f57f4d153a3ee285e1892d8b4caa4a actual reports and source-fix bytes verified
+[0000]  WARN go binary packages were found but none carry function symbols; go vulnerability matching falls back to module granularity and may report false positives. if scanning an SBOM, regenerate it with symbol capture enabled for more precise results.
+postgres sha256:e7343f0540f8e360dc0dac0a1c138580f990237f6cca400b5bb84ad1a1d863f1 actual reports and source-fix bytes verified

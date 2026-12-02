@@ -1,5 +1,47 @@
 # Factory v5.16 – GitHub-Registry ueber URL-Dateien
 
+## Engineering-Retest und Security-Nachbesserung vom 02.12.2026
+
+Der neue [Retest-Bericht](ENGINEERING-ANALYSE-2026-12-02-RETEST-FIXES.md)
+dokumentiert SEC-001 und EA-007 bis EA-010, die zusätzlichen aktuellen
+Scannerbefunde, sämtliche ausgeführten Prüfungen und die verbleibenden
+Abnahmegrenzen. Die darunter beschriebenen Prüfläufe bleiben historische
+Nachweise. Eine bestandene Sicherheitsprüfung ersetzt keine produktive Systemabnahme.
+
+Abbruchentscheidungen bleiben dauerhaft in `.factory-cancellations/` erhalten.
+Der neue persistente Index `.factory-cancellation-cleanup/` enthält nur noch
+nicht vollständig bereinigte Aufträge. **Beide Ordner gehören zum Backup und
+Restore des Manager-Bestands.** Startup migriert ältere Datensätze; der Sweeper
+verarbeitet begrenzte faire Batches mit Cooldowns, auch ohne Docker-Container.
+Beschädigte Datensätze werden erhalten, blockieren ihren Auftrag und werden
+auftragsbezogen diagnostiziert. Globale Speicherfehler sperren neue Starts kontrolliert.
+
+`start --release-images` erzeugt nach dem vollständigen Security-Gate ein
+privates temporäres Compose-Override mit lokalen unveränderlichen Image-IDs.
+Alle neun Service-Zuordnungen und die drei dynamischen Worker sind daran gebunden.
+Lokale Tagwechsel können diese Auswahl nicht ändern. Historische Manager-Images
+ohne das erforderliche Release-Worker-Contract-Label werden beim Start
+kontrolliert abgewiesen; ihre Inventare bleiben les- und verifizierbar. Nach dem Start werden die
+tatsächlichen Container-IDs geprüft. Bei Teilfehlern wird keine erfolgreiche
+Bereitstellung gemeldet und es werden keine persistenten Daten gelöscht; Dienste
+prüfen und den Release-Start kontrolliert wiederholen. Der Entwicklungsstart
+verwendet weiterhin den bisherigen Buildmodus.
+
+Ein eigenes vollständiges Inventar kann ausdrücklich gewählt werden:
+
+```bash
+FACTORY_RELEASE_INVENTORY=/absoluter/pfad/zum/inventar \
+FACTORY_RELEASE_IMAGE_PREFIX=factory-retest ./factory.sh start --release-images
+```
+
+Dazu müssen die normalen Image-Variablen der `.env` auf die sieben zu diesem
+Inventar gehörenden Referenzen zeigen. Die Standardwerte des Release-Modus
+bleiben `release-inventory` und `factory-audit`. Die interne Manager-Variable
+`FACTORY_RELEASE_WORKER_IMAGES` wird aus dem geprüften Override erzeugt und
+enthält die drei freigegebenen SHA-256-IDs. Teilinventare können keinen
+vollständigen Release-Start freigeben. Die neuen Entwicklungsimages wurden
+hier ausschließlich isoliert geprüft, nicht produktiv gestartet.
+
 ## Engineering-Nachbesserungen vom 02.12.2026
 
 EA-001 bis EA-006 korrigieren persistente Auftragsabbrüche, die unveränderliche

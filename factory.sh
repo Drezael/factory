@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+RELEASE_COMPOSE_OVERRIDE=
 new_hex_secret() { od -An -N 32 -tx1 /dev/urandom | tr -d ' \n'; }
 if [[ "${1:-}" == init ]]; then
   [[ -f .env.example ]] || { echo '.env.example fehlt.' >&2; exit 1; }
@@ -217,7 +218,9 @@ factory_compose() {
     db_pass=$(env_unquote "$db_pass")
     export POSTGRES_PASSWORD="$db_pass" FACTORY_DB_PASSWORD="$db_pass"
   fi
-  docker compose --env-file .env -f compose.yaml "$@"
+  local release_files=()
+  [[ -z "$RELEASE_COMPOSE_OVERRIDE" ]] || release_files=(-f "$RELEASE_COMPOSE_OVERRIDE")
+  docker compose --env-file .env -f compose.yaml "${release_files[@]}" "$@"
 }
 
 # Docker Compose accepts relative bind paths, but the Docker Engine API used
@@ -798,9 +801,15 @@ case "${1:-help}" in
   github-logs) factory_compose logs --tail=100 -f github-registry ;;
   start|up)
     if [[ ${2:-} == --release-images ]]; then
+      release_inventory=${FACTORY_RELEASE_INVENTORY:-release-inventory}
+      release_prefix=${FACTORY_RELEASE_IMAGE_PREFIX:-factory-audit}
+      release_directory=$(mktemp -d)
+      trap 'rm -rf -- "$release_directory"' EXIT
       factory_compose --profile agent-images config --format json |
-        python3 release-runtime.py release-inventory --check-runtime --scope full
+        python3 release-runtime.py "$release_inventory" --prepare-release "$release_directory/compose.json" --scope full --image-prefix "$release_prefix"
+      RELEASE_COMPOSE_OVERRIDE=$release_directory/compose.json
       start_options=(--no-build --pull never)
+      trap 'echo "Release-Start unvollständig; geprüfte Container können bestehen. Daten bleiben erhalten; Dienste prüfen und Release-Start wiederholen." >&2' ERR
     else
       start_options=(--build)
     fi
@@ -820,6 +829,9 @@ case "${1:-help}" in
       (umask 077; factory_compose exec -T postgres sh -c 'exec pg_dumpall -U "$POSTGRES_USER"' > "$backup_file")
     fi
     factory_compose up -d "${start_options[@]}"
+    if [[ -n "$RELEASE_COMPOSE_OVERRIDE" ]]; then
+      python3 release-runtime.py "$release_inventory" --verify-started "$RELEASE_COMPOSE_OVERRIDE" --project-directory "$PWD" --scope full --image-prefix "$release_prefix"
+    fi
     echo "Factory bereit: $(env_value N8N_EDITOR_BASE_URL)"
     echo 'Worker: codex, claude, gemini. Anmelden: ./factory.sh auth-login PROVIDER default'
     echo 'Workflow-Auto-Import laeuft im Service workflow-sync (Logs: ./factory.sh workflows-sync-status).'

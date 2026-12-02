@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "image_reference": "sha256:69c089c2d9705f11c0bbbd0274a8117bcf080d17c5857171dd2531ad2737f036",
+  "actual_image_id": "sha256:69c089c2d9705f11c0bbbd0274a8117bcf080d17c5857171dd2531ad2737f036",
+  "docker_version": "29.10.1",
+  "compose_version": "5.8.1",
+  "synthetic_entrypoint": true,
+  "network": "none"
+}

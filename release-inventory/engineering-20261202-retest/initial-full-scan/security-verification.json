@@ -1,0 +1,428 @@
+{
+  "status": "failed",
+  "verification_requested": true,
+  "inventory_scope": "full",
+  "images": [
+    {
+      "component": "manager",
+      "image": "factory-retest-manager:locked",
+      "image_id": "sha256:ffb5c9f00737b9dad2cdb2824a14be8f8b9b7c437204bbd2972fcafee967040c",
+      "platform": "linux/amd64",
+      "image_identity_verified": true,
+      "platform_verified": true,
+      "image_identity_verification": {
+        "status": "passed"
+      },
+      "platform_verification": {
+        "status": "passed"
+      },
+      "runtime_hash_verification": {
+        "status": "not_applicable",
+        "verified_files": 0
+      },
+      "remediation_verification": {
+        "status": "not_applicable"
+      },
+      "security_assessment": {
+        "status": "passed",
+        "unresolved_prioritized_matches": 0
+      }
+    },
+    {
+      "component": "registry",
+      "image": "factory-retest-registry:locked",
+      "image_id": "sha256:7d2e36ab3eb4d7606851aa8afd462120869760229834d7dec212257ff0cf309f",
+      "platform": "linux/amd64",
+      "image_identity_verified": true,
+      "platform_verified": true,
+      "image_identity_verification": {
+        "status": "passed"
+      },
+      "platform_verification": {
+        "status": "passed"
+      },
+      "runtime_hash_verification": {
+        "status": "not_applicable",
+        "verified_files": 0
+      },
+      "remediation_verification": {
+        "status": "not_applicable"
+      },
+      "security_assessment": {
+        "status": "passed",
+        "unresolved_prioritized_matches": 0
+      }
+    },
+    {
+      "component": "codex",
+      "image": "factory-retest-codex:locked",
+      "image_id": "sha256:69427c0b0b0e68a4f1e8a1b9658cee5cb8d15c118047e7173d392b4fc33c009b",
+      "platform": "linux/amd64",
+      "image_identity_verified": true,
+      "platform_verified": true,
+      "image_identity_verification": {
+        "status": "passed"
+      },
+      "platform_verification": {
+        "status": "passed"
+      },
+      "runtime_hash_verification": {
+        "status": "passed",
+        "verified_files": 14
+      },
+      "remediation_verification": {
+        "status": "passed"
+      },
+      "security_assessment": {
+        "status": "passed",
+        "unresolved_prioritized_matches": 0
+      }
+    },
+    {
+      "component": "claude",
+      "image": "factory-retest-claude:locked",
+      "image_id": "sha256:589743081030cc88082771028877630870073ebbdb7894f00db5ed92b4d72400",
+      "platform": "linux/amd64",
+      "image_identity_verified": true,
+      "platform_verified": true,
+      "image_identity_verification": {
+        "status": "passed"
+      },
+      "platform_verification": {
+        "status": "passed"
+      },
+      "runtime_hash_verification": {
+        "status": "passed",
+        "verified_files": 14
+      },
+      "remediation_verification": {
+        "status": "passed"
+      },
+      "security_assessment": {
+        "status": "passed",
+        "unresolved_prioritized_matches": 0
+      }
+    },
+    {
+      "component": "gemini",
+      "image": "factory-retest-gemini:locked",
+      "image_id": "sha256:4fa42022cd0f768660404c2cc40dd53a9eef7d780aa09c06c28f014261e5112b",
+      "platform": "linux/amd64",
+      "image_identity_verified": true,
+      "platform_verified": true,
+      "image_identity_verification": {
+        "status": "passed"
+      },
+      "platform_verification": {
+        "status": "passed"
+      },
+      "runtime_hash_verification": {
+        "status": "passed",
+        "verified_files": 14
+      },
+      "remediation_verification": {
+        "status": "passed"
+      },
+      "security_assessment": {
+        "status": "passed",
+        "unresolved_prioritized_matches": 0
+      }
+    },
+    {
+      "component": "n8n",
+      "image": "factory-retest-n8n:locked",
+      "image_id": "sha256:70abeea342c045b7441dbcb3cecf131842d607845a42315205b0677d190197b9",
+      "platform": "linux/amd64",
+      "image_identity_verified": true,
+      "platform_verified": true,
+      "image_identity_verification": {
+        "status": "passed"
+      },
+      "platform_verification": {
+        "status": "passed"
+      },
+      "runtime_hash_verification": {
+        "status": "passed",
+        "verified_files": 17
+      },
+      "remediation_verification": {
+        "status": "passed"
+      },
+      "security_assessment": {
+        "status": "failed",
+        "unresolved_prioritized_matches": 14
+      }
+    },
+    {
+      "component": "postgres",
+      "image": "factory-retest-postgres:locked",
+      "image_id": "sha256:04dc87672e64970acce242f6963b6fcaef3fcf7f5ba5a8f004dd22c213c58f41",
+      "platform": "linux/amd64",
+      "image_identity_verified": true,
+      "platform_verified": true,
+      "image_identity_verification": {
+        "status": "passed"
+      },
+      "platform_verification": {
+        "status": "passed"
+      },
+      "runtime_hash_verification": {
+        "status": "not_applicable",
+        "verified_files": 0
+      },
+      "remediation_verification": {
+        "status": "not_applicable"
+      },
+      "security_assessment": {
+        "status": "failed",
+        "unresolved_prioritized_matches": 13
+      }
+    }
+  ],
+  "unresolved_prioritized_matches": 27,
+  "findings": [
+    {
+      "image": "factory-retest-n8n:locked",
+      "image_id": "sha256:70abeea342c045b7441dbcb3cecf131842d607845a42315205b0677d190197b9",
+      "package": "cross-spawn",
+      "version": "7.0.6",
+      "advisory": "GHSA-ghv9-86vm-4v8m",
+      "severity": "Critical",
+      "status": "unresolved"
+    },
+    {
+      "image": "factory-retest-n8n:locked",
+      "image_id": "sha256:70abeea342c045b7441dbcb3cecf131842d607845a42315205b0677d190197b9",
+      "package": "http-proxy-middleware",
+      "version": "3.0.7",
+      "advisory": "GHSA-hvp5-3mrg-q5hg",
+      "severity": "High",
+      "status": "unresolved"
+    },
+    {
+      "image": "factory-retest-n8n:locked",
+      "image_id": "sha256:70abeea342c045b7441dbcb3cecf131842d607845a42315205b0677d190197b9",
+      "package": "ws",
+      "version": "8.21.1",
+      "advisory": "GHSA-37g9-w4hg-h9qr",
+      "severity": "High",
+      "status": "unresolved"
+    },
+    {
+      "image": "factory-retest-n8n:locked",
+      "image_id": "sha256:70abeea342c045b7441dbcb3cecf131842d607845a42315205b0677d190197b9",
+      "package": "libcrypto3",
+      "version": "3.5.9-r1",
+      "advisory": "CVE-2026-124709",
+      "severity": "High",
+      "status": "unresolved"
+    },
+    {
+      "image": "factory-retest-n8n:locked",
+      "image_id": "sha256:70abeea342c045b7441dbcb3cecf131842d607845a42315205b0677d190197b9",
+      "package": "libssl3",
+      "version": "3.5.9-r1",
+      "advisory": "CVE-2026-124709",
+      "severity": "High",
+      "status": "unresolved"
+    },
+    {
+      "image": "factory-retest-n8n:locked",
+      "image_id": "sha256:70abeea342c045b7441dbcb3cecf131842d607845a42315205b0677d190197b9",
+      "package": "libcrypto3",
+      "version": "3.5.9-r1",
+      "advisory": "CVE-2026-107494",
+      "severity": "High",
+      "status": "unresolved"
+    },
+    {
+      "image": "factory-retest-n8n:locked",
+      "image_id": "sha256:70abeea342c045b7441dbcb3cecf131842d607845a42315205b0677d190197b9",
+      "package": "libssl3",
+      "version": "3.5.9-r1",
+      "advisory": "CVE-2026-107494",
+      "severity": "High",
+      "status": "unresolved"
+    },
+    {
+      "image": "factory-retest-n8n:locked",
+      "image_id": "sha256:70abeea342c045b7441dbcb3cecf131842d607845a42315205b0677d190197b9",
+      "package": "libcrypto3",
+      "version": "3.5.9-r1",
+      "advisory": "CVE-2026-121482",
+      "severity": "High",
+      "status": "unresolved"
+    },
+    {
+      "image": "factory-retest-n8n:locked",
+      "image_id": "sha256:70abeea342c045b7441dbcb3cecf131842d607845a42315205b0677d190197b9",
+      "package": "libssl3",
+      "version": "3.5.9-r1",
+      "advisory": "CVE-2026-121482",
+      "severity": "High",
+      "status": "unresolved"
+    },
+    {
+      "image": "factory-retest-n8n:locked",
+      "image_id": "sha256:70abeea342c045b7441dbcb3cecf131842d607845a42315205b0677d190197b9",
+      "package": "libcrypto3",
+      "version": "3.5.9-r1",
+      "advisory": "CVE-2026-84786",
+      "severity": "High",
+      "status": "unresolved"
+    },
+    {
+      "image": "factory-retest-n8n:locked",
+      "image_id": "sha256:70abeea342c045b7441dbcb3cecf131842d607845a42315205b0677d190197b9",
+      "package": "libssl3",
+      "version": "3.5.9-r1",
+      "advisory": "CVE-2026-84786",
+      "severity": "High",
+      "status": "unresolved"
+    },
+    {
+      "image": "factory-retest-n8n:locked",
+      "image_id": "sha256:70abeea342c045b7441dbcb3cecf131842d607845a42315205b0677d190197b9",
+      "package": "libcrypto3",
+      "version": "3.5.9-r1",
+      "advisory": "CVE-2026-107493",
+      "severity": "High",
+      "status": "unresolved"
+    },
+    {
+      "image": "factory-retest-n8n:locked",
+      "image_id": "sha256:70abeea342c045b7441dbcb3cecf131842d607845a42315205b0677d190197b9",
+      "package": "libssl3",
+      "version": "3.5.9-r1",
+      "advisory": "CVE-2026-107493",
+      "severity": "High",
+      "status": "unresolved"
+    },
+    {
+      "image": "factory-retest-n8n:locked",
+      "image_id": "sha256:70abeea342c045b7441dbcb3cecf131842d607845a42315205b0677d190197b9",
+      "package": "tar",
+      "version": "7.5.22",
+      "advisory": "GHSA-25mm-r35j-6hgm",
+      "severity": "High",
+      "status": "unresolved"
+    },
+    {
+      "image": "factory-retest-postgres:locked",
+      "image_id": "sha256:04dc87672e64970acce242f6963b6fcaef3fcf7f5ba5a8f004dd22c213c58f41",
+      "package": "libcrypto3",
+      "version": "3.5.9-r1",
+      "advisory": "CVE-2026-124709",
+      "severity": "High",
+      "status": "unresolved"
+    },
+    {
+      "image": "factory-retest-postgres:locked",
+      "image_id": "sha256:04dc87672e64970acce242f6963b6fcaef3fcf7f5ba5a8f004dd22c213c58f41",
+      "package": "libssl3",
+      "version": "3.5.9-r1",
+      "advisory": "CVE-2026-124709",
+      "severity": "High",
+      "status": "unresolved"
+    },
+    {
+      "image": "factory-retest-postgres:locked",
+      "image_id": "sha256:04dc87672e64970acce242f6963b6fcaef3fcf7f5ba5a8f004dd22c213c58f41",
+      "package": "libcrypto3",
+      "version": "3.5.9-r1",
+      "advisory": "CVE-2026-107494",
+      "severity": "High",
+      "status": "unresolved"
+    },
+    {
+      "image": "factory-retest-postgres:locked",
+      "image_id": "sha256:04dc87672e64970acce242f6963b6fcaef3fcf7f5ba5a8f004dd22c213c58f41",
+      "package": "libssl3",
+      "version": "3.5.9-r1",
+      "advisory": "CVE-2026-107494",
+      "severity": "High",
+      "status": "unresolved"
+    },
+    {
+      "image": "factory-retest-postgres:locked",
+      "image_id": "sha256:04dc87672e64970acce242f6963b6fcaef3fcf7f5ba5a8f004dd22c213c58f41",
+      "package": "libcrypto3",
+      "version": "3.5.9-r1",
+      "advisory": "CVE-2026-121482",
+      "severity": "High",
+      "status": "unresolved"
+    },
+    {
+      "image": "factory-retest-postgres:locked",
+      "image_id": "sha256:04dc87672e64970acce242f6963b6fcaef3fcf7f5ba5a8f004dd22c213c58f41",
+      "package": "libssl3",
+      "version": "3.5.9-r1",
+      "advisory": "CVE-2026-121482",
+      "severity": "High",
+      "status": "unresolved"
+    },
+    {
+      "image": "factory-retest-postgres:locked",
+      "image_id": "sha256:04dc87672e64970acce242f6963b6fcaef3fcf7f5ba5a8f004dd22c213c58f41",
+      "package": "libcrypto3",
+      "version": "3.5.9-r1",
+      "advisory": "CVE-2026-84786",
+      "severity": "High",
+      "status": "unresolved"
+    },
+    {
+      "image": "factory-retest-postgres:locked",
+      "image_id": "sha256:04dc87672e64970acce242f6963b6fcaef3fcf7f5ba5a8f004dd22c213c58f41",
+      "package": "libssl3",
+      "version": "3.5.9-r1",
+      "advisory": "CVE-2026-84786",
+      "severity": "High",
+      "status": "unresolved"
+    },
+    {
+      "image": "factory-retest-postgres:locked",
+      "image_id": "sha256:04dc87672e64970acce242f6963b6fcaef3fcf7f5ba5a8f004dd22c213c58f41",
+      "package": "libcrypto3",
+      "version": "3.5.9-r1",
+      "advisory": "CVE-2026-107493",
+      "severity": "High",
+      "status": "unresolved"
+    },
+    {
+      "image": "factory-retest-postgres:locked",
+      "image_id": "sha256:04dc87672e64970acce242f6963b6fcaef3fcf7f5ba5a8f004dd22c213c58f41",
+      "package": "libssl3",
+      "version": "3.5.9-r1",
+      "advisory": "CVE-2026-107493",
+      "severity": "High",
+      "status": "unresolved"
+    },
+    {
+      "image": "factory-retest-postgres:locked",
+      "image_id": "sha256:04dc87672e64970acce242f6963b6fcaef3fcf7f5ba5a8f004dd22c213c58f41",
+      "package": "busybox",
+      "version": "1.37.0-r31",
+      "advisory": "CVE-2026-140044",
+      "severity": "High",
+      "status": "unresolved"
+    },
+    {
+      "image": "factory-retest-postgres:locked",
+      "image_id": "sha256:04dc87672e64970acce242f6963b6fcaef3fcf7f5ba5a8f004dd22c213c58f41",
+      "package": "busybox-binsh",
+      "version": "1.37.0-r31",
+      "advisory": "CVE-2026-140044",
+      "severity": "High",
+      "status": "unresolved"
+    },
+    {
+      "image": "factory-retest-postgres:locked",
+      "image_id": "sha256:04dc87672e64970acce242f6963b6fcaef3fcf7f5ba5a8f004dd22c213c58f41",
+      "package": "ssl_client",
+      "version": "1.37.0-r31",
+      "advisory": "CVE-2026-140044",
+      "severity": "High",
+      "status": "unresolved"
+    }
+  ]
+}

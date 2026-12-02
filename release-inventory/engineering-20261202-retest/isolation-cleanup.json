@@ -1,0 +1,15 @@
+{
+  "own_test_containers_remaining": [],
+  "temporary_builder_removed": true,
+  "temporary_rebuild_aliases_removed": true,
+  "candidate_locked_and_rebuild_tags_retained": true,
+  "existing_lab_containers_preserved": [
+    "factory-systemabnahme-agent-manager-1",
+    "factory-systemabnahme-github-registry-1",
+    "factory-systemabnahme-workflow-sync-1",
+    "factory-systemabnahme-n8n-1",
+    "factory-systemabnahme-database-setup-1",
+    "factory-systemabnahme-postgres-1"
+  ],
+  "existing_profiles_or_services_modified": false
+}

@@ -41,14 +41,16 @@ def configured_images(services):
     if set(services)!=set(SERVICE_COMPONENTS):raise ValueError('Incomplete Compose release service scope')
     images = {name: service['image'] for name, service in services.items()}
     manager_env = services['agent-manager']['environment']
+    pinned=json.loads(manager_env['FACTORY_RELEASE_WORKER_IMAGES']) if manager_env.get('FACTORY_RELEASE_WORKER_IMAGES') else None
     for provider in ('codex', 'claude', 'gemini'):
-        worker = f"{manager_env['FACTORY_AGENT_IMAGE_PREFIX']}-{provider}:{manager_env['FACTORY_AGENT_IMAGE_TAG']}"
+        worker = pinned[provider] if pinned else f"{manager_env['FACTORY_AGENT_IMAGE_PREFIX']}-{provider}:{manager_env['FACTORY_AGENT_IMAGE_TAG']}"
         if images[f'image-{provider}'] != worker:
             raise ValueError(f'Manager and Compose resolve different images for {provider}')
     return images
 
 
-def runtime_configs(root):
+def runtime_configs(root,image_prefix="factory-audit"):
+    release_settings={k:v.replace("factory-audit",image_prefix) for k,v in RELEASE_SETTINGS.items()}
     with tempfile.TemporaryDirectory(prefix='factory-release-config-') as temp:
         directory = Path(temp)
         for name in ('factory.sh', '.env.example', 'compose.yaml'):
@@ -60,7 +62,7 @@ def runtime_configs(root):
         subprocess.run(['bash', 'factory.sh', 'init'], cwd=directory, env=env, check=True,
                        stdout=subprocess.DEVNULL)
         clean = configured_images(compose_services(directory, env))
-        clean_release = configured_images(compose_services(directory, env | RELEASE_SETTINGS))
+        clean_release = configured_images(compose_services(directory, env | release_settings))
         env_file = directory / '.env'
         lines = env_file.read_text().splitlines()
         env_file.write_text('\n'.join(
@@ -69,18 +71,18 @@ def runtime_configs(root):
         subprocess.run(['bash', 'factory.sh', 'repair-env'], cwd=directory, env=env, check=True,
                        stdout=subprocess.DEVNULL)
         upgraded = configured_images(compose_services(directory, env))
-        upgraded_release = configured_images(compose_services(directory, env | RELEASE_SETTINGS))
+        upgraded_release = configured_images(compose_services(directory, env | release_settings))
     if clean != upgraded or clean_release != upgraded_release:
         raise ValueError('Clean-install and migrated Compose runtime image mappings differ')
     return clean, upgraded, clean_release
 
 
-def verify_runtime(root, inventory):
-    validate_inventory(root)
+def verify_runtime(root, inventory, image_prefix="factory-audit"):
+    validate_inventory(root,image_prefix=image_prefix)
     with (root / 'runtime-images.tsv').open(newline='', encoding='utf-8') as file:
         rows=list(csv.DictReader(file,delimiter='\t'))
     expected={row['service']:row['release_reference'] for row in rows}
-    if len(rows)!=len(expected) or expected!=BUILT_SERVICES:
+    if len(rows)!=len(expected) or expected!={s:expected_images(image_prefix)[c] for s,c in SERVICE_COMPONENTS.items()}:
         raise ValueError('Incomplete or inconsistent runtime service inventory')
     for row in rows:
         image=inventory[row['release_reference']]
@@ -92,7 +94,7 @@ def verify_runtime(root, inventory):
     for reference in sorted(set(actual.values())):
         inspect_image(reference, inventory[reference])
     subprocess.run([sys.executable, str(Path(__file__).with_name("release-security.py")),
-                    str(root), "--verify", "--scope", "full"],check=True,stdout=subprocess.DEVNULL)
+                    str(root), "--verify", "--scope", "full", "--image-prefix",image_prefix],check=True,stdout=subprocess.DEVNULL)
 
 
 def inspect_image(reference, row):
@@ -103,19 +105,75 @@ def inspect_image(reference, row):
         raise ValueError(f'Loaded image identity or platform changed for {reference}')
 
 
+def prepare_release(root,services,image_prefix="factory-audit"):
+    rows,_=validate_inventory(root,image_prefix=image_prefix)
+    expected={row['component']:row for row in rows}
+    actual=configured_images(services)
+    if actual!={s:expected_images(image_prefix)[c] for s,c in SERVICE_COMPONENTS.items()}:
+        raise ValueError('Compose does not select the complete release inventory')
+    for row in rows:inspect_image(row['image'],row)
+    manager=expected['manager']
+    metadata=json.loads(subprocess.check_output(['docker','image','inspect',manager['image_id']],text=True))
+    config=metadata[0].get('Config') if isinstance(metadata,list) and len(metadata)==1 and isinstance(metadata[0],dict) else None
+    labels=config.get('Labels') if isinstance(config,dict) else None
+    if (not isinstance(labels,dict) or metadata[0].get('Id')!=manager['image_id']
+            or labels.get('factory.release.worker-images-contract')!='1'):
+        raise ValueError('Approved manager lacks immutable worker image contract 1; rebuild and verify the manager')
+    subprocess.run([sys.executable,str(Path(__file__).with_name('release-security.py')),
+                    str(root),'--scope','full','--verify','--image-prefix',image_prefix],check=True,stdout=subprocess.DEVNULL)
+    # The snapshot uses IDs exclusively after the gate. Tags are never consulted again.
+    workers={p:expected[p]['image_id'] for p in ('codex','claude','gemini')}
+    result={'services':{s:{'image':expected[c]['image_id'],'pull_policy':'never'}
+                        for s,c in SERVICE_COMPONENTS.items()}}
+    result['services']['agent-manager']['environment']={'FACTORY_RELEASE_WORKER_IMAGES':json.dumps(workers,sort_keys=True)}
+    for row in rows:inspect_image(row['image_id'],row)
+    return result
+
+
+def verify_started(override,project):
+    document=json.loads(override.read_text());services=document['services']
+    if set(services)!=set(SERVICE_COMPONENTS):raise ValueError('Incomplete release override')
+    args=['docker','compose','--env-file','.env','-f','compose.yaml','-f',str(override)]
+    ids=subprocess.check_output(args+['ps','--all','--quiet'],cwd=project,text=True).split()
+    if not ids:raise ValueError('Release did not start any containers')
+    containers=json.loads(subprocess.check_output(['docker','inspect',*ids],text=True));seen=set()
+    for container in containers:
+        service=container['Config']['Labels'].get('com.docker.compose.service')
+        if service not in services:raise ValueError('Unexpected release service')
+        state=container['State']
+        if (container['Image']!=services[service]['image']
+                or not (state.get('Running') or service=='database-setup' and state.get('Status')=='exited' and state.get('ExitCode')==0)):
+            raise ValueError('Release container identity or state mismatch')
+        seen.add(service)
+    if seen!=set(services)-{'image-codex','image-claude','image-gemini'}:
+        raise ValueError('Partial release start; inspect services and retry; no data removed')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('inventory', type=Path)
     parser.add_argument('--check-runtime', action='store_true', help='verify Compose JSON from stdin')
     parser.add_argument('--scope',choices=('full',),default='full')
+    parser.add_argument('--image-prefix',default='factory-audit')
+    parser.add_argument('--prepare-release',type=Path)
+    parser.add_argument('--verify-started',type=Path)
+    parser.add_argument('--project-directory',type=Path,default=Path.cwd())
     args = parser.parse_args()
-    rows,_=validate_inventory(args.inventory)
+    if args.prepare_release:
+        snapshot=prepare_release(args.inventory,json.load(sys.stdin)['services'],args.image_prefix)
+        fd=os.open(args.prepare_release,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+        with os.fdopen(fd,'w') as stream:json.dump(snapshot,stream);stream.flush();os.fsync(stream.fileno())
+        return
+    if args.verify_started:
+        verify_started(args.verify_started,args.project_directory)
+        return
+    rows,_=validate_inventory(args.inventory,image_prefix=args.image_prefix)
     images={row['image']:row for row in rows}
     if args.check_runtime:
-        verify_runtime(args.inventory, images)
+        verify_runtime(args.inventory, images,args.image_prefix)
         return
 
-    clean, upgraded, release = runtime_configs(Path(__file__).resolve().parent)
+    clean, upgraded, release = runtime_configs(Path(__file__).resolve().parent,args.image_prefix)
     writer = csv.writer(sys.stdout, delimiter='\t', lineterminator='\n')
     writer.writerow(('service', 'runtime_reference', 'migrated_reference', 'release_reference', 'image_id', 'platform'))
     for service, reference in sorted(clean.items()):

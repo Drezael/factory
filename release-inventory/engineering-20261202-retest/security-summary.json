@@ -1,0 +1,148 @@
+{
+  "inventory_scope": "full",
+  "raw_severity_counts": {
+    "High": 729,
+    "Medium": 694,
+    "Low": 141,
+    "Negligible": 2163,
+    "Unknown": 28,
+    "Critical": 73
+  },
+  "unresolved_prioritized_critical": 0,
+  "unresolved_prioritized_high": 0,
+  "resolved_tar_instances": [
+    {
+      "advisory": "GHSA-25mm-r35j-6hgm",
+      "image": "factory-retest-codex:locked",
+      "image_id": "sha256:c58d8a319d3c8b8bf26f89ad7b05d8749dd6cb1e1e8de8be975db52887e0c5ea",
+      "package": "tar",
+      "severity": "High",
+      "status": "fixed_upstream_tar_sync_pending_source",
+      "version": "7.5.22+factory.1"
+    },
+    {
+      "advisory": "GHSA-25mm-r35j-6hgm",
+      "image": "factory-retest-claude:locked",
+      "image_id": "sha256:fd50b3f67d8be769418692dc761edcdccd855b9a670bf8403114fef33e1046bf",
+      "package": "tar",
+      "severity": "High",
+      "status": "fixed_upstream_tar_sync_pending_source",
+      "version": "7.5.22+factory.1"
+    },
+    {
+      "advisory": "GHSA-25mm-r35j-6hgm",
+      "image": "factory-retest-gemini:locked",
+      "image_id": "sha256:25b4f3905e7979d7932dd35de77fa04f6b467131f9a4be329f717cffd66b3194",
+      "package": "tar",
+      "severity": "High",
+      "status": "fixed_upstream_tar_sync_pending_source",
+      "version": "7.5.22+factory.1"
+    },
+    {
+      "advisory": "GHSA-25mm-r35j-6hgm",
+      "image": "factory-retest-n8n:locked",
+      "image_id": "sha256:154c3de92441b252f3a9fed51573aa6128f57f4d153a3ee285e1892d8b4caa4a",
+      "package": "tar",
+      "severity": "High",
+      "status": "fixed_upstream_tar_sync_pending_source",
+      "version": "7.5.22+factory.1"
+    }
+  ],
+  "nonprioritized_raw_matches": [
+    {
+      "severity": "High",
+      "fix_state": "",
+      "count": 2
+    },
+    {
+      "severity": "High",
+      "fix_state": "not-fixed",
+      "count": 21
+    },
+    {
+      "severity": "High",
+      "fix_state": "unknown",
+      "count": 10
+    },
+    {
+      "severity": "High",
+      "fix_state": "wont-fix",
+      "count": 691
+    },
+    {
+      "severity": "Low",
+      "fix_state": "fixed",
+      "count": 20
+    },
+    {
+      "severity": "Low",
+      "fix_state": "not-fixed",
+      "count": 12
+    },
+    {
+      "severity": "Low",
+      "fix_state": "unknown",
+      "count": 3
+    },
+    {
+      "severity": "Low",
+      "fix_state": "wont-fix",
+      "count": 106
+    },
+    {
+      "severity": "Medium",
+      "fix_state": "",
+      "count": 9
+    },
+    {
+      "severity": "Medium",
+      "fix_state": "fixed",
+      "count": 125
+    },
+    {
+      "severity": "Medium",
+      "fix_state": "not-fixed",
+      "count": 31
+    },
+    {
+      "severity": "Medium",
+      "fix_state": "unknown",
+      "count": 14
+    },
+    {
+      "severity": "Medium",
+      "fix_state": "wont-fix",
+      "count": 515
+    },
+    {
+      "severity": "Negligible",
+      "fix_state": "fixed",
+      "count": 10
+    },
+    {
+      "severity": "Negligible",
+      "fix_state": "not-fixed",
+      "count": 2087
+    },
+    {
+      "severity": "Negligible",
+      "fix_state": "wont-fix",
+      "count": 66
+    },
+    {
+      "severity": "Unknown",
+      "fix_state": "fixed",
+      "count": 3
+    },
+    {
+      "severity": "Unknown",
+      "fix_state": "not-fixed",
+      "count": 12
+    },
+    {
+      "severity": "Unknown",
+      "fix_state": "wont-fix",
+      "count": 13
+    }
+  ]
+}

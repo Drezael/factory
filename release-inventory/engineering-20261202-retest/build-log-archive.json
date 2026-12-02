@@ -1,0 +1,117 @@
+{
+  "gzip_mtime": 0,
+  "logs": [
+    {
+      "component": "manager",
+      "phase": "a",
+      "file": "manager-build-a.log.gz",
+      "original_sha256": "d21d697d59ed579720e25ccc542628be368919d85d8014598d5b13c4d237c758",
+      "archive_sha256": "36c605ea3d9d63e59ad0520c157829d6fe0b9433fd4bbd0d14de83d6f4aea0ed",
+      "lossless_verified": true
+    },
+    {
+      "component": "manager",
+      "phase": "b",
+      "file": "manager-build-b.log.gz",
+      "original_sha256": "7ccc4eb3e6d7b08d21be5f13f8c709a81258a66ac0eb61ca0485b37b9e939af8",
+      "archive_sha256": "2e037430aa85e8cb98904cf4a364f431de109b4e1d069b875a7ea96ecfca82af",
+      "lossless_verified": true
+    },
+    {
+      "component": "registry",
+      "phase": "a",
+      "file": "registry-build-a.log.gz",
+      "original_sha256": "bb86b1fc8eadb0849f7d56a54feb9247a2deddb6b9915bed81cc6639ded7869a",
+      "archive_sha256": "cdf568c1b03bcb3d066b2aab57dea0aaf251e2957c0c4c1b68585750b89b3be8",
+      "lossless_verified": true
+    },
+    {
+      "component": "registry",
+      "phase": "b",
+      "file": "registry-build-b.log.gz",
+      "original_sha256": "9c7cd0d1aa5a060d45ea81621b46b7964fd5f79656e9aee56664a1ae42ae9412",
+      "archive_sha256": "1cfdb08bc8fd9e1ca05301da939e3613b973e48644832f30d8b480f5bb00626b",
+      "lossless_verified": true
+    },
+    {
+      "component": "codex",
+      "phase": "a",
+      "file": "codex-build-a.log.gz",
+      "original_sha256": "ffcfeb4d4167c39a5b60e153a6336c64fc410f0550e0f616aa0c7481fe561b77",
+      "archive_sha256": "3f7b4a93234e980db86a94b1f3b5b9791e22968a0f9c70586f61141d28b0e742",
+      "lossless_verified": true
+    },
+    {
+      "component": "codex",
+      "phase": "b",
+      "file": "codex-build-b.log.gz",
+      "original_sha256": "902b1ba0679dc6c48d673ea5a46b583f567cd6e8923e77dd01bb3571e34e0e74",
+      "archive_sha256": "667d365b258088c8e13fe5ad5a0b08d025301630d25a47e8ec2ab508032c022f",
+      "lossless_verified": true
+    },
+    {
+      "component": "claude",
+      "phase": "a",
+      "file": "claude-build-a.log.gz",
+      "original_sha256": "4dcd96dd9ddf62eaa0c88170c225ff55f000e488472d1217f5eb390dc309f792",
+      "archive_sha256": "cf12a05d1888a5f5f6764956fff2da4314361dbf1b8bf5f489db84095105bbf4",
+      "lossless_verified": true
+    },
+    {
+      "component": "claude",
+      "phase": "b",
+      "file": "claude-build-b.log.gz",
+      "original_sha256": "53934e23e35e5e0f78b2872eed7009b690e3b7ff6f67d843afa4acb59e430968",
+      "archive_sha256": "859865560aea8a276af803c67e9b350d41f4847fbf105e2b2fd8a59c4898434d",
+      "lossless_verified": true
+    },
+    {
+      "component": "gemini",
+      "phase": "a",
+      "file": "gemini-build-a.log.gz",
+      "original_sha256": "cb86e07b9bd015a4e44d1e7188f28377ddb3f78e2fd5247da3a3ed8aa469efa6",
+      "archive_sha256": "100f53871f62b5efa52c3aa60544ea4681f2424b1f249b8b71da134a01e4d9a0",
+      "lossless_verified": true
+    },
+    {
+      "component": "gemini",
+      "phase": "b",
+      "file": "gemini-build-b.log.gz",
+      "original_sha256": "f822a9e2c8949434355e71139365bbd80ff0bbb7d153306281557cac143dc0de",
+      "archive_sha256": "bf1d809daa8591e46a95f8139a8ca895b582723b455c83e5a979e81b28db8662",
+      "lossless_verified": true
+    },
+    {
+      "component": "n8n",
+      "phase": "a",
+      "file": "n8n-build-a.log.gz",
+      "original_sha256": "a7bb07b7856256e9f4a31297b5710bcd0fb57971d99bc029e594104804c722a5",
+      "archive_sha256": "183907ea9060bcd7785254d3520249ec2644479f0f1b7f78a927906c38b56c44",
+      "lossless_verified": true
+    },
+    {
+      "component": "n8n",
+      "phase": "b",
+      "file": "n8n-build-b.log.gz",
+      "original_sha256": "688d46b45d588c991dff09e62204404e26eb74422c952ddc82343b95e4aab73f",
+      "archive_sha256": "3fb35a3f72d7c7f1397a425f2819b6b8d51af3778b479095a3d0a7bdbaab3ca5",
+      "lossless_verified": true
+    },
+    {
+      "component": "postgres",
+      "phase": "a",
+      "file": "postgres-build-a.log.gz",
+      "original_sha256": "fbf98f33bb8828468b000705b5d06887f7c1d82c54f0f31571081191e8c407c7",
+      "archive_sha256": "800768b7d74e21da59448b7db4d1c31ea5000fdb75c4ad0f265d998580a79567",
+      "lossless_verified": true
+    },
+    {
+      "component": "postgres",
+      "phase": "b",
+      "file": "postgres-build-b.log.gz",
+      "original_sha256": "35bd8bb11e3a870ee9f412492ce99d7beff606c6605fc44bea88ab74655c2ab1",
+      "archive_sha256": "d7f637a82716afb8e5aaa5246b8bfed3d93ab0bee9f059dfec5dc7e18c779088",
+      "lossless_verified": true
+    }
+  ]
+}

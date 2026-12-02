@@ -1,0 +1,26 @@
+[
+  {
+    "check": "python_syntax",
+    "passed": true,
+    "files": 55
+  },
+  {
+    "check": "shell_syntax",
+    "passed": true,
+    "files": 11
+  },
+  {
+    "check": "node_syntax",
+    "passed": true,
+    "files": [
+      "security/n8n/apply-patches.mjs",
+      "security/n8n/fix-npm-tar.mjs",
+      "tests/check_n8n_dependencies.mjs",
+      "worker/security/npm-tar/test.cjs"
+    ]
+  },
+  {
+    "check": "source_diff_check",
+    "passed": true
+  }
+]

@@ -1,0 +1,14 @@
+[
+  {
+    "scanner": "syft",
+    "archive_sha256": "ad92bd3ec1b94a3df01d4d0aec199afa9c42b72e86da436ff5f837914d32706b",
+    "binary_sha256": "17cc40c1e40dbfdeb8c84b6d9928909bceb793f22e8a8023ef408625f1d96ec5",
+    "archive_checksum_reverified": true
+  },
+  {
+    "scanner": "grype",
+    "archive_sha256": "f1ba7e2917ee1395618de20a98da0aa7c0fb1788927797651047c50502a37538",
+    "binary_sha256": "322a7839c1c9f6c1b6ac0aa6b61a7d94139b7f24780b82a05b63caab56d4286b",
+    "archive_checksum_reverified": true
+  }
+]

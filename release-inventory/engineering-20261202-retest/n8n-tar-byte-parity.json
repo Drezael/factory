@@ -1,0 +1,11 @@
+{
+  "advisory": "GHSA-25mm-r35j-6hgm",
+  "upstream_commit": "73b352e",
+  "files_sha256": {
+    "/usr/local/lib/node_modules/npm/node_modules/tar/dist/esm/index.min.js": "5c929a70c35121a90db961afff60f3da273dcb2b47c785bbc33b51116a5c3dc6",
+    "/usr/local/lib/node_modules/npm/node_modules/tar/dist/esm/unpack.js": "492180cc8b977b05f1158644f3d4551f7d0d7486a8cdf9388bbefa5fe58094ca",
+    "/usr/local/lib/node_modules/npm/node_modules/tar/dist/commonjs/index.min.js": "092bf348a9c9ba841c10e849621e458b34f3cf160ccee0404235584293e3dafe",
+    "/usr/local/lib/node_modules/npm/node_modules/tar/dist/commonjs/unpack.js": "902c3606570dbbf673ec5288fa5b2187df0d93ab58f6718e20fa4cd7fb8583ce",
+    "/usr/local/lib/node_modules/npm/node_modules/tar/package.json": "30c369f523bed4f6cdda59dc6911afa9b0f8b104b05ab9dc545d5cd6ebb94532"
+  }
+}

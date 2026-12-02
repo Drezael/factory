@@ -16,6 +16,9 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 from release_inventory_contract import validate_inventory, add_scope_arguments, scope_arguments, read_json
 
 
+NPM_TAR_FILES={'/usr/local/lib/node_modules/npm/node_modules/tar/dist/esm/index.min.js': '5c929a70c35121a90db961afff60f3da273dcb2b47c785bbc33b51116a5c3dc6', '/usr/local/lib/node_modules/npm/node_modules/tar/dist/esm/unpack.js': '492180cc8b977b05f1158644f3d4551f7d0d7486a8cdf9388bbefa5fe58094ca', '/usr/local/lib/node_modules/npm/node_modules/tar/dist/commonjs/index.min.js': '092bf348a9c9ba841c10e849621e458b34f3cf160ccee0404235584293e3dafe', '/usr/local/lib/node_modules/npm/node_modules/tar/dist/commonjs/unpack.js': '902c3606570dbbf673ec5288fa5b2187df0d93ab58f6718e20fa4cd7fb8583ce', '/usr/local/lib/node_modules/npm/node_modules/tar/package.json': '30c369f523bed4f6cdda59dc6911afa9b0f8b104b05ab9dc545d5cd6ebb94532'}
+NPM_TAR_UPSTREAM_SHA256='ca00656ea0740019b7e9ea3c547508c91fe3eac6decdd526c0cebf60d8302ac6'
+
 def version(value):
     return tuple(int(part) for part in value.split('.'))
 
@@ -33,7 +36,7 @@ def verify_files(image, files, python):
         script = ('const fs=require("fs"),c=require("crypto");'
                   'console.log(JSON.stringify(Object.fromEntries('+json.dumps(sorted(files))+
                   '.map(p=>[p,c.createHash("sha256").update(fs.readFileSync(p)).digest("hex")]))))')
-    actual = json.loads(command('docker','run','--rm','--network','none','--entrypoint',executable,
+    actual = json.loads(command('docker','run','--rm','--pull','never','--network','none','--entrypoint',executable,
                                 image,'-c' if python else '-e',script))
     if actual != files:
         raise ValueError('Remediation file hashes changed for '+image)
@@ -110,7 +113,7 @@ def evaluate(root, verify=False, *, components=None, image_prefix='factory-audit
                 checked['platform_verified']=True;checked['platform_verification']['status']='passed'
                 if proof:
                     checked['runtime_hash_verification']['status']='failed'
-                    verify_files(image['image'],files,proof['kind']=='worker')
+                    verify_files(identity,files,proof['kind']=='worker')
                     checked['runtime_hash_verification']={'status':'passed','verified_files':len(files)}
                     checked['remediation_verification']['status']='failed'
                     if proof['kind']=='worker':
@@ -118,16 +121,20 @@ def evaluate(root, verify=False, *, components=None, image_prefix='factory-audit
                                   "libs=[ctypes.CDLL(p) for p in ('libcurl.so.4','libcurl-gnutls.so.4')]; "
                                   "[(setattr(lib.curl_version,'restype',ctypes.c_char_p), "
                                   "None if b'libcurl/8.23.0' in lib.curl_version() else sys.exit(1)) for lib in libs]")
-                        command('docker','run','--rm','--network','none','--entrypoint','python3',image['image'],'-c',script)
+                        command('docker','run','--rm','--pull','never','--network','none','--entrypoint','python3',identity,'-c',script)
+                        if proof.get('npm_tar_upstream_sha256'):
+                            command('docker','run','--rm','--pull','never','--network','none','--tmpfs','/tmp:rw,nosuid,noexec,size=64m','--entrypoint','node',identity,'/opt/factory-security/npm-tar/test.cjs')
                     if proof['kind']=='n8n':
-                        runtime=command('docker','run','--rm','--network','none','--entrypoint','gm',image['image'],'version')
+                        runtime=command('docker','run','--rm','--pull','never','--network','none','--entrypoint','gm',identity,'version')
                         if 'GraphicsMagick 1.3.49 ' not in runtime:
                             raise ValueError('GraphicsMagick vendor fixes missing from runtime')
                         source=evidence['graphicsmagick_source']
                         if not all(cve in source.get('vendor_news','') for cve in ('CVE-2026-103118','CVE-2026-56379')):
                             raise ValueError('GraphicsMagick vendor advisory evidence missing')
-                        command('docker','run','--rm','--network','none','--entrypoint','node',image['image'],
+                        command('docker','run','--rm','--pull','never','--network','none','--entrypoint','node',identity,
                                 '/opt/factory-security/verify-patches.mjs')
+                        if proof.get('npm_tar_upstream_sha256'):
+                            command('docker','run','--rm','--pull','never','--network','none','--tmpfs','/tmp:rw,nosuid,noexec,size=64m','--entrypoint','node',identity,'/opt/factory-security/npm-tar/test.cjs')
 
                     checked['remediation_verification']['status']='passed'
             except (ValueError,TypeError,KeyError,OSError,subprocess.SubprocessError) as error:
@@ -153,12 +160,16 @@ def evaluate(root, verify=False, *, components=None, image_prefix='factory-audit
             if (identifier=='CVE-2025-32460' and package=='graphicsmagick' and installed=='1.3.49-r0'
                     and proof.get('kind')=='n8n'):
                 source=evidence['graphicsmagick_source']
-                archive=root.parent/'security/n8n/GraphicsMagick-1.3.49.tar.xz'
+                archive=Path(__file__).resolve().parent/'security/n8n/GraphicsMagick-1.3.49.tar.xz'
                 if ('pixel_format.num_channels=image->matte ? 2 : 1' in source['jxl_source_fix'] and source['source_version']=='1.3.49'
                         and source['source_sha256']=='7efa070dc31116b4315061b39f84bc7181e8b060bf61214ec9af851131af9c81'
                         and hashlib.sha256(archive.read_bytes()).hexdigest()==source['source_sha256']
                         and source['runtime_version']=='1.3.49-r0'):
                     fixed='fixed_in_distributed_graphicsmagick_source'
+            if (identifier=='GHSA-25mm-r35j-6hgm' and package=='tar' and installed=='7.5.22+factory.1'
+                    and proof.get('kind') in ('worker','n8n') and proof.get('npm_tar_upstream_sha256')==NPM_TAR_UPSTREAM_SHA256
+                    and all(files.get(path)==digest for path,digest in NPM_TAR_FILES.items())):
+                fixed='fixed_upstream_tar_sync_pending_source'
             row={'image':image['image'],'image_id':identity,'package':package,'version':installed,
                  'advisory':identifier,'severity':advisory['severity'],'status':fixed or 'unresolved'}
             decisions.append(row)

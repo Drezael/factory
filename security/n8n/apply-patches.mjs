@@ -20,6 +20,27 @@ function gate(block, marker, expression) {
   const end = index+'status.dirty();'.length;
   return block.slice(0,end)+'\n                '+expression+block.slice(end);
 }
+const replacements={
+ 'cross-spawn':{before:'7.0.6',after:'7.1.0'},
+ 'http-proxy-middleware':{before:'3.0.7',after:'3.0.11'},
+ 'ws':{before:'8.21.1',after:'8.23.0'}
+};
+const replacementRecords=[];
+for(const [name,versions] of Object.entries(replacements)){
+ const replacement=path.join(security,name);
+ if(JSON.parse(fs.readFileSync(path.join(replacement,'package.json'),'utf8')).version!==versions.after)
+  throw new Error('Unexpected pinned security dependency: '+name);
+ let count=0;
+ for(const entry of fs.readdirSync(pnpm).filter(e=>e.startsWith(name+'@'))){
+  const target=path.join(pnpm,entry,'node_modules',name);
+  if(!fs.existsSync(target))continue;
+  const current=JSON.parse(fs.readFileSync(path.join(target,'package.json'),'utf8')).version;
+  if(current!==versions.before)throw new Error('Unexpected base dependency: '+name+' '+current);
+  fs.rmSync(target,{recursive:true});fs.symlinkSync(replacement,target);count++;
+ }
+ if(!count)throw new Error('Missing security replacement target: '+name);
+ replacementRecords.push({name,from:versions.before,to:versions.after,instances:count});
+}
 let zodCount = 0;
 let markdownCount = 0;
 for (const entry of fs.readdirSync(pnpm)) {
@@ -114,5 +135,6 @@ fs.writeFileSync('/opt/factory-security/patches.json',JSON.stringify({
   upstream_fix:'https://github.com/colinhacks/zod/commit/a0ebf970f2d752e5f58527cd2942ff48be4f46bd',
   zod3:'3.25.76+factory.1: fail oversized bounded arrays/sets before parsing elements; fail fast on invalid unbounded collections, in both ESM and CommonJS',
   zod4:'4.6.6 implementation replacing the old bundled v4 subpath',
-  files:records
+  files:records,
+  dependency_replacements:replacementRecords
 },null,2)+'\n');

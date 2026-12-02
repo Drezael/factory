@@ -42,6 +42,16 @@ OWNER = os.getenv('FACTORY_NAME', 'factory')
 TOKEN = os.getenv('FACTORY_AGENT_API_TOKEN', '')
 IMAGE_PREFIX = os.getenv('FACTORY_AGENT_IMAGE_PREFIX', 'factory-agent')
 IMAGE_TAG = os.getenv('FACTORY_AGENT_IMAGE_TAG', 'local')
+RELEASE_WORKER_IMAGES=json.loads(os.getenv('FACTORY_RELEASE_WORKER_IMAGES','{}'))
+if (type(RELEASE_WORKER_IMAGES) is not dict or RELEASE_WORKER_IMAGES and
+        (set(RELEASE_WORKER_IMAGES)!=set(PROVIDERS) or any(type(v) is not str or not re.fullmatch(r'sha256:[a-f0-9]{64}',v) for v in RELEASE_WORKER_IMAGES.values()))):
+    raise RuntimeError('Invalid immutable release worker image map')
+
+
+def worker_image(provider):
+    return RELEASE_WORKER_IMAGES.get(provider) or f'{IMAGE_PREFIX}-{provider}:{IMAGE_TAG}'
+
+
 MAX_CONCURRENT = int(os.getenv('FACTORY_AGENT_MAX_CONCURRENT', '3'))
 DEFAULT_TIMEOUT = int(os.getenv('FACTORY_AGENT_DEFAULT_TIMEOUT_SEC', '900'))
 MAX_TIMEOUT = int(os.getenv('FACTORY_AGENT_MAX_TIMEOUT_SEC', '1800'))
@@ -632,7 +642,7 @@ def _probe_result(container):
 
 
 def claude_worker_image():
-    metadata=engine('GET','/images/'+quote(f'{IMAGE_PREFIX}-claude:{IMAGE_TAG}',safe='')+'/json')
+    metadata=engine('GET','/images/'+quote(worker_image('claude'),safe='')+'/json')
     if not isinstance(metadata,dict):raise ApiError(409,'Invalid Claude worker image metadata')
     config=metadata.get('Config');image_id=metadata.get('Id')
     labels=config.get('Labels') if isinstance(config,dict) else None
@@ -643,7 +653,7 @@ def claude_worker_image():
 
 
 def codex_worker_image(reference=None):
-    reference=reference or f'{IMAGE_PREFIX}-codex:{IMAGE_TAG}'
+    reference=reference or worker_image('codex')
     metadata=engine('GET','/images/'+quote(reference,safe='')+'/json')
     if not isinstance(metadata,dict):raise ApiError(409,'Invalid Codex worker image metadata')
     config=metadata.get('Config');identity=metadata.get('Id')
@@ -859,7 +869,7 @@ def _prepare_limit_probe(provider, profile, *, automatic=False):
                                       for entry in PREPARING_JOBS.values()):
         raise ApiError(429, 'Login profile is currently busy')
     generation=auth_generation(provider,profile)
-    image=f'{IMAGE_PREFIX}-{provider}:{IMAGE_TAG}'
+    image=worker_image(provider)
     metadata=None
     if provider in ('claude','codex'):
         metadata=claude_worker_image() if provider=='claude' else codex_worker_image()
@@ -889,7 +899,7 @@ def _prepare_limit_probe(provider, profile, *, automatic=False):
         delete_workspace(job_id)
         raise ApiError(409,'Cannot safely prepare quota probe profile/workspace')
     config = {
-        'Image': metadata['Id'] if metadata else f'{IMAGE_PREFIX}-{provider}:{IMAGE_TAG}',
+        'Image': metadata['Id'] if metadata else worker_image(provider),
         'Entrypoint': ['python3', '/opt/factory/limits.py'],
         'Env': [f'FACTORY_LIMIT_PROVIDER={provider}', 'HOME=/auth',
                 'CODEX_HOME=/auth', 'CLAUDE_CONFIG_DIR=/auth/.claude',
@@ -987,8 +997,9 @@ def workspace_metadata(job_id):
 def read_workspace(job_id):
     try:
         record=json.loads(workspace_metadata(job_id).read_text(encoding='utf-8'))
+        if not isinstance(record,dict):raise ApiError(503,'Workspace metadata unavailable')
         if record.get('preparation_cancelled') and cancellation(job_id) is None:
-            durable_json(cancellation_path(job_id),{'version':1,'job_id':job_id,
+            queue_cancellation(job_id,{'version':1,'job_id':job_id,
                 'run_id':record.get('run_id'),'request_hash':record.get('request_hash'),
                 'cancelled_at':time.time(),'terminal_status':'failed','completed_before_cancel':False})
         return record
@@ -1014,24 +1025,184 @@ def save_workspace(job_id, data):
     durable_json(workspace_metadata(job_id),data)
 
 
+CANCELLATION_INITIALIZED=set()
+CANCELLATION_STORAGE_FAILURE=set()
+CANCELLATION_LOGS={}
+CANCELLATION_CURSOR={}
+CANCELLATION_RETRY={}
+CLEANUP_STATES=('cancellation_recorded','cleanup_pending','cleanup_in_progress','cleanup_completed','cleanup_failed')
+
+
+class CancellationError(ApiError):
+    def __init__(self,reason, *, global_storage=False):
+        super().__init__(503,'Cancellation metadata unavailable: '+reason)
+        self.reason=reason
+        self.global_storage=global_storage
+
+
+def cancellation_directory(name='.factory-cancellations'):
+    try:
+        if not WORKSPACE_ROOT.is_dir():raise OSError('Workspace mount unavailable')
+        root=WORKSPACE_ROOT/name
+        if root.is_symlink():raise OSError('Unsafe metadata directory')
+        root.mkdir(mode=0o700,exist_ok=True)
+        # Test directory accessibility independently of any one record.
+        with os.scandir(root) as entries:next(entries,None)
+        return root
+    except OSError:raise CancellationError('storage_unavailable',global_storage=True) from None
+
+
 def cancellation_path(job_id):
     if not JOB_ID.fullmatch(job_id):raise ApiError(400,'Invalid job ID')
-    root=WORKSPACE_ROOT/'.factory-cancellations'
-    root.mkdir(mode=0o700,exist_ok=True)
-    return root/(job_id+'.json')
+    return cancellation_directory()/(job_id+'.json')
+
+
+def cleanup_path(job_id):
+    if not JOB_ID.fullmatch(job_id):raise ApiError(400,'Invalid job ID')
+    return cancellation_directory('.factory-cancellation-cleanup')/(job_id+'.json')
+
+
+def cancellation_diagnostic(job_id,reason):
+    key=(str(WORKSPACE_ROOT),job_id,reason);now=time.time()
+    if now-CANCELLATION_LOGS.get(key,float('-inf'))>=300:
+        LOG.error('cancellation_recovery job_id=%s code=%s',job_id,reason)
+        if len(CANCELLATION_LOGS)>4096:CANCELLATION_LOGS.clear()
+        CANCELLATION_LOGS[key]=now
+
+
+def validate_cancellation(value,job_id):
+    if not isinstance(value,dict):raise CancellationError('corrupted')
+    if type(value.get('version')) is not int or value['version'] not in (1,2):
+        raise CancellationError('unsupported_version')
+    required={'job_id','run_id','request_hash','cancelled_at','terminal_status','completed_before_cancel'}
+    if (not required.issubset(value) or value['job_id']!=job_id
+            or value['run_id'] is not None and (not isinstance(value['run_id'],str)
+                or not re.fullmatch(r'[a-f0-9]{24}',value['run_id']) or value['run_id'][:20]!=job_id)
+            or value['request_hash'] is not None and (not isinstance(value['request_hash'],str)
+                or not re.fullmatch(r'[a-f0-9]{64}',value['request_hash']))):raise CancellationError('corrupted')
+    if (not codex_usage.timestamp(value['cancelled_at']) or type(value['completed_before_cancel']) is not bool
+            or value['terminal_status'] not in ('failed','succeeded')
+            or not value['completed_before_cancel'] and value['terminal_status']!='failed'):
+        raise CancellationError('corrupted')
+    if value['version']==2 and (value.get('cleanup_status') not in CLEANUP_STATES
+            or type(value.get('cleanup_attempts')) is not int or not 0<=value['cleanup_attempts']<=1000000
+            or not codex_usage.timestamp(value.get('cleanup_updated_at'))
+            or not codex_usage.timestamp(value.get('cleanup_retry_at'))):raise CancellationError('corrupted')
+    try:record=json.loads(workspace_metadata(job_id).read_text())
+    except FileNotFoundError:record=None
+    except (OSError,ValueError,TypeError):raise CancellationError('identity_mismatch') from None
+    if record is not None and (not isinstance(record,dict)
+            or record.get('request_hash') not in (None,value['request_hash'])
+            or record.get('run_id') not in (None,value['run_id'])):raise CancellationError('identity_mismatch')
+    return value
 
 
 def cancellation(job_id):
+    if str(WORKSPACE_ROOT) in CANCELLATION_STORAGE_FAILURE:
+        raise CancellationError('storage_unavailable',global_storage=True)
+    path=cancellation_path(job_id)
     try:
-        value=json.loads(cancellation_path(job_id).read_text())
-        if (not isinstance(value,dict) or value.get('job_id')!=job_id or value.get('version')!=1
-                or value.get('request_hash') is not None and not re.fullmatch(r'[a-f0-9]{64}',value['request_hash'])
-                or value.get('run_id') is not None and (not re.fullmatch(r'[a-f0-9]{24}',value['run_id'])
-                                                       or value['run_id'][:20]!=job_id)):
-            raise ValueError('invalid cancellation record')
-        return value
+        # A journal is written first, so even a crash before ledger creation is safe.
+        if not path.exists():path=cleanup_path(job_id)
+        if path.stat().st_size>8192:raise CancellationError('corrupted')
+        if path.is_symlink():raise CancellationError('corrupted')
+        data=path.read_text()
+        return validate_cancellation(json.loads(data),job_id)
     except FileNotFoundError:return None
-    except (OSError,ValueError,TypeError):raise ApiError(503,'Cancellation metadata unavailable') from None
+    except CancellationError:raise
+    except OSError:raise CancellationError('unreadable') from None
+    except (ValueError,TypeError,RecursionError):raise CancellationError('corrupted') from None
+
+
+def queue_cancellation(job_id,decision):
+    value={**decision,'version':2,'cleanup_status':'cleanup_pending','cleanup_attempts':0,
+           'cleanup_updated_at':time.time(),'cleanup_retry_at':0}
+    durable_json(cleanup_path(job_id),value)
+    durable_json(cancellation_path(job_id),value)
+    return value
+
+
+def finish_cleanup_index(job_id):
+    path=cleanup_path(job_id);path.unlink(missing_ok=True)
+    fd=os.open(path.parent,os.O_RDONLY|os.O_DIRECTORY)
+    try:os.fsync(fd)
+    finally:os.close(fd)
+    CANCELLATION_RETRY.pop((str(WORKSPACE_ROOT/'.factory-cancellations'),job_id),None)
+
+
+def cleanup_cancelled(job_id):
+    decision=cancellation(job_id)
+    if decision is None:return None
+    if decision['version']==1:decision=queue_cancellation(job_id,decision)
+    if not cleanup_path(job_id).exists():durable_json(cleanup_path(job_id),decision)
+    decision={**decision,'cleanup_status':'cleanup_in_progress',
+              'cleanup_attempts':min(1000000,decision['cleanup_attempts']+1),'cleanup_updated_at':time.time()}
+    durable_json(cancellation_path(job_id),decision)
+    try:
+        info=_cleanup_cancelled_resources(job_id,decision)
+        state='cleanup_pending' if job_id in PREPARING_JOBS else 'cleanup_completed'
+        decision.update(cleanup_status=state,cleanup_updated_at=time.time(),cleanup_retry_at=time.time()+15 if state=='cleanup_pending' else 0)
+        durable_json(cancellation_path(job_id),decision)
+        if state=='cleanup_completed':finish_cleanup_index(job_id)
+        return info
+    except (ApiError,EngineError,OSError) as exc:
+        decision.update(cleanup_status='cleanup_failed',cleanup_updated_at=time.time(),
+                        cleanup_retry_at=time.time()+min(300,2**min(8,decision['cleanup_attempts'])))
+        try:durable_json(cancellation_path(job_id),decision)
+        except OSError:cancellation_diagnostic(job_id,'cleanup_state_write_failed')
+        raise exc
+
+
+def recover_cancellations(*,startup=False):
+    root=cancellation_directory();queue=cancellation_directory('.factory-cancellation-cleanup')
+    try:
+        health=root/'.storage-check'
+        durable_json(health,{'version':1});health.unlink()
+        CANCELLATION_STORAGE_FAILURE.discard(str(WORKSPACE_ROOT))
+    except OSError:
+        CANCELLATION_STORAGE_FAILURE.add(str(WORKSPACE_ROOT))
+        raise CancellationError('storage_unavailable',global_storage=True) from None
+    # One legacy migration scan per manager lifetime/root, never each sweep.
+    initial=startup or str(root) not in CANCELLATION_INITIALIZED
+    if initial:
+        for path in root.glob('*.json'):
+            jid=path.stem
+            if not JOB_ID.fullmatch(jid):continue
+            try:
+                value=cancellation(jid)
+                if value['version']==1:queue_cancellation(jid,value)
+                elif value['cleanup_status']!='cleanup_completed' and not cleanup_path(jid).exists():
+                    durable_json(cleanup_path(jid),value)
+            except (ApiError,OSError) as exc:
+                if getattr(exc,'global_storage',False):raise
+                durable_json(cleanup_path(jid),{'blocked_record':True})
+                cancellation_diagnostic(jid,getattr(exc,'reason','record_unavailable'))
+        for path in workspace_metadata('unused').parent.glob('*.json'):
+            if not JOB_ID.fullmatch(path.stem):continue
+            try:read_workspace(path.stem)
+            except (ApiError,OSError,ValueError,TypeError) as exc:
+                if getattr(exc,'global_storage',False):raise
+                cancellation_diagnostic(path.stem,getattr(exc,'reason','workspace_unavailable'))
+        CANCELLATION_INITIALIZED.add(str(root))
+    # Only unfinished decisions are indexed. Bounded fair batches and persisted cooldowns.
+    paths=sorted(queue.glob('*.json'));cursor=CANCELLATION_CURSOR.get(str(root),'')
+    paths=[p for p in paths if p.stem>cursor]+[p for p in paths if p.stem<=cursor]
+    for path in paths[:128]:
+        jid=path.stem;CANCELLATION_CURSOR[str(root)]=jid
+        if not JOB_ID.fullmatch(jid):continue
+        retry_key=(str(root),jid)
+        if not initial and CANCELLATION_RETRY.get(retry_key,0)>time.time():continue
+        try:
+            with CREATE_LOCK:
+                value=cancellation(jid)
+                if value is None:continue
+                if value.get('cleanup_status')=='cleanup_completed':finish_cleanup_index(jid);continue
+                if not initial and value.get('cleanup_retry_at',0)>time.time():continue
+                cleanup_cancelled(jid)
+        except (ApiError,EngineError,OSError) as exc:
+            if getattr(exc,'global_storage',False):raise
+            CANCELLATION_RETRY[retry_key]=time.time()+60
+            cancellation_diagnostic(jid,getattr(exc,'reason','cleanup_failed'))
 
 
 def assert_not_cancelled(job_id, run_id=None, fingerprint=None):
@@ -1049,7 +1220,7 @@ def cancelled_status(job_id, decision):
     return {'job_id':job_id,'status':decision.get('terminal_status','failed'),
             'provider':decision.get('provider'),'role':decision.get('role'),'stage':decision.get('stage','model'),
             'cancelled':not decision.get('completed_before_cancel',False),
-            'cancellation_recorded':True,
+            'cancellation_recorded':True,'cleanup_status':decision.get('cleanup_status','cleanup_pending'),
             'result':{'status':'error','summary':'Job cancelled'} if not decision.get('completed_before_cancel') else None}
 
 
@@ -1059,8 +1230,7 @@ def clear_job_seed(job_id):
     elif seed.is_dir():shutil.rmtree(seed)
 
 
-def cleanup_cancelled(job_id):
-    decision=cancellation(job_id)
+def _cleanup_cancelled_resources(job_id,decision):
     for candidate in (checkout_info(job_id),):
         if candidate and decision and decision.get('request_hash') is not None:
             labels=candidate['Config']['Labels']
@@ -1116,10 +1286,11 @@ def cancel_job(job_id):
                       'terminal_status':job_info(info,include_logs=False)['status'] if completed else 'failed'}
             # This decision survives all workspace/result/ack/retention deletion.
             # Tombstones are never automatically expired or removed by job APIs.
-            durable_json(cancellation_path(job_id),decision)
+            queue_cancellation(job_id,decision)
         info=cleanup_cancelled(job_id)
+        decision=cancellation(job_id)
         if info and decision.get('completed_before_cancel'):
-            return job_info(info)|{'cancellation_recorded':True,'cancelled':False}
+            return job_info(info)|{'cancellation_recorded':True,'cancelled':False,'cleanup_status':decision['cleanup_status']}
         return (job_info(info) if info else {})|cancelled_status(job_id,decision)
 
 
@@ -1260,6 +1431,11 @@ def final_model_start(info):
     labels = info['Config']['Labels']
     assert_not_cancelled(labels['factory.job_id'],labels.get('factory.run_id'),labels.get('factory.request_hash'))
     provider, role, profile = (labels.get('factory.provider'), labels.get('factory.role'), labels.get('factory.profile'))
+    if RELEASE_WORKER_IMAGES:
+        expected=worker_image(provider)
+        if info.get('Image')!=expected:raise ApiError(429,'Container differs from approved release image')
+        metadata=engine('GET','/images/'+quote(expected,safe='')+'/json')
+        if not isinstance(metadata,dict) or metadata.get('Id')!=expected:raise ApiError(429,'Approved release image unavailable')
     if provider=='codex':
         verify_codex_dispatch_image(info)
     if role == 'smoke':
@@ -1365,6 +1541,8 @@ def create_job(payload):
     if isinstance(timeout, bool) or not isinstance(timeout, int) or not (10 <= timeout <= MAX_TIMEOUT):
         raise ApiError(400, f'timeout_seconds must be an integer between 10 and {MAX_TIMEOUT}')
 
+    if not WORKSPACE_ROOT.is_dir():raise ApiError(500,'Agent workspace bind mount is not writable. Run sudo ./factory.sh repair-workspaces. Filesystem error: workspace root unavailable')
+
     with CREATE_LOCK:
         job_id = run_id[:20] if run_id else uuid.uuid4().hex[:20]
         if job_id in PREPARING_JOBS:
@@ -1412,7 +1590,7 @@ def create_job(payload):
             review_token=claude_review_token(profile)
             if not review_token:
                 raise ApiError(409,f'Claude review requires a current OAuth access token. Renew with ./factory.sh auth-login claude {profile}')
-        image = f'{IMAGE_PREFIX}-{provider}:{IMAGE_TAG}'
+        image = worker_image(provider)
         if provider=='claude' and role!='smoke':
             image=claude_worker_image()['Id']
         if provider == 'codex':
@@ -1624,18 +1802,27 @@ def create_job(payload):
 
 
 def sweep_once():
+    recover_cancellations()
     now = time.time()
     for container in streamed_containers():
         labels = container.get('Labels', {})
         job_id = labels.get('factory.job_id', '')
         if not JOB_ID.fullmatch(job_id):
             continue
-        if cancellation(job_id):
-            try:
-                with CREATE_LOCK:cleanup_cancelled(job_id)
-            except (ApiError,EngineError,OSError):
-                LOG.warning('Cancellation cleanup pending for %s',job_id)
-            if container.get('State') in ACTIVE_STATES:continue
+        try:
+            decision=cancellation(job_id)
+            if decision and container.get('State') in ACTIVE_STATES:
+                # A Docker create can become visible after a lost response and
+                # completed cleanup. Re-arm only on actual newly observed work.
+                if decision.get('cleanup_status')=='cleanup_completed':
+                    with CREATE_LOCK:
+                        queue_cancellation(job_id,decision)
+                        cleanup_cancelled(job_id)
+                continue
+        except (ApiError,EngineError,OSError) as exc:
+            if getattr(exc,'global_storage',False):raise
+            cancellation_diagnostic(job_id,getattr(exc,'reason','cleanup_failed'))
+            continue
         if labels.get('factory.role') == 'checkout':
             try:
                 with CREATE_LOCK:
@@ -1683,39 +1870,46 @@ def sweep_once():
         job_id = marker.stem
         if not JOB_ID.fullmatch(job_id):
             continue
-        with CREATE_LOCK:
-            if job_id in PREPARING_JOBS:
-                continue
-            record = read_workspace(job_id)
-            if not record:
-                continue
-            age_anchor = record['created'] + record['timeout']
-            unacknowledged = record['requires_ack'] and 'acknowledged' not in record
-            expiry = record.get('acknowledged', age_anchor) + (ACK_GRACE if unacknowledged else RETENTION)
-            if now <= expiry:
-                continue
-            try:
-                inspected(job_id)
-            except ApiError as exc:
-                if exc.code != 404:
-                    raise
-                workspace = WORKSPACE_ROOT / job_id
-                if 'quarantined_at' in record and (quarantine_root()/job_id).exists():
-                    if now >= record['quarantined_at'] + QUARANTINE_RETENTION:
-                        LOG.warning('Quarantine retention expired; removing workspace %s', job_id)
-                        purge_quarantine(job_id)
-                elif unacknowledged and workspace.is_dir() and not workspace.is_symlink() and any(workspace.iterdir()):
-                    quarantine_workspace(job_id, record, now)
-                else:
-                    delete_workspace(job_id)
+        try:
+            with CREATE_LOCK:
+                if job_id in PREPARING_JOBS:
+                    continue
+                record = read_workspace(job_id)
+                if not record:
+                    continue
+                age_anchor = record['created'] + record['timeout']
+                unacknowledged = record['requires_ack'] and 'acknowledged' not in record
+                expiry = record.get('acknowledged', age_anchor) + (ACK_GRACE if unacknowledged else RETENTION)
+                if now <= expiry:
+                    continue
+                try:
+                    inspected(job_id)
+                except ApiError as exc:
+                    if exc.code != 404:
+                        raise
+                    workspace = WORKSPACE_ROOT / job_id
+                    if 'quarantined_at' in record and (quarantine_root()/job_id).exists():
+                        if now >= record['quarantined_at'] + QUARANTINE_RETENTION:
+                            LOG.warning('Quarantine retention expired; removing workspace %s', job_id)
+                            purge_quarantine(job_id)
+                    elif unacknowledged and workspace.is_dir() and not workspace.is_symlink() and any(workspace.iterdir()):
+                        quarantine_workspace(job_id, record, now)
+                    else:
+                        delete_workspace(job_id)
+        except (ApiError,EngineError,OSError,ValueError,TypeError,KeyError) as exc:
+            if getattr(exc,'global_storage',False):raise
+            cancellation_diagnostic(job_id,getattr(exc,'reason','workspace_unavailable'))
+
 
 
 def sweeper():
     while True:
         try:
             sweep_once()
+        except CancellationError as exc:
+            cancellation_diagnostic('global' if exc.global_storage else 'unknown',exc.reason)
         except Exception as exc:
-            LOG.error('Sweeper error: %s', exc)
+            LOG.error('Sweeper error: %s', type(exc).__name__)
         time.sleep(15)
 
 
@@ -1803,7 +1997,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.command == 'GET' and path == '/roles':
             return 200, {
                 'roles': list(ROLES), 'providers': list(PROVIDERS),
-                'images': {provider: f'{IMAGE_PREFIX}-{provider}:{IMAGE_TAG}'
+                'images': {provider: worker_image(provider)
                            for provider in PROVIDERS},
                 'logins': {provider: {role: {'profile': login_profile(provider, role),
                                             'ready': auth_ready(provider, login_profile(provider, role))}
@@ -1921,12 +2115,22 @@ def main():
     LOG.info('Docker daemon bind mount roots resolved: auth=%s, workspaces=%s',
              HOST_AUTH_ROOT, HOST_WORKSPACE_ROOT)
     # Remove old credential-bearing helpers before accepting any new dispatch.
+    recover_cancellations(startup=True)
     with CREATE_LOCK:
         for item in docker_list():
             jid=item.get('Labels',{}).get('factory.job_id','')
-            if JOB_ID.fullmatch(jid) and cancellation(jid):cleanup_cancelled(jid)
-            if item.get('Labels',{}).get('factory.role') == 'checkout':
-                reconcile_checkout(item['Labels']['factory.job_id'])
+            try:
+                if JOB_ID.fullmatch(jid):
+                    decision=cancellation(jid)
+                    if decision:
+                        if item.get('State') in ACTIVE_STATES:
+                            queue_cancellation(jid,decision)
+                            cleanup_cancelled(jid)
+                        continue
+                if item.get('Labels',{}).get('factory.role') == 'checkout':reconcile_checkout(jid)
+            except (ApiError,EngineError,OSError,ValueError,TypeError) as exc:
+                if getattr(exc,'global_storage',False):raise
+                cancellation_diagnostic(jid,getattr(exc,'reason','startup_recovery_failed'))
     threading.Thread(target=sweeper, daemon=True, name='job-sweeper').start()
     server = ThreadingHTTPServer(('0.0.0.0', MANAGER_PORT), Handler)
     LOG.info('Agent manager listening port=%s, owner=%s, max_concurrent=%s',

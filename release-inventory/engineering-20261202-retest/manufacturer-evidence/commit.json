@@ -1,0 +1,149 @@
+{
+  "sha": "73b352e0010d6c99794ea7374800816a46d3bdb2",
+  "node_id": "C_kwDOABdpe9oAKDczYjM1MmUwMDEwZDZjOTk3OTRlYTczNzQ4MDA4MTZhNDZkM2JkYjI",
+  "commit": {
+    "author": {
+      "name": "isaacs",
+      "email": "i@izs.me",
+      "date": "2026-11-27T00:19:26Z"
+    },
+    "committer": {
+      "name": "isaacs",
+      "email": "i@izs.me",
+      "date": "2026-11-27T00:19:26Z"
+    },
+    "message": "limit the work that a small archive can cause\n\n- Unpack did work for each parent directory of a linkpath, with no\n  limit on its depth or length. A 20 KB archive used all of the\n  memory. The maxDepth limit now applies to the linkpath too, and a\n  path or linkpath of more than 32768 characters is refused.\n- An entry whose linkpath is a parent or child of its path made the\n  async extraction wait forever.\n- Path reservations kept each entry in memory until the end.\n- UnpackSync did not emit 'end' after an entry failed or was skipped.\n- A zstd archive on a runtime with no zstd support threw an uncaught\n  exception. It is now an error on the parser.\n- The parser kept all data after the end-of-archive marker, and made\n  a copy of it for each chunk.\n- The file list filter of list and extract kept a result for each\n  path in the archive.\n\nFix: GHSA-343g-5v7x-x325\nFix: GHSA-5qxq-cgm8-6j7r\nFix: GHSA-xm6h-2993-3ch9\nFix: GHSA-7c32-79xj-j3jp\nFix: GHSA-98v3-7xjr-fg83\nFix: GHSA-25mm-r35j-6hgm\nFix: GHSA-72fp-85cc-g945\nFix: GHSA-9239-v992-p74f (data after the end of the archive)\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>",
+    "tree": {
+      "sha": "fba2c457c823134a3cc8fee059dd3dc2899e8fc5",
+      "url": "https://api.github.com/repos/isaacs/node-tar/git/trees/fba2c457c823134a3cc8fee059dd3dc2899e8fc5"
+    },
+    "url": "https://api.github.com/repos/isaacs/node-tar/git/commits/73b352e0010d6c99794ea7374800816a46d3bdb2",
+    "comment_count": 0,
+    "verification": {
+      "verified": false,
+      "reason": "unsigned",
+      "signature": null,
+      "payload": null,
+      "verified_at": null
+    }
+  },
+  "url": "https://api.github.com/repos/isaacs/node-tar/commits/73b352e0010d6c99794ea7374800816a46d3bdb2",
+  "html_url": "https://github.com/isaacs/node-tar/commit/73b352e0010d6c99794ea7374800816a46d3bdb2",
+  "comments_url": "https://api.github.com/repos/isaacs/node-tar/commits/73b352e0010d6c99794ea7374800816a46d3bdb2/comments",
+  "author": {
+    "login": "isaacs",
+    "id": 9287,
+    "node_id": "MDQ6VXNlcjkyODc=",
+    "avatar_url": "https://avatars.githubusercontent.com/u/9287?v=4",
+    "gravatar_id": "",
+    "url": "https://api.github.com/users/isaacs",
+    "html_url": "https://github.com/isaacs",
+    "followers_url": "https://api.github.com/users/isaacs/followers",
+    "following_url": "https://api.github.com/users/isaacs/following{/other_user}",
+    "gists_url": "https://api.github.com/users/isaacs/gists{/gist_id}",
+    "starred_url": "https://api.github.com/users/isaacs/starred{/owner}{/repo}",
+    "subscriptions_url": "https://api.github.com/users/isaacs/subscriptions",
+    "organizations_url": "https://api.github.com/users/isaacs/orgs",
+    "repos_url": "https://api.github.com/users/isaacs/repos",
+    "events_url": "https://api.github.com/users/isaacs/events{/privacy}",
+    "received_events_url": "https://api.github.com/users/isaacs/received_events",
+    "type": "User",
+    "user_view_type": "public",
+    "site_admin": false
+  },
+  "committer": {
+    "login": "isaacs",
+    "id": 9287,
+    "node_id": "MDQ6VXNlcjkyODc=",
+    "avatar_url": "https://avatars.githubusercontent.com/u/9287?v=4",
+    "gravatar_id": "",
+    "url": "https://api.github.com/users/isaacs",
+    "html_url": "https://github.com/isaacs",
+    "followers_url": "https://api.github.com/users/isaacs/followers",
+    "following_url": "https://api.github.com/users/isaacs/following{/other_user}",
+    "gists_url": "https://api.github.com/users/isaacs/gists{/gist_id}",
+    "starred_url": "https://api.github.com/users/isaacs/starred{/owner}{/repo}",
+    "subscriptions_url": "https://api.github.com/users/isaacs/subscriptions",
+    "organizations_url": "https://api.github.com/users/isaacs/orgs",
+    "repos_url": "https://api.github.com/users/isaacs/repos",
+    "events_url": "https://api.github.com/users/isaacs/events{/privacy}",
+    "received_events_url": "https://api.github.com/users/isaacs/received_events",
+    "type": "User",
+    "user_view_type": "public",
+    "site_admin": false
+  },
+  "parents": [
+    {
+      "sha": "be7ad25b4064184690ffeac9f748b46c1f1c71c7",
+      "url": "https://api.github.com/repos/isaacs/node-tar/commits/be7ad25b4064184690ffeac9f748b46c1f1c71c7",
+      "html_url": "https://github.com/isaacs/node-tar/commit/be7ad25b4064184690ffeac9f748b46c1f1c71c7"
+    }
+  ],
+  "stats": {
+    "total": 302,
+    "additions": 292,
+    "deletions": 10
+  },
+  "files": [
+    {
+      "sha": "23800c8a22a2432bc830394f0cb511ef4064b8cf",
+      "filename": "src/list.ts",
+      "status": "modified",
+      "additions": 0,
+      "deletions": 2,
+      "changes": 2,
+      "blob_url": "https://github.com/isaacs/node-tar/blob/73b352e0010d6c99794ea7374800816a46d3bdb2/src%2Flist.ts",
+      "raw_url": "https://github.com/isaacs/node-tar/raw/73b352e0010d6c99794ea7374800816a46d3bdb2/src%2Flist.ts",
+      "contents_url": "https://api.github.com/repos/isaacs/node-tar/contents/src%2Flist.ts?ref=73b352e0010d6c99794ea7374800816a46d3bdb2",
+      "patch": "@@ -34,7 +34,6 @@ export const filesFilter = (opt: TarOptions, files: string[]) => {\n   const MAX = 100\n   const mapHas = (file: string, r: string = '', depth = 0): boolean => {\n     if (depth >= MAX) {\n-      map.set(file, false)\n       return false\n     }\n     const root = r || parse(file).root || '.'\n@@ -45,7 +44,6 @@ export const filesFilter = (opt: TarOptions, files: string[]) => {\n       ret = m !== undefined ? m : mapHas(dirname(file), root, depth + 1)\n     }\n \n-    map.set(file, ret)\n     return ret\n   }\n "
+    },
+    {
+      "sha": "59b13d9a8e27eec7e4724b5c9a37dacae2131e63",
+      "filename": "src/parse.ts",
+      "status": "modified",
+      "additions": 16,
+      "deletions": 4,
+      "changes": 20,
+      "blob_url": "https://github.com/isaacs/node-tar/blob/73b352e0010d6c99794ea7374800816a46d3bdb2/src%2Fparse.ts",
+      "raw_url": "https://github.com/isaacs/node-tar/raw/73b352e0010d6c99794ea7374800816a46d3bdb2/src%2Fparse.ts",
+      "contents_url": "https://api.github.com/repos/isaacs/node-tar/contents/src%2Fparse.ts?ref=73b352e0010d6c99794ea7374800816a46d3bdb2",
+      "patch": "@@ -544,10 +544,17 @@ export class Parser extends EE implements Warner {\n       ) {\n         const ended = this[ENDED]\n         this[ENDED] = false\n-        this[UNZIP] =\n-          this[UNZIP] === undefined ? new Unzip({})\n-          : isZstd ? new ZstdDecompress({})\n-          : new BrotliDecompress({})\n+        try {\n+          this[UNZIP] =\n+            this[UNZIP] === undefined ? new Unzip({})\n+            : isZstd ? new ZstdDecompress({})\n+            : new BrotliDecompress({})\n+        } catch (er) {\n+          // For example, zstd on a Node.js version that does not have it.\n+          this.abort(er as Error)\n+          cb?.()\n+          return false\n+        }\n         this[UNZIP].on('data', chunk => {\n           if (this[CHECKDECOMPRESSIONRATIO](chunk)) {\n             this[CONSUMECHUNK](chunk)\n@@ -628,6 +635,11 @@ export class Parser extends EE implements Warner {\n   }\n \n   [CONSUMECHUNK](chunk?: Buffer) {\n+    // The parser does not read data after the end-of-archive marker.\n+    if (this[SAW_EOF]) {\n+      this[BUFFER] = undefined\n+      chunk = undefined\n+    }\n     if (this[CONSUMING] && chunk) {\n       this[BUFFERCONCAT](chunk)\n     } else if (!chunk && !this[BUFFER]) {"
+    },
+    {
+      "sha": "91882a034ad729a82768a7b9fb8165fc46f99e69",
+      "filename": "src/path-reservations.ts",
+      "status": "modified",
+      "additions": 14,
+      "deletions": 4,
+      "changes": 18,
+      "blob_url": "https://github.com/isaacs/node-tar/blob/73b352e0010d6c99794ea7374800816a46d3bdb2/src%2Fpath-reservations.ts",
+      "raw_url": "https://github.com/isaacs/node-tar/raw/73b352e0010d6c99794ea7374800816a46d3bdb2/src%2Fpath-reservations.ts",
+      "contents_url": "https://api.github.com/repos/isaacs/node-tar/contents/src%2Fpath-reservations.ts?ref=73b352e0010d6c99794ea7374800816a46d3bdb2",
+      "patch": "@@ -53,14 +53,23 @@ export class PathReservations {\n     paths =\n       isWindows ?\n         ['win32 parallelization disabled']\n-      : paths.map(p => {\n-          // don't need normPath, because we skip this entirely for windows\n-          return stripTrailingSlashes(join(normalizeUnicode(p)))\n-        })\n+      : [\n+          ...new Set(\n+            paths.map(p => {\n+              // don't need normPath, because we skip this entirely for windows\n+              return stripTrailingSlashes(join(normalizeUnicode(p)))\n+            }),\n+          ),\n+        ]\n \n     const dirs = new Set<string>(\n       paths.map(path => getDirs(path)).reduce((a, b) => a.concat(b)),\n     )\n+    // A direct reservation on a path is exclusive, so it also covers\n+    // the use of that path as a parent directory of another path.\n+    for (const p of paths) {\n+      dirs.delete(p)\n+    }\n     this.#reservations.set(fn, { dirs, paths })\n     for (const p of paths) {\n       const q = this.#queues.get(p)\n@@ -182,6 +191,7 @@ export class PathReservations {\n     }\n \n     this.#running.delete(fn)\n+    this.#reservations.delete(fn)\n     next.forEach(fn => this.#run(fn))\n     return true\n   }"
+    },
+    {
+      "sha": "8ef319df3d2a39e74aabd8ceb241bfcad756f78a",
+      "filename": "src/unpack.ts",
+      "status": "modified",
+      "additions": 35,
+      "deletions": 0,
+      "changes": 35,
+      "blob_url": "https://github.com/isaacs/node-tar/blob/73b352e0010d6c99794ea7374800816a46d3bdb2/src%2Funpack.ts",
+      "raw_url": "https://github.com/isaacs/node-tar/raw/73b352e0010d6c99794ea7374800816a46d3bdb2/src%2Funpack.ts",
+      "contents_url": "https://api.github.com/repos/isaacs/node-tar/contents/src%2Funpack.ts?ref=73b352e0010d6c99794ea7374800816a46d3bdb2",
+      "patch": "@@ -53,6 +53,8 @@ const CHECKED_CWD = Symbol('checkedCwd')\n const platform = process.env.TESTING_TAR_FAKE_PLATFORM || process.platform\n const isWindows = platform === 'win32'\n const DEFAULT_MAX_DEPTH = 1024\n+// Longer than any path that a supported platform can create.\n+const MAX_PATH_LENGTH = 32768\n \n // Unlinks on Windows are not atomic.\n //\n@@ -361,6 +363,35 @@ export class Unpack extends Parser {\n       return false\n     }\n \n+    // The path reservation system does work for each parent\n+    // directory of the path and of the linkpath.\n+    const { linkpath } = entry\n+    if (\n+      linkpath &&\n+      isFinite(this.maxDepth) &&\n+      normalizeWindowsPath(linkpath).split('/').length > this.maxDepth\n+    ) {\n+      this.warn('TAR_ENTRY_ERROR', 'linkpath excessively deep', {\n+        entry,\n+        path: p,\n+        linkpath,\n+        maxDepth: this.maxDepth,\n+      })\n+      return false\n+    }\n+    for (const field of ['path', 'linkpath'] as const) {\n+      const { length } = entry[field] ?? ''\n+      if (length > MAX_PATH_LENGTH) {\n+        this.warn('TAR_ENTRY_ERROR', `${field} excessively long`, {\n+          entry,\n+          path: p,\n+          length,\n+          maxLength: MAX_PATH_LENGTH,\n+        })\n+        return false\n+      }\n+    }\n+\n     if (\n       !this[STRIPABSOLUTEPATH](entry, 'path') ||\n       !this[STRIPABSOLUTEPATH](entry, 'linkpath')\n@@ -903,6 +934,10 @@ const callSync = <T>(\n export class UnpackSync extends Unpack {\n   sync: true = true;\n \n+  // All work is done when the parser ends, so nothing is pending.\n+  // This class never calls PEND, so UNPEND must not count.\n+  [UNPEND]() {}\n+\n   [MAKEFS](er: null | Error | undefined, entry: ReadEntry) {\n     return super[MAKEFS](er, entry, () => {})\n   }"
+    },
+    {
+      "sha": "06211a2c025c5adb76df113a5e5bf075f531db7a",
+      "filename": "test/resource-limits.test.ts",
+      "status": "added",
+      "additions": 227,
+      "deletions": 0,
+      "changes": 227,
+      "blob_url": "https://github.com/isaacs/node-tar/blob/73b352e0010d6c99794ea7374800816a46d3bdb2/test%2Fresource-limits.test.ts",
+      "raw_url": "https://github.com/isaacs/node-tar/raw/73b352e0010d6c99794ea7374800816a46d3bdb2/test%2Fresource-limits.test.ts",
+      "contents_url": "https://api.github.com/repos/isaacs/node-tar/contents/test%2Fresource-limits.test.ts?ref=73b352e0010d6c99794ea7374800816a46d3bdb2",
+      "patch": "@@ -0,0 +1,227 @@\n+// A small archive must not use memory or CPU without limit, stop\n+// the extraction, or crash the process. GHSA-343g-5v7x-x325,\n+// GHSA-7c32-79xj-j3jp, GHSA-98v3-7xjr-fg83, GHSA-25mm-r35j-6hgm,\n+// GHSA-72fp-85cc-g945, GHSA-9239-v992-p74f.\n+import fs from 'node:fs'\n+import { resolve } from 'node:path'\n+import { setFlagsFromString } from 'node:v8'\n+import { runInNewContext } from 'node:vm'\n+import { assert, describe, mockImport, test, testdir } from 'ubqtest'\n+import { Header, type HeaderData } from '../src/header.js'\n+import { Parser } from '../src/parse.js'\n+import { PathReservations } from '../src/path-reservations.js'\n+import { Unpack, UnpackSync } from '../src/unpack.js'\n+\n+const ent = (h: HeaderData, body = '') => {\n+  const data = Buffer.from(body)\n+  const block = Buffer.alloc(512)\n+  new Header({ mode: 0o644, ...h, size: data.length }).encode(block)\n+  const pad = Buffer.alloc((512 - (data.length % 512)) % 512)\n+  return Buffer.concat([block, data, pad])\n+}\n+const longLink = (name: string) =>\n+  ent(\n+    { path: '././@LongLink', type: 'NextFileHasLongLinkpath' },\n+    name + '\\0',\n+  )\n+const longPath = (name: string) =>\n+  ent({ path: '././@LongLink', type: 'NextFileHasLongPath' }, name + '\\0')\n+const EOA = Buffer.alloc(1024)\n+\n+type Warning = [code: string, message: string]\n+const unpack = (chunks: Buffer[], sync: boolean, opt = {}) =>\n+  new Promise<{ cwd: string; warnings: Warning[] }>((res, rej) => {\n+    const cwd = testdir()\n+    const warnings: Warning[] = []\n+    const u = new (sync ? UnpackSync : Unpack)({\n+      cwd,\n+      ...opt,\n+      onwarn: (code, message) => {\n+        warnings.push([code, String(message)])\n+      },\n+    })\n+    u.on('error', rej)\n+    u.on('end', () => res({ cwd, warnings }))\n+    u.end(Buffer.concat([...chunks, EOA]))\n+  })\n+\n+for (const sync of [false, true]) {\n+  describe(sync ? 'sync' : 'async', () => {\n+    test('reject a linkpath that is too deep', async () => {\n+      const { cwd, warnings } = await unpack(\n+        [\n+          longLink('a/'.repeat(1024) + 'x'),\n+          ent({ path: 'ln', type: 'SymbolicLink', linkpath: 'p' }),\n+        ],\n+        sync,\n+      )\n+      assert.deepEqual(warnings, [\n+        ['TAR_ENTRY_ERROR', 'linkpath excessively deep'],\n+      ])\n+      assert.deepEqual(fs.readdirSync(cwd), [])\n+    })\n+\n+    test('reject a linkpath that is too long', async () => {\n+      const { cwd, warnings } = await unpack(\n+        [\n+          longLink('a'.repeat(32769)),\n+          ent({ path: 'ln', type: 'SymbolicLink', linkpath: 'p' }),\n+        ],\n+        sync,\n+      )\n+      assert.deepEqual(warnings, [\n+        ['TAR_ENTRY_ERROR', 'linkpath excessively long'],\n+      ])\n+      assert.deepEqual(fs.readdirSync(cwd), [])\n+    })\n+\n+    test('reject a path that is too long', async () => {\n+      const { cwd, warnings } = await unpack(\n+        [\n+          longPath(('a'.repeat(99) + '/').repeat(400) + 'x'),\n+          ent({ path: 'f', type: 'File' }),\n+        ],\n+        sync,\n+      )\n+      assert.deepEqual(warnings, [\n+        ['TAR_ENTRY_ERROR', 'path excessively long'],\n+      ])\n+      assert.deepEqual(fs.readdirSync(cwd), [])\n+    })\n+\n+    const related: Record<string, HeaderData> = {\n+      'a link to its parent directory': {\n+        path: 'a/b',\n+        type: 'Link',\n+        linkpath: 'a',\n+      },\n+      'a symlink to its child': {\n+        path: 'a',\n+        type: 'SymbolicLink',\n+        linkpath: 'a/b',\n+      },\n+      'a symlink to its parent directory': {\n+        path: 'a/b',\n+        type: 'SymbolicLink',\n+        linkpath: 'a',\n+      },\n+      'a symlink to its own path': {\n+        path: 'a',\n+        type: 'SymbolicLink',\n+        linkpath: './a',\n+      },\n+    }\n+    for (const [name, header] of Object.entries(related)) {\n+      test(`extraction continues after ${name}`, async () => {\n+        const { cwd } = await unpack(\n+          [ent(header), ent({ path: 'after.txt', type: 'File' }, 'ok')],\n+          sync,\n+        )\n+        assert.equal(\n+          fs.readFileSync(resolve(cwd, 'after.txt'), 'utf8'),\n+          'ok',\n+        )\n+      })\n+    }\n+\n+    test('the stream ends after an entry that fails', async () => {\n+      const { cwd, warnings } = await unpack(\n+        [\n+          ent({ path: 'l', type: 'Link', linkpath: 'missing' }),\n+          ent({ path: 'after.txt', type: 'File' }, 'ok'),\n+        ],\n+        sync,\n+      )\n+      assert.equal(warnings.length, 1)\n+      assert.equal(warnings[0]?.[0], 'TAR_ENTRY_ERROR')\n+      assert.match(warnings[0]?.[1], /^ENOENT/)\n+      assert.equal(\n+        fs.readFileSync(resolve(cwd, 'after.txt'), 'utf8'),\n+        'ok',\n+      )\n+    })\n+\n+    test('the stream ends after an entry that is skipped', async () => {\n+      const cwd = testdir({ f: 'old' })\n+      const { warnings } = await unpack(\n+        [ent({ path: 'f', type: 'File' }, 'new')],\n+        sync,\n+        { cwd, keep: true },\n+      )\n+      assert.deepEqual(warnings, [])\n+      assert.equal(fs.readFileSync(resolve(cwd, 'f'), 'utf8'), 'old')\n+    })\n+  })\n+}\n+\n+test('a reservation is released when its work is done', async () => {\n+  setFlagsFromString('--expose-gc')\n+  const gc = runInNewContext('gc') as () => void\n+  const reservations = new PathReservations()\n+  let ref: WeakRef<object> | undefined\n+  await new Promise<void>(res => {\n+    const held = { big: new Array(1000).fill('x') }\n+    ref = new WeakRef(held)\n+    reservations.reserve(['a/b', 'a/c'], done => {\n+      assert.equal(held.big.length, 1000)\n+      done()\n+      res()\n+    })\n+  })\n+  // Let the promise callbacks drop their references.\n+  await new Promise(res => setTimeout(res, 10))\n+  gc()\n+  assert(ref)\n+  assert.equal(ref.deref(), undefined)\n+  // The reservation system still works.\n+  const order: number[] = []\n+  reservations.reserve(['a/b'], done => {\n+    order.push(1)\n+    done()\n+  })\n+  assert.deepEqual(order, [1])\n+})\n+\n+test('the parser keeps no data after the end of the archive', () => {\n+  const p = new Parser()\n+  const entries: string[] = []\n+  p.on('entry', e => {\n+    entries.push(e.path)\n+    e.resume()\n+  })\n+  p.write(Buffer.concat([ent({ path: 'f', type: 'File' }), EOA]))\n+  const filler = Buffer.alloc(64 * 1024, 1)\n+  for (let i = 0; i < 16; i++) p.write(filler)\n+  const kept = Object.getOwnPropertySymbols(p)\n+    .map(s => (p as unknown as Record<symbol, unknown>)[s])\n+    .filter(v => Buffer.isBuffer(v))\n+  assert.deepEqual(kept, [])\n+  p.end()\n+  assert.deepEqual(entries, ['f'])\n+})\n+\n+test('zstd data on a runtime with no zstd support is an error', async () => {\n+  const minizlib = await import('minizlib')\n+  class ZstdDecompress {\n+    constructor() {\n+      throw new TypeError('Compression method not supported')\n+    }\n+  }\n+  const { Parser } = await mockImport(\n+    () => import('../src/parse.js'),\n+    [\n+      [\n+        () => import('minizlib'),\n+        { ...minizlib, ZstdDecompress } as unknown as typeof minizlib,\n+      ],\n+    ],\n+  )\n+  const p = new Parser()\n+  const errors: unknown[] = []\n+  p.on('error', er => errors.push(er))\n+  // The zstd magic number, then enough bytes to choose a format.\n+  const data = Buffer.alloc(512)\n+  data.set([0x28, 0xb5, 0x2f, 0xfd])\n+  p.end(data)\n+  assert.match(errors, [{ message: 'Compression method not supported' }])\n+})"
+    }
+  ]
+}

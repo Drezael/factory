@@ -41,6 +41,11 @@ RUN curl --fail --silent --show-error --proto '=https' --tlsv1.2 \
     && npm install --global --ignore-scripts --offline /tmp/npm.tgz \
     && rm -rf /tmp/npm.tgz /tmp/node-compile-cache /root/.npm \
     && touch -d "@$SOURCE_DATE_EPOCH" /usr/local
+COPY --chmod=0644 worker/security/npm-tar/ /opt/factory-security/npm-tar/
+RUN chmod 0755 /opt/factory-security /opt/factory-security/npm-tar \
+    && python3 /opt/factory-security/npm-tar/apply.py \
+    && node /opt/factory-security/npm-tar/test.cjs \
+    && touch -d "@$SOURCE_DATE_EPOCH" /usr/local
 COPY --from=provider-deps /opt/factory-deps /opt/factory-deps
 RUN ln -s /opt/factory-deps/node_modules/.bin/claude /usr/local/bin/claude
 RUN mkdir -p /opt/factory /workspace /auth/.claude && chown -R node:node /workspace /auth

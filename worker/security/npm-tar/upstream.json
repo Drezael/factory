@@ -1,0 +1,10 @@
+{
+  "advisory": "https://github.com/advisories/GHSA-25mm-r35j-6hgm",
+  "commit": "73b352e0010d6c99794ea7374800816a46d3bdb2",
+  "source_url": "https://raw.githubusercontent.com/isaacs/node-tar/73b352e0010d6c99794ea7374800816a46d3bdb2/src/unpack.ts",
+  "source_sha256": "ca00656ea0740019b7e9ea3c547508c91fe3eac6decdd526c0cebf60d8302ac6",
+  "license": "BlueOak-1.0.0",
+  "license_sha256": "8a1af140fdfbf5afd3df27f7e662f989c5b963a300020dfafce42033cae9e004",
+  "scope": "Complete relevant fix for UnpackSync pending imbalance: no-op UNPEND override, both modular and bundled CommonJS and ESM runtime paths. Other changes in the multi-advisory commit concern different advisories.",
+  "reason_no_tar8": "v8 removes Node streams, callbacks and sync option required by npm 12.2.3; no newer npm published at verification."
+}

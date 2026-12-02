@@ -1,0 +1,14 @@
+[0001]  WARN go binary packages were found but none carry function symbols; go vulnerability matching falls back to module granularity and may report false positives. if scanning an SBOM, regenerate it with symbol capture enabled for more precise results.
+manager sha256:f5d039945caead32b695fedd433ac1b35a26f8e0c81b3bf90d96de80df2bc20c scanned; existing source-fix hashes retained and checked
+registry sha256:7d2e36ab3eb4d7606851aa8afd462120869760229834d7dec212257ff0cf309f scanned; existing source-fix hashes retained and checked
+cat: /opt/factory-security/npm-tar-patch.json: Permission denied
+Traceback (most recent call last):
+  File "/tmp/factory-retest-scan.py", line 31, in <module>
+    patch=json.loads(subprocess.check_output(['docker','run','--rm','--network','none','--entrypoint','cat',identity,'/opt/factory-security/npm-tar-patch.json'],env=env,text=True))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 466, in check_output
+    return run(*popenargs, stdout=PIPE, timeout=timeout, check=True,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['docker', 'run', '--rm', '--network', 'none', '--entrypoint', 'cat', 'sha256:69c089c2d9705f11c0bbbd0274a8117bcf080d17c5857171dd2531ad2737f036', '/opt/factory-security/npm-tar-patch.json']' returned non-zero exit status 1.

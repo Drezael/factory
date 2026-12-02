@@ -1,0 +1,81 @@
+FFFF                                                                     [100%]
+=================================== FAILURES ===================================
+__ Recovery.test_ea007_containerless_cancel_recovers_credentials_immediately ___
+
+self = <test_engineering_retest.Recovery testMethod=test_ea007_containerless_cancel_recovers_credentials_immediately>
+
+    def test_ea007_containerless_cancel_recovers_credentials_immediately(self):
+        self.prepare();seed=self.recorded()
+        m.sweep_once()
+>       self.assertFalse(seed.exists())
+E       AssertionError: True is not false
+
+tests/test_engineering_retest.py:31: AssertionError
+______ Recovery.test_ea010_bad_record_does_not_block_independent_cleanup _______
+
+self = <test_engineering_retest.Recovery testMethod=test_ea010_bad_record_does_not_block_independent_cleanup>
+
+    def test_ea010_bad_record_does_not_block_independent_cleanup(self):
+        self.prepare();good=self.recorded('b'*20);self.recorded()
+        for jid in ('a'*20,'b'*20):
+            value=m.cancellation(jid)
+            labels={'factory.managed':'true','factory.owner':m.OWNER,'factory.job_id':jid,
+                    'factory.role':'developer','factory.provider':'codex','factory.profile':'default',
+                    'factory.run_id':value['run_id'],'factory.request_hash':value['request_hash'],
+                    'factory.created_at':str(prior.NOW),'factory.timeout':'900'}
+            self.fake('POST','/containers/create?name='+m.job_name(jid),{'Image':prior.IMAGE,'Labels':labels})
+        m.cancellation_path('a'*20).write_text('{BROKEN')
+        rows=self.fake('GET','/containers/json');error=None
+        with patch.object(m,'streamed_containers',return_value=iter(rows)):
+            try:m.sweep_once()
+            except m.ApiError as exc:error=exc
+>       self.assertIsNone(error,'A single corrupt record must not abort the sweep')
+E       AssertionError: ApiError('Cancellation metadata unavailable') is not None : A single corrupt record must not abort the sweep
+
+tests/test_engineering_retest.py:46: AssertionError
+_______ Quota.test_ea008_exhaustion_beats_unknown_and_survives_envelope ________
+
+self = <test_engineering_retest.Quota testMethod=test_ea008_exhaustion_beats_unknown_and_survives_envelope>
+
+    def test_ea008_exhaustion_beats_unknown_and_survives_envelope(self):
+        raw=prior.response();raw['rateLimits']['primary']['usedPercent']=100
+        raw['rateLimitsByLimitId']={'other':{'limitId':'other'}}
+        data=m.codex_usage.normalize(raw,monitored='codex,other')
+>       self.assertEqual(data['status'],'exhausted')
+E       AssertionError: 'unknown' != 'exhausted'
+E       - unknown
+E       + exhausted
+
+tests/test_engineering_retest.py:57: AssertionError
+__________ Release.test_ea009_runtime_uses_verified_identity_not_tag ___________
+
+self = <test_engineering_retest.Release testMethod=test_ea009_runtime_uses_verified_identity_not_tag>
+
+    def test_ea009_runtime_uses_verified_identity_not_tag(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);prior.release_fixture(root)
+            prior.RuntimeVerification().proof(root,prior.IMAGE)
+            calls=[]
+            def command(*args):
+                calls.append(args)
+                if args[:3]==('docker','image','inspect'):
+                    return json.dumps([{'Id':prior.IMAGE,'Os':'linux','Architecture':'amd64'}])
+                return ''
+            with patch.object(prior.security,'command',side_effect=command),patch.object(prior.security,'verify_files') as hashes:
+                prior.evaluate(root,True)
+>           self.assertEqual(hashes.call_args.args[0],prior.IMAGE)
+E           AssertionError: 'factory-manager:locked' != 'sha256:1111111111111111111111111111111111111111111111111111111111111111'
+E           - factory-manager:locked
+E           + sha256:1111111111111111111111111111111111111111111111111111111111111111
+
+tests/test_engineering_retest.py:75: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_engineering_retest.py::Recovery::test_ea007_containerless_cancel_recovers_credentials_immediately
+FAILED tests/test_engineering_retest.py::Recovery::test_ea010_bad_record_does_not_block_independent_cleanup
+FAILED tests/test_engineering_retest.py::Quota::test_ea008_exhaustion_beats_unknown_and_survives_envelope
+FAILED tests/test_engineering_retest.py::Release::test_ea009_runtime_uses_verified_identity_not_tag
+4 failed in 0.15s
+
+SEC-001 actual original npm tar 7.5.22 runtime reproduction:
+sync extraction never completed (damaged=true)
+Original runtime test exit code: 1 (expected).

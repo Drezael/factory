@@ -101,9 +101,9 @@ def decision(buckets,monitored,minimum,ordinary):
     chosen=[buckets[key] for key in monitored]
     if ordinary is False or any(b['reached_type'] or b['spend_control_reached'] is True for b in chosen):
         return 'exhausted','provider_rejected'
-    if any(not b['windows'] for b in chosen):return 'unknown','no_reported_windows'
     if any(w['remaining_percent']<=minimum for b in chosen for w in b['windows']):
         return 'exhausted','rate_limit_reached_or_reserve_threshold'
+    if any(not b['windows'] for b in chosen):return 'unknown','no_reported_windows'
     return 'available','below_threshold'
 
 
@@ -157,7 +157,8 @@ def validate_result(value, *, monitored='codex', minimum=5, now=None, started=No
         ordinary=scalar_flag(value.get('ordinary_usage_allowed'))
         buckets=value.get('buckets')
         if type(buckets) is not dict or len(buckets)>32:raise ValueError('probe_contract_unsafe')
-        if value.get('status')=='unknown' and value.get('reason') in INDETERMINATE and not buckets and ordinary is not False:
+        if (value.get('status')=='unknown' and value.get('reason') in INDETERMINATE
+                and value.get('reason')!='no_reported_windows' and not buckets and ordinary is not False):
             return base(monitored,minimum)|unknown(value['reason'],safe=True)|{'checked_at':checked}
         projected={}
         for key,b in buckets.items():
@@ -187,8 +188,6 @@ def validate_result(value, *, monitored='codex', minimum=5, now=None, started=No
 def envelope(value, *, now, monitored='codex', minimum=5):
     try:
         output=base(watched(monitored),minimum)|value|{'checked_at':now}
-        if value.get('status')=='unknown' and value.get('reason') in INDETERMINATE:
-            output=base(watched(monitored),minimum)|unknown(value['reason'])|{'checked_at':now}
         validated=validate_result(output,monitored=monitored,minimum=minimum,now=now)
         if not validated['contract_safe']:
             return base(watched(monitored),minimum)|validated|{'checked_at':now}
