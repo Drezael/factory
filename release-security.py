@@ -11,6 +11,9 @@ import hashlib
 import json
 from pathlib import Path
 import subprocess
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from release_inventory_contract import validate_inventory, add_scope_arguments, scope_arguments, read_json
 
 
 def version(value):
@@ -36,18 +39,49 @@ def verify_files(image, files, python):
         raise ValueError('Remediation file hashes changed for '+image)
 
 
-def evaluate(root, verify=False):
-    evidence = json.loads((root/'remediation-evidence.json').read_text())
-    curl = json.loads((root/'curl-advisories.json').read_text())
-    with (root/'images.tsv').open() as file:
-        images = list(csv.DictReader(file,delimiter='\t'))
+class VerificationFailure(ValueError):
+    def __init__(self,message,images):
+        super().__init__(message)
+        self.images=images
+
+
+class SecurityFindingsFailure(VerificationFailure):
+    def __init__(self,images,findings):
+        super().__init__('Unresolved prioritized matches: '+json.dumps(findings),images)
+        self.findings=findings
+
+
+def evaluate(root, verify=False, *, components=None, image_prefix='factory-audit'):
+    images,validated_reports=validate_inventory(root,components=components,image_prefix=image_prefix)
+    evidence = read_json(root/'remediation-evidence.json')
+    curl = read_json(root/'curl-advisories.json')
+    if not isinstance(evidence,dict) or not isinstance(evidence.get('images'),dict) or not isinstance(curl,dict):
+        raise ValueError('Invalid policy evidence structure')
+    if any(not isinstance(key,str) or not __import__('re').fullmatch(r'sha256:[a-f0-9]{64}',key)
+           or not isinstance(proof,dict) for key,proof in evidence['images'].items()):
+        raise ValueError('Invalid remediation image mapping')
     decisions = []
     failures = []
-    for image in images:
+    verifications=[]
+    for row in images:
+        has_proof=bool(evidence['images'].get(row['image_id']))
+        verifications.append({'component':row['component'],'image':row['image'],'image_id':row['image_id'],
+            'platform':row['platform'],'image_identity_verified':False,'platform_verified':False,
+            'image_identity_verification':{'status':'not_run'},'platform_verification':{'status':'not_run'},
+            'runtime_hash_verification':{'status':'not_run' if has_proof else 'not_applicable','verified_files':0},
+            'remediation_verification':{'status':'not_run' if has_proof else 'not_applicable'},
+            'security_assessment':{'status':'not_run'}})
+    for index,image in enumerate(images):
         identity = image['image_id']
         proof = evidence['images'].get(identity,{})
+        files={}
         if proof:
+            if not isinstance(proof,dict):raise ValueError('Invalid remediation evidence')
+            if proof.get('kind') not in ('worker','n8n'):raise ValueError('Unsupported remediation proof kind')
             files = proof.get('files_sha256') or {}
+            if (not isinstance(files,dict) or any(not isinstance(p,str) or not p.startswith('/')
+                    or not isinstance(h,str) or not __import__('re').fullmatch(r'[a-f0-9]{64}',h) for p,h in files.items())):
+                raise ValueError('Invalid remediation runtime files')
             if proof.get('kind') == 'worker':
                 if ('/usr/bin/curl' not in files or '/usr/local/bin/python3.12' not in files
                         or not any(p.endswith('/libcurl.so.4') for p in files)
@@ -60,29 +94,45 @@ def evaluate(root, verify=False):
                         '/usr/lib/GraphicsMagick-1.3.49/modules-Q16/coders/svg.so',
                         '/usr/lib/GraphicsMagick-1.3.49/modules-Q16/coders/wpg.so'}.issubset(files):
                     raise ValueError('n8n proof lacks required runtime files')
-        if verify and proof:
-            actual = command('docker','image','inspect','--format','{{.Id}}',image['image'])
-            if actual != identity:
-                raise ValueError('Loaded image differs from remediation evidence')
-            verify_files(image['image'],proof['files_sha256'],proof['kind']=='worker')
-            if proof['kind']=='worker':
-                script = ("import ctypes,sys; assert sys.version_info[:3]==(3,12,16); "
-                          "libs=[ctypes.CDLL(p) for p in ('libcurl.so.4','libcurl-gnutls.so.4')]; "
-                          "[(setattr(lib.curl_version,'restype',ctypes.c_char_p), "
-                          "None if b'libcurl/8.23.0' in lib.curl_version() else sys.exit(1)) for lib in libs]")
-                command('docker','run','--rm','--network','none','--entrypoint','python3',image['image'],'-c',script)
-            if proof['kind']=='n8n':
-                runtime=command('docker','run','--rm','--network','none','--entrypoint','gm',image['image'],'version')
-                if 'GraphicsMagick 1.3.49 ' not in runtime:
-                    raise ValueError('GraphicsMagick vendor fixes missing from runtime')
-                source=evidence['graphicsmagick_source']
-                if not all(cve in source.get('vendor_news','') for cve in ('CVE-2026-103118','CVE-2026-56379')):
-                    raise ValueError('GraphicsMagick vendor advisory evidence missing')
-                command('docker','run','--rm','--network','none','--entrypoint','node',image['image'],
-                        '/opt/factory-security/verify-patches.mjs')
-        path = root/(identity.removeprefix('sha256:')+'.vulnerabilities.json.gz')
-        with gzip.open(path,'rt') as file:
-            matches = json.load(file)['matches']
+        checked=verifications[index]
+        if verify:
+            try:
+                checked['image_identity_verification']['status']='failed'
+                documents=json.loads(command('docker','image','inspect',image['image']))
+                if not isinstance(documents,list) or len(documents)!=1 or not isinstance(documents[0],dict) or documents[0].get('Id')!=identity:
+                    raise ValueError('Loaded image identity mismatch')
+                actual=documents[0]
+                checked['image_identity_verified']=True
+                checked['image_identity_verification']['status']='passed'
+                checked['platform_verification']['status']='failed'
+                if f"{actual.get('Os')}/{actual.get('Architecture')}"!=image['platform']:
+                    raise ValueError('Loaded image platform mismatch')
+                checked['platform_verified']=True;checked['platform_verification']['status']='passed'
+                if proof:
+                    checked['runtime_hash_verification']['status']='failed'
+                    verify_files(image['image'],files,proof['kind']=='worker')
+                    checked['runtime_hash_verification']={'status':'passed','verified_files':len(files)}
+                    checked['remediation_verification']['status']='failed'
+                    if proof['kind']=='worker':
+                        script = ("import ctypes,sys; assert sys.version_info[:3]==(3,12,16); "
+                                  "libs=[ctypes.CDLL(p) for p in ('libcurl.so.4','libcurl-gnutls.so.4')]; "
+                                  "[(setattr(lib.curl_version,'restype',ctypes.c_char_p), "
+                                  "None if b'libcurl/8.23.0' in lib.curl_version() else sys.exit(1)) for lib in libs]")
+                        command('docker','run','--rm','--network','none','--entrypoint','python3',image['image'],'-c',script)
+                    if proof['kind']=='n8n':
+                        runtime=command('docker','run','--rm','--network','none','--entrypoint','gm',image['image'],'version')
+                        if 'GraphicsMagick 1.3.49 ' not in runtime:
+                            raise ValueError('GraphicsMagick vendor fixes missing from runtime')
+                        source=evidence['graphicsmagick_source']
+                        if not all(cve in source.get('vendor_news','') for cve in ('CVE-2026-103118','CVE-2026-56379')):
+                            raise ValueError('GraphicsMagick vendor advisory evidence missing')
+                        command('docker','run','--rm','--network','none','--entrypoint','node',image['image'],
+                                '/opt/factory-security/verify-patches.mjs')
+
+                    checked['remediation_verification']['status']='passed'
+            except (ValueError,TypeError,KeyError,OSError,subprocess.SubprocessError) as error:
+                raise VerificationFailure('Runtime verification failed for '+image['image'],verifications) from error
+        matches=validated_reports[identity]['matches']
         for match in matches:
             advisory,artifact=match['vulnerability'],match['artifact']
             if advisory['severity']!='Critical' and not (advisory['severity']=='High' and advisory.get('fix',{}).get('state')=='fixed'):
@@ -113,18 +163,38 @@ def evaluate(root, verify=False):
                  'advisory':identifier,'severity':advisory['severity'],'status':fixed or 'unresolved'}
             decisions.append(row)
             if not fixed:failures.append(row)
+        count=sum(row['image']==image['image'] for row in failures)
+        checked['security_assessment']={'status':'failed' if count else 'passed','unresolved_prioritized_matches':count}
     if failures:
-        raise ValueError('Unresolved prioritized matches: '+json.dumps(failures))
+        raise SecurityFindingsFailure(verifications,failures)
     return {'policy':'Every Critical match and every High match with a vendor fix must be absent or have a verified source fix or authoritative rejected identifier with retained hardening; no accepted-risk waivers.',
-            'unresolved_prioritized_matches':0,'verified_runtime_hashes':verify,'resolved_scanner_matches':decisions}
+            'unresolved_prioritized_matches':0,
+            'verification_requested':verify,'inventory_scope':'full' if components is None else 'partial',
+            'full_release_scope':components is None,'images':verifications,
+            'verified_runtime_hashes':bool(verify and any(v['runtime_hash_verification']['verified_files'] for v in verifications)),
+            'verified_files':sum(v['runtime_hash_verification']['verified_files'] for v in verifications),
+            'resolved_scanner_matches':decisions}
 
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('inventory',type=Path)
     parser.add_argument('--verify',action='store_true')
-    args=parser.parse_args()
-    print(json.dumps(evaluate(args.inventory,args.verify),indent=2,sort_keys=True))
+    add_scope_arguments(parser)
+    args=parser.parse_args();components=scope_arguments(parser,args)
+    try:result=evaluate(args.inventory,args.verify,components=components,image_prefix=args.image_prefix)
+    except SecurityFindingsFailure as error:
+        print(json.dumps({'status':'failed','verification_requested':args.verify,'inventory_scope':args.scope,
+              'images':error.images,'unresolved_prioritized_matches':len(error.findings),'findings':error.findings},indent=2))
+        raise SystemExit(1) from None
+    except VerificationFailure as error:
+        print(json.dumps({'status':'failed','verification_requested':args.verify,'inventory_scope':args.scope,'images':error.images},indent=2))
+        raise SystemExit(1) from None
+    except ValueError:
+        print(json.dumps({'status':'failed','verification_requested':args.verify,'inventory_scope':args.scope,
+                          'reason':'invalid_inventory_or_policy_evidence'}))
+        raise SystemExit(1) from None
+    print(json.dumps(result,indent=2,sort_keys=True))
 
 
 if __name__=='__main__':main()

@@ -1,0 +1,40 @@
+{
+  "images": {
+    "sha256:b9135a269cb3eb9d68915646b67053ecf1314160e104af7362a56c56eaef26ea": {
+      "kind": "worker",
+      "curl_version": "8.23.0",
+      "python_version": "3.12.16",
+      "curl_source_sha256": "8dadd7d2536a314f982ad05a651b713f426bf7d02cc2c76cffb9796f2218e6c5",
+      "files_sha256": {
+        "/usr/bin/curl": "5c5e0539b2434c7e4a0c571cc2c5418f30cee960df61878949510b488f4403bd",
+        "/usr/lib/x86_64-linux-gnu/libcurl-gnutls.so.4": "f970c26c30abaf3a3101c7efc115c0697ec09c6908efe5bdc181875f162c4e2f",
+        "/usr/lib/x86_64-linux-gnu/libcurl.so.4": "c44e4f34f64774b438d423a9f5f5ad303bc9642e3a47aab2958cc360c8ff6588",
+        "/usr/local/bin/python3.12": "0e6475dfda68a9b2d93501449fc47593ca169010e8f4881577b97463fd0c1263"
+      }
+    },
+    "sha256:0c2edcfc305407bce72541302a09286d466fd2bad08d8db7045f13a5a04d3894": {
+      "kind": "worker",
+      "curl_version": "8.23.0",
+      "python_version": "3.12.16",
+      "curl_source_sha256": "8dadd7d2536a314f982ad05a651b713f426bf7d02cc2c76cffb9796f2218e6c5",
+      "files_sha256": {
+        "/usr/bin/curl": "5c5e0539b2434c7e4a0c571cc2c5418f30cee960df61878949510b488f4403bd",
+        "/usr/lib/x86_64-linux-gnu/libcurl-gnutls.so.4": "f970c26c30abaf3a3101c7efc115c0697ec09c6908efe5bdc181875f162c4e2f",
+        "/usr/lib/x86_64-linux-gnu/libcurl.so.4": "c44e4f34f64774b438d423a9f5f5ad303bc9642e3a47aab2958cc360c8ff6588",
+        "/usr/local/bin/python3.12": "0e6475dfda68a9b2d93501449fc47593ca169010e8f4881577b97463fd0c1263"
+      }
+    },
+    "sha256:e7598f73927a6abf25054074573d8505e0b07fb72cf69b5a595d8257380d3b02": {
+      "kind": "worker",
+      "curl_version": "8.23.0",
+      "python_version": "3.12.16",
+      "curl_source_sha256": "8dadd7d2536a314f982ad05a651b713f426bf7d02cc2c76cffb9796f2218e6c5",
+      "files_sha256": {
+        "/usr/bin/curl": "5c5e0539b2434c7e4a0c571cc2c5418f30cee960df61878949510b488f4403bd",
+        "/usr/lib/x86_64-linux-gnu/libcurl-gnutls.so.4": "f970c26c30abaf3a3101c7efc115c0697ec09c6908efe5bdc181875f162c4e2f",
+        "/usr/lib/x86_64-linux-gnu/libcurl.so.4": "c44e4f34f64774b438d423a9f5f5ad303bc9642e3a47aab2958cc360c8ff6588",
+        "/usr/local/bin/python3.12": "0e6475dfda68a9b2d93501449fc47593ca169010e8f4881577b97463fd0c1263"
+      }
+    }
+  }
+}

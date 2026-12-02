@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/mnt/e/github/factory/release-audit.py", line 163, in <module>
+    main()
+  File "/mnt/e/github/factory/release-audit.py", line 151, in main
+    subprocess.run([sys.executable, str(Path(__file__).with_name("release-security.py")),
+  File "/usr/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/usr/bin/python3', '/mnt/e/github/factory/release-security.py', '/home/gerald/factory-systemabnahme/evidence/engineering-20261202/images', '--verify', '--scope', 'partial', '--image-prefix', 'factory-audit', '--component', 'manager=factory-engineering-manager:locked', '--component', 'codex=factory-engineering-codex:locked', '--component', 'claude=factory-engineering-claude:locked', '--component', 'gemini=factory-engineering-gemini:locked']' returned non-zero exit status 1.

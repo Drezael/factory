@@ -36,7 +36,7 @@ COPY --from=crypto-build /out/licenses/ /usr/share/licenses/factory-crypto/
 COPY --from=crypto-build /out/build-inputs/ /usr/share/factory-crypto/build-inputs/
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
-COPY --chmod=0644 server.py smoke.py codex-seccomp.json claude_usage.py registry_credentials.py registry_cli.py ./
+COPY --chmod=0644 server.py smoke.py codex-seccomp.json claude_usage.py codex_usage.py registry_credentials.py registry_cli.py ./
 COPY --chmod=0644 licenses/ /usr/share/licenses/factory-crypto/
 EXPOSE 8080
 CMD ["python3", "/app/server.py"]

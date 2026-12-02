@@ -24,6 +24,7 @@ import uuid
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import claude_usage
+import codex_usage
 import registry_credentials
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlencode, urlsplit, parse_qs, quote
@@ -295,6 +296,9 @@ def delete_checkout(job_id, *, run_id=None, fingerprint=None):
 
 def reconcile_checkout(job_id, *, run_id=None, fingerprint=None):
     """An interrupted helper is never resumed with old credentials."""
+    if cancellation(job_id):
+        cleanup_cancelled(job_id)
+        return True
     if job_id in PREPARING_JOBS:
         return False
     info = checkout_info(job_id)
@@ -317,6 +321,8 @@ def reconcile_checkout(job_id, *, run_id=None, fingerprint=None):
 
 
 def pending_checkout(job_id):
+    decision=cancellation(job_id)
+    if decision:return cancelled_status(job_id,decision)
     record = read_workspace(job_id)
     helper = checkout_info(job_id)
     preparation = PREPARING_JOBS.get(job_id)
@@ -338,7 +344,7 @@ def container_logs(container_id, lines=80, *, truncate=True):
     return logs[-50000:] if truncate else logs
 
 
-def read_worker_result(job_id):
+def read_worker_result(job_id, *, decoder=json.loads):
     if not JOB_ID.fullmatch(job_id or ''):
         return None
     try:
@@ -354,7 +360,7 @@ def read_worker_result(job_id):
             data = output.read(MAX_RESULT_BYTES + 1)
         if len(data) > MAX_RESULT_BYTES:
             raise ValueError('Worker result exceeds 240 KiB')
-        result = json.loads(data)
+        result = decoder(data)
         if not isinstance(result, dict):
             raise ValueError('Worker result must be a JSON object')
         return result
@@ -401,15 +407,21 @@ def job_info(info, *, include_logs=True):
             out['logs_tail'] = exc.message
         if raw_status in ('exited', 'dead'):
             try:
-                out['result'] = read_worker_result(out['job_id'])
+                strict_codex=labels.get('factory.provider')=='codex' and labels.get('factory.role')=='limit-check'
+                decoder=codex_usage.loads if strict_codex else json.loads
+                out['result'] = read_worker_result(out['job_id'],decoder=decoder) if strict_codex else read_worker_result(out['job_id'])
                 # Preserve results from quota probes and older worker images.
                 if out['result'] is None:
                     for line in reversed(logs.splitlines()):
                         if line.startswith('FACTORY_RESULT='):
-                            out['result'] = json.loads(line.removeprefix('FACTORY_RESULT='))
+                            out['result'] = decoder(line.removeprefix('FACTORY_RESULT='))
                             break
             except (ValueError, OSError):
                 out['result'] = {'status': 'error', 'summary': 'Invalid, unreadable or oversized worker result'}
+    jid=labels.get('factory.job_id','')
+    decision=cancellation(jid) if JOB_ID.fullmatch(jid) else None
+    if decision and not decision.get('completed_before_cancel'):
+        out.update(cancelled_status(jid,decision))
     return out
 
 
@@ -603,6 +615,16 @@ def _probe_result(container):
                         or len(json.dumps(result,allow_nan=False).encode())>32768):
                     return claude_usage.unknown('probe_contract_unsafe')
                 return claude_usage.validate_result(result,minimum=LIMIT_MIN_REMAINING_PERCENT)
+            if container['Labels'].get('factory.provider')=='codex':
+                labels=info.get('Config',{}).get('Labels',{})
+                if (labels.get('factory.provider')!='codex' or labels.get('factory.profile')!=container['Labels'].get('factory.profile')
+                        or labels.get('factory.auth_generation')!=container['Labels'].get('factory.auth_generation')
+                        or container.get('Id') is not None and info.get('Id')!=container['Id']
+                        or not isinstance(labels.get('factory.probe_image'),str)
+                        or info.get('Image')!=labels['factory.probe_image']):
+                    return codex_usage.unknown('probe_contract_unsafe')
+                return codex_usage.validate_result(result,monitored=LIMIT_CODEX_BUCKETS,minimum=LIMIT_MIN_REMAINING_PERCENT,
+                    now=time.time(),started=int(labels.get('factory.created_at','0')),timeout=LIMIT_CHECK_TIMEOUT_SEC)
             return result
     except (EngineError, ApiError, KeyError, ValueError, TypeError, OverflowError, RecursionError):
         pass
@@ -618,6 +640,31 @@ def claude_worker_image():
             or not isinstance(image_id,str) or not 0<len(image_id)<=128):
         raise ApiError(409,'Claude worker image lacks usage contract 1')
     return metadata
+
+
+def codex_worker_image(reference=None):
+    reference=reference or f'{IMAGE_PREFIX}-codex:{IMAGE_TAG}'
+    metadata=engine('GET','/images/'+quote(reference,safe='')+'/json')
+    if not isinstance(metadata,dict):raise ApiError(409,'Invalid Codex worker image metadata')
+    config=metadata.get('Config');identity=metadata.get('Id')
+    labels=config.get('Labels') if isinstance(config,dict) else None
+    if (not isinstance(identity,str) or not re.fullmatch(r'sha256:[a-f0-9]{64}',identity)
+            or not isinstance(labels,dict) or labels.get('factory.codex.credential-policy')!='deny-auth-v1'):
+        raise ApiError(409,'Codex image lacks immutable identity or managed credential policy')
+    if reference.startswith('sha256:') and identity!=reference:
+        raise ApiError(409,'Codex image identity mismatch')
+    return metadata
+
+
+def verify_codex_dispatch_image(info):
+    labels=info['Config']['Labels'];job_id=labels['factory.job_id']
+    record=read_workspace(job_id) or {};expected=record.get('codex_image_id')
+    if (not isinstance(expected,str) or not re.fullmatch(r'sha256:[a-f0-9]{64}',expected)
+            or labels.get('factory.codex_image')!=expected or info.get('Image')!=expected
+            or labels.get('factory.request_hash',record.get('request_hash'))!=record.get('request_hash')
+            or labels.get('factory.run_id')!=record.get('run_id')):
+        raise ApiError(429,'Codex image/dispatch binding changed; retry preparation')
+    codex_worker_image(expected)
 
 
 def limit_snapshot(provider, profile, containers=None):
@@ -671,6 +718,27 @@ def limit_snapshot(provider, profile, containers=None):
         return base|{'status':result['status'],'fresh':age<LIMIT_REFRESH_SEC and not expired,
                      'age_seconds':int(age),'checked_at':checked,'details':result,
                      'reason':'reset_expired' if expired else result.get('reason')}
+    if provider=='codex':
+        labels=item['Labels'];generation=auth_generation(provider,profile)
+        base={'provider':provider,'profile':profile,'fresh':False,'contract_safe':False,
+              'last_attempt_at':int(labels.get('factory.created_at','0'))}
+        if not generation or labels.get('factory.auth_generation')!=generation:
+            return base|{'status':'unknown','reason':'profile_changed'}
+        if item.get('State') in ACTIVE_STATES:return base|{'status':'checking'}
+        data=_probe_result(item)
+        data=codex_usage.validate_result(data,monitored=LIMIT_CODEX_BUCKETS,minimum=LIMIT_MIN_REMAINING_PERCENT,
+             now=time.time(),started=base['last_attempt_at'],timeout=LIMIT_CHECK_TIMEOUT_SEC)
+        if generation!=auth_generation(provider,profile):return base|{'status':'unknown','reason':'profile_changed'}
+        # Re-read time after all potentially blocking result/auth operations.
+        now=time.time()
+        reason=codex_usage.freshness(data,now=now,started=base['last_attempt_at'],
+                                     timeout=LIMIT_CHECK_TIMEOUT_SEC,ttl=LIMIT_REFRESH_SEC)
+        safe=data.get('contract_safe',False)
+        if reason=='probe_contract_unsafe':safe=False
+        return base|{'status':data['status'],'fresh':safe and reason is None,'contract_safe':safe,
+            'checked_at':data.get('checked_at'),'details':data,
+            'age_seconds':max(0,now-data['checked_at']) if codex_usage.timestamp(data.get('checked_at')) else None,
+            'reason':reason or data.get('reason')}
     generation = auth_generation(provider, profile)
     if not generation or item['Labels'].get('factory.auth_generation') != generation:
         return {'provider':provider, 'profile':profile, 'status':'unknown', 'fresh':False, 'reason':'profile_changed'}
@@ -702,7 +770,8 @@ def limit_availability(provider, role, containers=None):
     elif snapshot['status'] == 'checking':
         available = False
     else:
-        available = provider!='claude' and LIMIT_UNKNOWN_POLICY == 'allow' and snapshot['status'] == 'unknown'
+        available = (provider!='claude' and LIMIT_UNKNOWN_POLICY == 'allow' and snapshot['status'] == 'unknown'
+                     and (provider!='codex' or snapshot.get('contract_safe') is True and snapshot['fresh']))
         # A stale positive observation does not qualify, even with allow policy.
     return {'available': available, **snapshot,
             'reason': snapshot.get('reason') or snapshot.get('details', {}).get('reason', '')}
@@ -792,9 +861,9 @@ def _prepare_limit_probe(provider, profile, *, automatic=False):
     generation=auth_generation(provider,profile)
     image=f'{IMAGE_PREFIX}-{provider}:{IMAGE_TAG}'
     metadata=None
-    if provider=='claude':
-        metadata=claude_worker_image()
-        if not generation:raise ApiError(409,'Claude quota login generation missing')
+    if provider in ('claude','codex'):
+        metadata=claude_worker_image() if provider=='claude' else codex_worker_image()
+        if not generation:raise ApiError(409,'Quota login generation missing')
     job_id = uuid.uuid4().hex[:20]
     labels = {
         'factory.managed': 'true', 'factory.owner': OWNER,
@@ -807,6 +876,7 @@ def _prepare_limit_probe(provider, profile, *, automatic=False):
     if provider=='claude':
         labels.update({'factory.auth_generation':generation,'factory.claude-usage-contract':'1',
                        'factory.probe_image':metadata['Id']})
+    if provider=='codex':labels['factory.probe_image']=metadata['Id']
     workspace=WORKSPACE_ROOT/job_id
     try:
         workspace.mkdir(mode=0o750)
@@ -819,7 +889,7 @@ def _prepare_limit_probe(provider, profile, *, automatic=False):
         delete_workspace(job_id)
         raise ApiError(409,'Cannot safely prepare quota probe profile/workspace')
     config = {
-        'Image': metadata['Id'] if provider=='claude' else f'{IMAGE_PREFIX}-{provider}:{IMAGE_TAG}',
+        'Image': metadata['Id'] if metadata else f'{IMAGE_PREFIX}-{provider}:{IMAGE_TAG}',
         'Entrypoint': ['python3', '/opt/factory/limits.py'],
         'Env': [f'FACTORY_LIMIT_PROVIDER={provider}', 'HOME=/auth',
                 'CODEX_HOME=/auth', 'CLAUDE_CONFIG_DIR=/auth/.claude',
@@ -846,11 +916,20 @@ def _prepare_limit_probe(provider, profile, *, automatic=False):
     try:
         ctr=engine('POST','/containers/create?'+urlencode({'name':job_name(job_id)}),config)
         if generation!=auth_generation(provider,profile):
-            raise ApiError(409,'Claude login changed before quota probe start')
+            raise ApiError(409,'Login changed before quota probe start')
+        if provider=='codex':
+            actual=engine('GET',f'/containers/{ctr["Id"]}/json')
+            if actual.get('Image')!=metadata['Id']:raise ApiError(409,'Quota probe image changed')
+            if generation!=auth_generation(provider,profile):raise ApiError(409,'Quota probe login changed')
         engine('POST',f'/containers/{ctr["Id"]}/start')
     except Exception:
         try:
             if ctr:engine('DELETE',f'/containers/{ctr["Id"]}?force=true&v=true')
+            else:
+                try:orphan=inspected(job_id)
+                except ApiError as missing:
+                    if missing.code!=404:raise
+                else:engine('DELETE',f'/containers/{orphan["Id"]}?force=true&v=true')
         finally:delete_workspace(job_id)
         raise
     PROBE_FAILURES.pop((str(WORKSPACE_ROOT),provider,profile),None)
@@ -907,16 +986,141 @@ def workspace_metadata(job_id):
 
 def read_workspace(job_id):
     try:
-        return json.loads(workspace_metadata(job_id).read_text(encoding='utf-8'))
+        record=json.loads(workspace_metadata(job_id).read_text(encoding='utf-8'))
+        if record.get('preparation_cancelled') and cancellation(job_id) is None:
+            durable_json(cancellation_path(job_id),{'version':1,'job_id':job_id,
+                'run_id':record.get('run_id'),'request_hash':record.get('request_hash'),
+                'cancelled_at':time.time(),'terminal_status':'failed','completed_before_cancel':False})
+        return record
     except FileNotFoundError:
         return None
 
 
+def durable_json(target, data):
+    temporary = target.with_name(target.name+'.'+uuid.uuid4().hex+'.tmp')
+    try:
+        fd = os.open(temporary, os.O_WRONLY|os.O_CREAT|os.O_EXCL, 0o600)
+        with os.fdopen(fd,'w') as stream:
+            json.dump(data,stream);stream.flush();os.fsync(stream.fileno())
+        os.replace(temporary,target)
+        directory = os.open(target.parent,os.O_RDONLY|os.O_DIRECTORY)
+        try:os.fsync(directory)
+        finally:os.close(directory)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
 def save_workspace(job_id, data):
-    target = workspace_metadata(job_id)
-    temp = target.with_suffix('.tmp')
-    temp.write_text(json.dumps(data), encoding='utf-8')
-    temp.replace(target)
+    durable_json(workspace_metadata(job_id),data)
+
+
+def cancellation_path(job_id):
+    if not JOB_ID.fullmatch(job_id):raise ApiError(400,'Invalid job ID')
+    root=WORKSPACE_ROOT/'.factory-cancellations'
+    root.mkdir(mode=0o700,exist_ok=True)
+    return root/(job_id+'.json')
+
+
+def cancellation(job_id):
+    try:
+        value=json.loads(cancellation_path(job_id).read_text())
+        if (not isinstance(value,dict) or value.get('job_id')!=job_id or value.get('version')!=1
+                or value.get('request_hash') is not None and not re.fullmatch(r'[a-f0-9]{64}',value['request_hash'])
+                or value.get('run_id') is not None and (not re.fullmatch(r'[a-f0-9]{24}',value['run_id'])
+                                                       or value['run_id'][:20]!=job_id)):
+            raise ValueError('invalid cancellation record')
+        return value
+    except FileNotFoundError:return None
+    except (OSError,ValueError,TypeError):raise ApiError(503,'Cancellation metadata unavailable') from None
+
+
+def assert_not_cancelled(job_id, run_id=None, fingerprint=None):
+    decision=cancellation(job_id)
+    record=read_workspace(job_id)
+    # Old checkout-only cancellations remain fail closed, even before migration.
+    if decision or record and record.get('preparation_cancelled'):
+        if decision and (run_id is not None and decision.get('run_id')!=run_id
+                         or fingerprint is not None and decision.get('request_hash') not in (None,fingerprint)):
+            raise ApiError(409,'Job ID belongs to another cancelled dispatch')
+        raise ApiError(409,'Dispatch was cancelled; use a new run ID for a new job')
+
+
+def cancelled_status(job_id, decision):
+    return {'job_id':job_id,'status':decision.get('terminal_status','failed'),
+            'provider':decision.get('provider'),'role':decision.get('role'),'stage':decision.get('stage','model'),
+            'cancelled':not decision.get('completed_before_cancel',False),
+            'cancellation_recorded':True,
+            'result':{'status':'error','summary':'Job cancelled'} if not decision.get('completed_before_cancel') else None}
+
+
+def clear_job_seed(job_id):
+    seed=WORKSPACE_ROOT/'.login-seeds'/job_id
+    if seed.is_symlink():seed.unlink()
+    elif seed.is_dir():shutil.rmtree(seed)
+
+
+def cleanup_cancelled(job_id):
+    decision=cancellation(job_id)
+    for candidate in (checkout_info(job_id),):
+        if candidate and decision and decision.get('request_hash') is not None:
+            labels=candidate['Config']['Labels']
+            if labels.get('factory.request_hash',decision['request_hash'] if decision.get('run_id') is None else None)!=decision['request_hash']:
+                raise ApiError(409,'Cancellation checkout identity mismatch')
+    if job_id in PREPARING_JOBS:CANCELLED_PREPARATIONS.add(job_id)
+    delete_checkout(job_id)
+    try:info=inspected(job_id)
+    except ApiError as exc:
+        if exc.code!=404:raise
+        info=None
+    if info is not None:
+        labels=info['Config']['Labels']
+        if decision and decision.get('request_hash') is not None and (
+                labels.get('factory.request_hash',decision['request_hash'] if decision.get('run_id') is None else None)!=decision['request_hash']
+                or decision.get('run_id') is not None and labels.get('factory.run_id')!=decision['run_id']):
+            raise ApiError(409,'Cancellation model identity mismatch')
+        state=info['State']['Status']
+        if state=='created':
+            engine('DELETE',f'/containers/{info["Id"]}?force=true&v=true');info=None
+        elif state in ('running','restarting','paused'):
+            if state=='paused':engine('POST',f'/containers/{info["Id"]}/unpause')
+            engine('POST',f'/containers/{info["Id"]}/stop?t=3')
+            info=inspected(job_id)
+            if info['State']['Status'] in ACTIVE_STATES:raise ApiError(503,'Cancellation cleanup incomplete')
+    clear_job_seed(job_id)
+    if info is None:clear_pending_workspace(job_id)
+    return info
+
+
+def cancel_job(job_id):
+    with CREATE_LOCK:
+        decision=cancellation(job_id)
+        record=read_workspace(job_id)
+        decision=decision or cancellation(job_id)
+        try:info=inspected(job_id)
+        except ApiError as exc:
+            if exc.code!=404:raise
+            info=None
+        helper=checkout_info(job_id)
+        labels=(info or helper or {}).get('Config',{}).get('Labels',PREPARING_JOBS.get(job_id,{}))
+        if not decision:
+            if not record and not labels:raise ApiError(404,'Job not found')
+            fingerprint=(record or {}).get('request_hash',labels.get('factory.request_hash'))
+            run_id=(record or {}).get('run_id',labels.get('factory.run_id'))
+            if labels.get('factory.request_hash') and fingerprint!=labels['factory.request_hash']:
+                raise ApiError(409,'Cancellation dispatch identity mismatch')
+            completed=info is not None and info['State']['Status'] in ('exited','dead')
+            decision={'version':1,'job_id':job_id,'run_id':run_id,'request_hash':fingerprint,
+                      'cancelled_at':time.time(),'completed_before_cancel':completed,
+                      'provider':labels.get('factory.provider'),'role':labels.get('factory.worker_role',labels.get('factory.role')),
+                      'stage':'checkout' if helper is not None or job_id in PREPARING_JOBS else 'model',
+                      'terminal_status':job_info(info,include_logs=False)['status'] if completed else 'failed'}
+            # This decision survives all workspace/result/ack/retention deletion.
+            # Tombstones are never automatically expired or removed by job APIs.
+            durable_json(cancellation_path(job_id),decision)
+        info=cleanup_cancelled(job_id)
+        if info and decision.get('completed_before_cancel'):
+            return job_info(info)|{'cancellation_recorded':True,'cancelled':False}
+        return (job_info(info) if info else {})|cancelled_status(job_id,decision)
 
 
 def quarantine_root():
@@ -1054,7 +1258,10 @@ def retire_pending_claude(provider,profile,current):
 
 def final_model_start(info):
     labels = info['Config']['Labels']
+    assert_not_cancelled(labels['factory.job_id'],labels.get('factory.run_id'),labels.get('factory.request_hash'))
     provider, role, profile = (labels.get('factory.provider'), labels.get('factory.role'), labels.get('factory.profile'))
+    if provider=='codex':
+        verify_codex_dispatch_image(info)
     if role == 'smoke':
         return
     if provider == 'claude':
@@ -1066,9 +1273,22 @@ def final_model_start(info):
     admission = limit_availability(provider,role)
     if not admission['available'] or labels.get('factory.auth_generation') != auth_generation(provider,profile):
         raise ApiError(429,'Final admission: quota unavailable or login changed; retry dispatch')
+    if provider=='codex':
+        assert_not_cancelled(labels['factory.job_id'],labels.get('factory.run_id'),labels.get('factory.request_hash'))
+        if labels.get('factory.auth_generation')!=auth_generation(provider,profile):
+            raise ApiError(429,'Codex final admission: login changed')
+        if LIMIT_ENABLED:
+            reason=codex_usage.freshness(admission.get('details',{}),now=time.time(),
+                started=admission.get('last_attempt_at'),timeout=LIMIT_CHECK_TIMEOUT_SEC,ttl=LIMIT_REFRESH_SEC)
+            if not admission.get('contract_safe') or reason:
+                raise ApiError(429,'Codex final admission: measurement expired or unsafe; refresh quota and retry')
 
 
-def start_model_container(info):
+def start_model_container(info, *, _locked=False):
+    if not _locked:
+        with CREATE_LOCK:return start_model_container(info,_locked=True)
+    labels=info['Config']['Labels']
+    assert_not_cancelled(labels['factory.job_id'],labels.get('factory.run_id'),labels.get('factory.request_hash'))
     if info['State']['Status']!='created':return
     try:
         final_model_start(info)
@@ -1079,7 +1299,10 @@ def start_model_container(info):
     engine('POST',f'/containers/{info["Id"]}/start')
 
 
-def resume_job(job_id, run_id, fingerprint):
+def resume_job(job_id, run_id, fingerprint, *, _locked=False):
+    if not _locked:
+        with CREATE_LOCK:return resume_job(job_id,run_id,fingerprint,_locked=True)
+    assert_not_cancelled(job_id,run_id,fingerprint)
     try:
         info = inspected(job_id)
     except ApiError as exc:
@@ -1090,7 +1313,7 @@ def resume_job(job_id, run_id, fingerprint):
     if labels.get('factory.run_id') != run_id or labels.get('factory.request_hash') != fingerprint:
         raise ApiError(409, 'Job ID belongs to a different dispatch request')
     if job_info(info, include_logs=False)['status'] == 'pending':
-        start_model_container(info)
+        start_model_container(info,_locked=True)
         info = inspected(job_id)
     return job_info(info, include_logs=False)
 
@@ -1146,10 +1369,11 @@ def create_job(payload):
         job_id = run_id[:20] if run_id else uuid.uuid4().hex[:20]
         if job_id in PREPARING_JOBS:
             raise ApiError(429,'Dispatch checkout is still in progress; poll status before retry')
+        assert_not_cancelled(job_id,run_id,fingerprint)
         if repo:
             reconcile_checkout(job_id,run_id=run_id,fingerprint=fingerprint if run_id else None)
         if run_id:
-            previous = resume_job(job_id, run_id, fingerprint)
+            previous = resume_job(job_id, run_id, fingerprint,_locked=True)
             if previous is not None:
                 return previous
         if (read_workspace(job_id) or {}).get('preparation_cancelled'):
@@ -1191,10 +1415,8 @@ def create_job(payload):
         image = f'{IMAGE_PREFIX}-{provider}:{IMAGE_TAG}'
         if provider=='claude' and role!='smoke':
             image=claude_worker_image()['Id']
-        if provider == 'codex' and role != 'smoke':
-            metadata = engine('GET', '/images/' + quote(image, safe='') + '/json')
-            if (metadata.get('Config', {}).get('Labels') or {}).get('factory.codex.credential-policy') != 'deny-auth-v1':
-                raise ApiError(409, 'Codex image lacks the managed credential policy; rebuild with ./factory.sh build-workers codex')
+        if provider == 'codex':
+            image=codex_worker_image()['Id']
         labels = {
             'factory.managed': 'true',
             'factory.owner': OWNER,
@@ -1208,6 +1430,7 @@ def create_job(payload):
         }
         if profile:
             labels['factory.auth_generation']=generation
+        if provider=='codex':labels['factory.codex_image']=image
         if run_id:
             labels.update({'factory.run_id':run_id,'factory.request_hash':fingerprint})
         if provider == 'codex':
@@ -1251,7 +1474,7 @@ def create_job(payload):
                     raise ApiError(429, 'Workspace capacity exhausted; check retained jobs and available disk space')
             if not reservation:
                 save_workspace(job_id, {'created':int(labels['factory.created_at']), 'timeout': timeout,
-                    'requires_ack': bool(run_id), 'request_hash':fingerprint})
+                    'requires_ack': bool(run_id), 'request_hash':fingerprint, 'run_id':run_id})
             if workspace.is_symlink() or (workspace.exists() and not reservation):
                 raise ApiError(409, 'Existing workspace has no matching reservation')
             if not workspace.exists():
@@ -1271,6 +1494,9 @@ def create_job(payload):
                 'Run sudo ./factory.sh repair-workspaces and sudo ./factory.sh doctor. '
                 f'Filesystem error: {exc.strerror or type(exc).__name__}'
             ) from exc
+        if provider=='codex':
+            record=read_workspace(job_id);record['codex_image_id']=image;record['run_id']=run_id
+            save_workspace(job_id,record)
         mounts = [
             {'Type': 'bind', 'Source': str(HOST_WORKSPACE_ROOT / job_id),
              'Target': '/workspace', 'ReadOnly': False},
@@ -1338,10 +1564,14 @@ def create_job(payload):
                 checkout['HostConfig']={**config['HostConfig'],'Mounts':mounts[:1]}
                 checkout['Labels']={**labels,'factory.role':'checkout','factory.worker_role':role}
                 try:
-                    helper=engine('POST','/containers/create?'+urlencode({'name':job_name(job_id)+'-checkout'}),checkout)
-                    if job_id in CANCELLED_PREPARATIONS or generation!=auth_generation(provider,profile) and profile:
-                        raise ApiError(409,'Checkout cancelled or login changed')
-                    engine('POST',f'/containers/{helper["Id"]}/start')
+                    with CREATE_LOCK:
+                        assert_not_cancelled(job_id,run_id,fingerprint)
+                        helper=engine('POST','/containers/create?'+urlencode({'name':job_name(job_id)+'-checkout'}),checkout)
+                        if job_id in CANCELLED_PREPARATIONS or generation!=auth_generation(provider,profile) and profile:
+                            raise ApiError(409,'Checkout cancelled or login changed')
+                        if provider=='codex':
+                            verify_codex_dispatch_image(engine('GET',f'/containers/{helper["Id"]}/json'))
+                        engine('POST',f'/containers/{helper["Id"]}/start')
                     deadline=time.monotonic()+240
                     while True:
                         if job_id in CANCELLED_PREPARATIONS:
@@ -1378,6 +1608,7 @@ def create_job(payload):
             seed=WORKSPACE_ROOT/'.login-seeds'/job_id
             if seed.is_dir():shutil.rmtree(seed)
             raise ApiError(409,'Login changed before job start')
+        assert_not_cancelled(job_id,run_id,fingerprint)
         url = '/containers/create?' + urlencode({'name': job_name(job_id)})
         try:
             container = engine('POST', url, config)
@@ -1386,9 +1617,7 @@ def create_job(payload):
                 clear_pending_workspace(job_id)
                 raise ApiError(503, f'Agent image missing: {image}. Run ./factory.sh build-agents') from exc
             raise
-        if role!='smoke':
-            start_model_container(engine('GET',f'/containers/{container["Id"]}/json'))
-        else:engine('POST',f'/containers/{container["Id"]}/start')
+        start_model_container(engine('GET',f'/containers/{container["Id"]}/json'),_locked=True)
         LOG.info('Started provider=%s role=%s job=%s repo=%s', provider, role, job_id, repo or '(new)')
         return {'job_id': job_id, 'provider': provider, 'role': role, 'status': 'running',
                 'status_url': f'/jobs/{job_id}', 'container_id': container['Id'][:12]}
@@ -1401,6 +1630,12 @@ def sweep_once():
         job_id = labels.get('factory.job_id', '')
         if not JOB_ID.fullmatch(job_id):
             continue
+        if cancellation(job_id):
+            try:
+                with CREATE_LOCK:cleanup_cancelled(job_id)
+            except (ApiError,EngineError,OSError):
+                LOG.warning('Cancellation cleanup pending for %s',job_id)
+            if container.get('State') in ACTIVE_STATES:continue
         if labels.get('factory.role') == 'checkout':
             try:
                 with CREATE_LOCK:
@@ -1623,21 +1858,12 @@ class Handler(BaseHTTPRequestHandler):
                 delete_workspace(job_id)
             return 200, {'job_id': job_id, 'removed': True}
         if self.command == 'POST' and suffix == '/cancel':
-            with CREATE_LOCK:
-                helper = checkout_info(job_id)
-                if job_id in PREPARING_JOBS or helper is not None:
-                    if self.read_json() != {}:
-                        raise ApiError(400,'Use an empty JSON body for cancellation')
-                    if job_id in PREPARING_JOBS:
-                        CANCELLED_PREPARATIONS.add(job_id)
-                    delete_checkout(job_id)
-                    record = read_workspace(job_id)
-                    if record:
-                        record['preparation_cancelled'] = True
-                        save_workspace(job_id,record)
-                    clear_pending_workspace(job_id)
-                    return 200, {'job_id':job_id,'status':'failed','stage':'checkout',
-                                 'result':{'status':'error','summary':'Checkout cancelled'}}
+            headers=getattr(self,'headers',None)
+            if headers is not None and headers.get('Transfer-Encoding') is not None:
+                raise ApiError(400,'Transfer-Encoding is not supported')
+            body={} if headers is not None and headers.get('Content-Length') in (None,'0') else self.read_json()
+            if body != {}:raise ApiError(400,'Use an empty JSON body for cancellation')
+            return 200,cancel_job(job_id)
         try:
             info = inspected(job_id)
         except ApiError as exc:
@@ -1650,10 +1876,6 @@ class Handler(BaseHTTPRequestHandler):
             return 200, job_info(info)
         if self.command == 'GET' and suffix == '/logs':
             return 200, {'job_id': job_id, 'logs': container_logs(info['Id'], 200)}
-        if self.command == 'POST' and suffix == '/cancel':
-            if info.get('State', {}).get('Running'):
-                engine('POST', f'/containers/{info["Id"]}/stop?t=3')
-            return 200, job_info(inspected(job_id))
         raise ApiError(405, 'Method not allowed')
 
     def do_GET(self):
@@ -1701,6 +1923,8 @@ def main():
     # Remove old credential-bearing helpers before accepting any new dispatch.
     with CREATE_LOCK:
         for item in docker_list():
+            jid=item.get('Labels',{}).get('factory.job_id','')
+            if JOB_ID.fullmatch(jid) and cancellation(jid):cleanup_cancelled(jid)
             if item.get('Labels',{}).get('factory.role') == 'checkout':
                 reconcile_checkout(item['Labels']['factory.job_id'])
     threading.Thread(target=sweeper, daemon=True, name='job-sweeper').start()

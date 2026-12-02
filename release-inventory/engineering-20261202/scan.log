@@ -1,0 +1,5 @@
+[0000]  WARN go binary packages were found but none carry function symbols; go vulnerability matching falls back to module granularity and may report false positives. if scanning an SBOM, regenerate it with symbol capture enabled for more precise results.
+manager sha256:75dfb7166ba718e5eb438eb9086504d8a3d88111207b525efdf8c2c80c2529b3 scanned; existing source-fix hashes retained and checked
+codex sha256:b9135a269cb3eb9d68915646b67053ecf1314160e104af7362a56c56eaef26ea scanned; existing source-fix hashes retained and checked
+claude sha256:0c2edcfc305407bce72541302a09286d466fd2bad08d8db7045f13a5a04d3894 scanned; existing source-fix hashes retained and checked
+gemini sha256:e7598f73927a6abf25054074573d8505e0b07fb72cf69b5a595d8257380d3b02 scanned; existing source-fix hashes retained and checked

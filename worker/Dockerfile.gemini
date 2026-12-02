@@ -45,6 +45,7 @@ RUN ln -s /opt/factory-deps/node_modules/.bin/gemini /usr/local/bin/gemini
 RUN mkdir -p /opt/factory /workspace /auth/.gemini && chown -R node:node /workspace /auth
 COPY --chmod=0644 worker/agent.py /opt/factory/agent.py
 COPY --chmod=0644 worker/limits.py /opt/factory/limits.py
+COPY --chmod=0644 manager/codex_usage.py /opt/factory/codex_usage.py
 COPY --chmod=0755 worker/git-askpass.sh /opt/factory/git-askpass.sh
 USER node
 WORKDIR /workspace

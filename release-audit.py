@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+from release_inventory_contract import validate_inventory,add_scope_arguments,scope_arguments,SERVICE_COMPONENTS,expected_images
 
 
 UNKNOWN_LICENSES = {None, '', 'NOASSERTION', 'NONE'}
@@ -65,9 +66,10 @@ def audit_image(root, row):
     return results
 
 
-def verify_published(root, results):
+def verify_published(root, results, components=None):
     published = json.loads((root / 'audit.json').read_text())
-    if published != results:
+    expected=results if components is None else {'inventory_scope':'partial','expected_components':components,'images':results}
+    if published != expected:
         raise ValueError('Published audit does not match the decoded reports')
     image_ids = {row['image_id'] for row in results}
     expected_reports = {
@@ -105,6 +107,11 @@ def verify_rebuilt(root, results, prefix):
 
 
 def verify_runtime(root, project):
+    with (root/'runtime-images.tsv').open() as manifest:
+        entries=list(csv.DictReader(manifest,delimiter='\t'))
+    expected={s:expected_images()[c] for s,c in SERVICE_COMPONENTS.items()}
+    if len(entries)!=len(expected) or {r['service']:r['release_reference'] for r in entries}!=expected:
+        raise ValueError('Incomplete runtime release scope')
     with (root / 'runtime-images.tsv').open(newline='', encoding='utf-8') as manifest:
         for row in csv.DictReader(manifest, delimiter='\t'):
             service = row['service']
@@ -130,22 +137,26 @@ def main():
     parser.add_argument('--verify', action='store_true', help='check the published report and loaded Docker images')
     parser.add_argument('--rebuilt-prefix', help='also verify independently rebuilt images using this tag prefix')
     parser.add_argument('--runtime-project', type=Path, help='also verify the containers in this Compose project')
+    add_scope_arguments(parser)
     args = parser.parse_args()
+    components=scope_arguments(parser,args)
+    if components is not None and (args.rebuilt_prefix or args.runtime_project):
+        parser.error('Runtime/reproducibility release checks require full scope')
     if (args.rebuilt_prefix or args.runtime_project) and not args.verify:
         parser.error('--rebuilt-prefix and --runtime-project require --verify')
-    with (args.inventory / 'images.tsv').open(newline='', encoding='utf-8') as manifest:
-        rows = list(csv.DictReader(manifest, delimiter='\t'))
+    rows,_=validate_inventory(args.inventory,components=components,image_prefix=args.image_prefix)
     results = [audit_image(args.inventory, row) for row in rows]
     if args.verify:
-        verify_published(args.inventory, results)
+        verify_published(args.inventory, results,components)
         subprocess.run([sys.executable, str(Path(__file__).with_name("release-security.py")),
-                        str(args.inventory), "--verify"],check=True,stdout=subprocess.DEVNULL)
+                        str(args.inventory), "--verify", "--scope",args.scope,"--image-prefix",args.image_prefix,
+                        *[part for c,ref in (components or {}).items() for part in ("--component",c+"="+ref)]],check=True,stdout=subprocess.DEVNULL)
         if args.rebuilt_prefix:
             verify_rebuilt(args.inventory, results, args.rebuilt_prefix)
         if args.runtime_project:
             verify_runtime(args.inventory, args.runtime_project)
     else:
-        print(json.dumps(results, indent=2, sort_keys=True))
+        print(json.dumps(results if components is None else {'inventory_scope':'partial','expected_components':components,'images':results}, indent=2, sort_keys=True))
 
 
 if __name__ == '__main__':

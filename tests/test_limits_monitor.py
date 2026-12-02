@@ -3,6 +3,7 @@ import json
 import os
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -11,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 manager_spec = importlib.util.spec_from_file_location('quota_manager', ROOT/'manager'/'server.py')
 manager = importlib.util.module_from_spec(manager_spec)
 manager_spec.loader.exec_module(manager)
+manager.DOCKER_SOCK='/nonexistent/factory-unit-docker.sock'
 probe_spec = importlib.util.spec_from_file_location('quota_probe', ROOT/'worker'/'limits.py')
 probe = importlib.util.module_from_spec(probe_spec)
 probe_spec.loader.exec_module(probe)
@@ -22,6 +24,11 @@ def fake_container(provider='codex', profile='default', role='limit-check', stat
         'factory.role': role, 'factory.provider': provider, 'factory.profile': profile,
         'factory.auth_generation':'synthetic-generation',
         'factory.created_at':str(timestamp)}}
+
+
+def codex_result(checked=None,status='available'):
+    data=probe.parse_codex_limits({'rateLimits':{'limitId':'codex','primary':{'usedPercent':99 if status=='exhausted' else 20}}})
+    return {**data,'checked_at':time.time() if checked is None else checked}
 
 
 class QuotaTests(unittest.TestCase):
@@ -51,7 +58,7 @@ class QuotaTests(unittest.TestCase):
     def test_codex_rate_limit_flag_blocks_even_if_percent_low(self):
         with mock.patch.object(probe, 'MIN_REMAIN', 5):
             obj=probe.parse_codex_limits({'rateLimits': {'limitId':'codex',
-                'rateLimitReachedType':'primary', 'primary': {'usedPercent':22}}})
+                'rateLimitReachedType':'rate_limit_reached', 'primary': {'usedPercent':22}}})
         self.assertEqual(obj['status'], 'exhausted')
 
     def test_old_smoke_still_allowed_even_with_monitoring(self):
@@ -60,7 +67,8 @@ class QuotaTests(unittest.TestCase):
              mock.patch.object(manager, 'engine') as engine, \
              mock.patch.object(manager, 'WORKSPACE_ROOT', Path(workspace)), \
              mock.patch.object(manager, 'docker_list', return_value=[]):
-            engine.side_effect=[{'Id':'cid'},{}]
+            from test_manager import FakeEngine
+            engine.side_effect=FakeEngine()
             data=manager.create_job({'role':'smoke','provider':'codex'})
             self.assertEqual(data['role'], 'smoke')
 
@@ -77,7 +85,7 @@ class QuotaTests(unittest.TestCase):
         with mock.patch.object(manager, 'LIMIT_ENABLED', True), \
              mock.patch.object(manager, 'auth_ready', return_value=True), \
              mock.patch.object(manager, 'docker_list', return_value=[fake_container()]), \
-             mock.patch.object(manager, '_probe_result', return_value={'status':'available'}), \
+             mock.patch.object(manager, '_probe_result', side_effect=lambda *a:codex_result()), \
              mock.patch.object(manager.time, 'time', return_value=10000000000):
             d=manager.limit_availability('codex','developer')
             self.assertTrue(d['available']) # 1-second-old cache is fresh
@@ -85,7 +93,7 @@ class QuotaTests(unittest.TestCase):
         with mock.patch.object(manager, 'LIMIT_ENABLED', True), \
              mock.patch.object(manager, 'auth_ready', return_value=True), \
              mock.patch.object(manager, 'docker_list', return_value=[fake_container(timestamp=10000000000)]), \
-             mock.patch.object(manager, '_probe_result', return_value={'status':'available'}), \
+             mock.patch.object(manager, '_probe_result', side_effect=lambda *a:codex_result()), \
              mock.patch.object(manager.time, 'time', return_value=10000000000):
             self.assertTrue(manager.limit_availability('codex','developer')['available'])
 
@@ -94,16 +102,20 @@ class QuotaTests(unittest.TestCase):
              mock.patch.object(manager, 'LIMIT_UNKNOWN_POLICY', 'allow'), \
              mock.patch.object(manager, 'auth_ready', return_value=True), \
              mock.patch.object(manager, 'docker_list', return_value=[fake_container(timestamp=1)]), \
-             mock.patch.object(manager, '_probe_result', return_value={'status':'available'}):
+             mock.patch.object(manager, '_probe_result', return_value=codex_result(1)):
             self.assertFalse(manager.limit_availability('codex','developer')['available'])
 
     def test_probe_container_uses_no_prompt_or_workspace(self):
         saved = manager.CREATE_LOCK
         created=[]
         def engine(method,path,payload=None,**kwargs):
+            if path.startswith('/images/'):
+                return {'Id':'sha256:'+'1'*64,'Config':{'Labels':{'factory.codex.credential-policy':'deny-auth-v1'}}}
             if method == 'POST' and path.startswith('/containers/create'):
                 created.append(payload)
                 return {'Id':'abc999'}
+            if path.endswith('/abc999/json'):
+                return {'Id':'abc999','Image':'sha256:'+'1'*64,'Config':created[0]}
             return {}
         with tempfile.TemporaryDirectory() as workspace, \
              mock.patch.object(manager,'WORKSPACE_ROOT',Path(workspace)), \
@@ -121,15 +133,20 @@ class QuotaTests(unittest.TestCase):
         self.assertEqual(config['HostConfig']['NetworkMode'], manager.NETWORK_MODE)
 
     def test_parallel_running_agent_prevents_same_profile_probe(self):
-        for state in ('running','created','restarting','paused'):
-            running=fake_container(role='developer',state=state)
-            with self.subTest(state=state), \
-                 mock.patch.object(manager,'docker_list',return_value=[running]), \
-                 mock.patch.object(manager,'inspected',return_value={'Id':running['Id'],'Config':{'Labels':running['Labels']},'State':{'Status':state}}), \
-                 mock.patch.object(manager,'auth_ready',return_value=True):
-                with self.assertRaises(manager.ApiError) as cm:
-                    manager._start_limit_probe('codex','default')
-                self.assertEqual(cm.exception.code,429)
+        image='sha256:'+'1'*64
+        with tempfile.TemporaryDirectory() as root,mock.patch.object(manager,'WORKSPACE_ROOT',Path(root)):
+            manager.save_workspace('a'*20,{'created':1,'timeout':900,'requires_ack':True,
+                'request_hash':'f'*64,'run_id':'a'*24,'codex_image_id':image})
+            for state in ('running','created','restarting','paused'):
+                running=fake_container(role='developer',state=state)
+                running['Labels'].update({'factory.codex_image':image,'factory.request_hash':'f'*64,'factory.run_id':'a'*24})
+                with self.subTest(state=state), \
+                     mock.patch.object(manager,'docker_list',return_value=[running]), \
+                     mock.patch.object(manager,'inspected',return_value={'Id':running['Id'],'Image':image,'Config':{'Labels':running['Labels']},'State':{'Status':state}}), \
+                     mock.patch.object(manager,'engine',return_value={'Id':image,'Config':{'Labels':{'factory.codex.credential-policy':'deny-auth-v1'}}}), \
+                     mock.patch.object(manager,'auth_ready',return_value=True):
+                    with self.assertRaises(manager.ApiError) as cm:manager._start_limit_probe('codex','default')
+                    self.assertEqual(cm.exception.code,429)
 
     def test_missing_login_is_blocked_even_policy_allow(self):
         with mock.patch.object(manager, 'LIMIT_ENABLED', True), \

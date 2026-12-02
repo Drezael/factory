@@ -245,7 +245,8 @@ class SchedulingTests(unittest.TestCase):
         original=self.engine
         for fault in ['missing','contract','metadata','auth']:
             def engine(method,path,payload=None,**kwargs):
-                if path.startswith('/images/'):
+                if path.startswith('/images/') and 'codex' in path:return self.fake(method,path,payload,**kwargs)
+                if path.startswith('/images/') and 'claude' in path:
                     if fault=='missing':raise m.EngineError(404,'SYNTHETIC_SECRET')
                     if fault=='contract':return {'Id':'bad','Config':{'Labels':{}}}
                     if fault=='metadata':return {'Config':[]}
@@ -254,7 +255,7 @@ class SchedulingTests(unittest.TestCase):
                 if provider=='claude' and fault=='auth':raise OSError('SYNTHETIC_SECRET')
             with self.subTest(fault=fault),patch.object(m,'engine',side_effect=engine), \
                  patch.object(m,'PROVIDERS',('claude','codex','gemini')),patch.object(m,'ROLES',('developer',)), \
-                 patch.object(m,'auth_ready',return_value=True),patch.object(m,'prepare_job_auth',side_effect=prepare):
+                 patch.object(m,'auth_ready',return_value=True),patch.object(m,'auth_generation',side_effect=lambda provider,profile:m.claude_auth_generation(profile) if provider=='claude' else 'synthetic-login'),patch.object(m,'prepare_job_auth',side_effect=prepare):
                 self.fake.containers.clear()
                 m.PROBE_FAILURES.clear()
                 for path in (m.WORKSPACE_ROOT/'.limit-errors').glob('*'):path.unlink()

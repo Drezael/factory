@@ -8,19 +8,11 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from release_inventory_contract import validate_inventory,SERVICE_COMPONENTS,expected_images
 
 
-BUILT_SERVICES = {
-    'n8n': 'factory-audit-n8n:locked',
-    'workflow-sync': 'factory-audit-n8n:locked',
-    'postgres': 'factory-audit-postgres:locked',
-    'database-setup': 'factory-audit-registry:locked',
-    'github-registry': 'factory-audit-registry:locked',
-    'agent-manager': 'factory-audit-manager:locked',
-    'image-codex': 'factory-audit-codex:locked',
-    'image-claude': 'factory-audit-claude:locked',
-    'image-gemini': 'factory-audit-gemini:locked',
-}
+BUILT_SERVICES = {service:expected_images()[component] for service,component in SERVICE_COMPONENTS.items()}
+
 LEGACY_SETTINGS = {
     'FACTORY_CODEX_VERSION': 'latest',
     'FACTORY_CLAUDE_VERSION': 'latest',
@@ -46,6 +38,7 @@ def compose_services(directory, env):
 
 
 def configured_images(services):
+    if set(services)!=set(SERVICE_COMPONENTS):raise ValueError('Incomplete Compose release service scope')
     images = {name: service['image'] for name, service in services.items()}
     manager_env = services['agent-manager']['environment']
     for provider in ('codex', 'claude', 'gemini'):
@@ -83,15 +76,23 @@ def runtime_configs(root):
 
 
 def verify_runtime(root, inventory):
+    validate_inventory(root)
     with (root / 'runtime-images.tsv').open(newline='', encoding='utf-8') as file:
-        expected = {row['service']: row['release_reference'] for row in csv.DictReader(file, delimiter='\t')}
+        rows=list(csv.DictReader(file,delimiter='\t'))
+    expected={row['service']:row['release_reference'] for row in rows}
+    if len(rows)!=len(expected) or expected!=BUILT_SERVICES:
+        raise ValueError('Incomplete or inconsistent runtime service inventory')
+    for row in rows:
+        image=inventory[row['release_reference']]
+        if (row['image_id'],row['platform'])!=(image['image_id'],image['platform']):
+            raise ValueError('Runtime and image inventories disagree')
     actual = configured_images(json.load(sys.stdin)['services'])
     if actual != expected:
         raise ValueError('Compose does not select the recorded release images')
     for reference in sorted(set(actual.values())):
         inspect_image(reference, inventory[reference])
     subprocess.run([sys.executable, str(Path(__file__).with_name("release-security.py")),
-                    str(root), "--verify"],check=True,stdout=subprocess.DEVNULL)
+                    str(root), "--verify", "--scope", "full"],check=True,stdout=subprocess.DEVNULL)
 
 
 def inspect_image(reference, row):
@@ -106,9 +107,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('inventory', type=Path)
     parser.add_argument('--check-runtime', action='store_true', help='verify Compose JSON from stdin')
+    parser.add_argument('--scope',choices=('full',),default='full')
     args = parser.parse_args()
-    with (args.inventory / 'images.tsv').open(newline='', encoding='utf-8') as file:
-        images = {row['image']: row for row in csv.DictReader(file, delimiter='\t')}
+    rows,_=validate_inventory(args.inventory)
+    images={row['image']:row for row in rows}
     if args.check_runtime:
         verify_runtime(args.inventory, images)
         return

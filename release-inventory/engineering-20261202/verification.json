@@ -1,0 +1,1799 @@
+{
+  "schema_version": 1,
+  "implementation_date": "2026-12-02",
+  "branch": "main",
+  "analyzed_commit": "e7747ac4badd06360adb1e980c911a5ecd255ea2",
+  "implementation_base_commit": "e7747ac4badd06360adb1e980c911a5ecd255ea2",
+  "initial_worktree_clean": true,
+  "final_source_reference": "Commit containing this file; source SHA-256 values below are authoritative without a circular self-hash.",
+  "finding_ids": [
+    "EA-001",
+    "EA-002",
+    "EA-003",
+    "EA-004",
+    "EA-005",
+    "EA-006"
+  ],
+  "findings": {
+    "EA-001": {
+      "files": [
+        "manager/server.py"
+      ],
+      "runtime_evidence": [
+        "runtime-integration.json",
+        "long-dispatch-http.json"
+      ],
+      "status": "FIXED_AND_VERIFIED",
+      "regression_tests": [
+        "tests/test_engineering_20261202.py::Lifecycle",
+        "tests/test_engineering_20261202.py::CancellationRegression",
+        "tests/test_engineering_20261202.py::CancelHTTPCompatibility",
+        "tests/test_engineering_20261202.py::AdditionalLifecycleBoundaries"
+      ],
+      "baseline_regression": "tests/test_engineering_20261202.py::Lifecycle::test_ea001_cancel_created_then_retry_never_starts",
+      "baseline_result": "failed_as_expected",
+      "corrected_result": "passed",
+      "test_file": "tests/test_engineering_20261202.py"
+    },
+    "EA-002": {
+      "files": [
+        "manager/codex_usage.py",
+        "manager/server.py",
+        "worker/limits.py"
+      ],
+      "runtime_evidence": [
+        "credential-canary.log",
+        "sdk-protocol.log"
+      ],
+      "status": "FIXED_AND_VERIFIED",
+      "regression_tests": [
+        "tests/test_engineering_20261202.py::QuotaContract",
+        "tests/test_engineering_20261202.py::StrictCodex",
+        "tests/test_engineering_20261202.py::CodexTransport",
+        "tests/test_engineering_20261202.py::DuplicateContract",
+        "tests/test_engineering_20261202.py::ProbeContext",
+        "tests/test_engineering_20261202.py::FinalAdmissionCoverage"
+      ],
+      "baseline_regression": "tests/test_engineering_20261202.py::QuotaContract::test_ea002_present_invalid_window_never_allows",
+      "baseline_result": "failed_as_expected",
+      "corrected_result": "passed",
+      "test_file": "tests/test_engineering_20261202.py"
+    },
+    "EA-003": {
+      "files": [
+        "manager/server.py"
+      ],
+      "runtime_evidence": [
+        "runtime-integration.json",
+        "credential-canary.log",
+        "reproducibility.json"
+      ],
+      "status": "FIXED_AND_VERIFIED",
+      "regression_tests": [
+        "tests/test_engineering_20261202.py::Lifecycle",
+        "tests/test_engineering_20261202.py::ImageRegression",
+        "tests/test_engineering_20261202.py::ProbeImageBinding",
+        "tests/test_engineering_20261202.py::AdditionalLifecycleBoundaries"
+      ],
+      "baseline_regression": "tests/test_engineering_20261202.py::Lifecycle::test_ea003_creation_uses_checked_immutable_image",
+      "baseline_result": "failed_as_expected",
+      "corrected_result": "passed",
+      "test_file": "tests/test_engineering_20261202.py"
+    },
+    "EA-004": {
+      "files": [
+        "release_inventory_contract.py",
+        "release-security.py",
+        "release-audit.py",
+        "release-runtime.py",
+        "release-inventory.sh",
+        "factory.sh"
+      ],
+      "runtime_evidence": [
+        "audit.json",
+        "audit-verify-exit.json",
+        "historical-full-audit.log",
+        "historical-runtime-mapping.tsv"
+      ],
+      "status": "FIXED_AND_VERIFIED",
+      "regression_tests": [
+        "tests/test_engineering_20261202.py::ReleaseContract",
+        "tests/test_engineering_20261202.py::InventoryRegression",
+        "tests/test_engineering_20261202.py::RuntimeScopeRegression",
+        "tests/test_engineering_20261202.py::ScannerFormats",
+        "tests/test_engineering_20261202.py::StrictInventoryJSON"
+      ],
+      "baseline_regression": "tests/test_engineering_20261202.py::ReleaseContract::test_ea004_header_only_inventory_is_rejected",
+      "baseline_result": "failed_as_expected",
+      "corrected_result": "passed",
+      "test_file": "tests/test_engineering_20261202.py"
+    },
+    "EA-005": {
+      "files": [
+        "release-security.py",
+        "release-audit.py",
+        "release-runtime.py"
+      ],
+      "runtime_evidence": [
+        "security-verification.json",
+        "historical-full-security-verification.json"
+      ],
+      "status": "FIXED_AND_VERIFIED",
+      "regression_tests": [
+        "tests/test_engineering_20261202.py::ReleaseContract",
+        "tests/test_engineering_20261202.py::RuntimeVerification",
+        "tests/test_engineering_20261202.py::StrictInventoryJSON"
+      ],
+      "baseline_regression": "tests/test_engineering_20261202.py::ReleaseContract::test_ea005_no_runtime_hash_success_without_checked_files",
+      "baseline_result": "failed_as_expected",
+      "corrected_result": "passed",
+      "test_file": "tests/test_engineering_20261202.py"
+    },
+    "EA-006": {
+      "files": [
+        "manager/codex_usage.py",
+        "manager/server.py",
+        "worker/limits.py"
+      ],
+      "runtime_evidence": [
+        "long-dispatch-http.json",
+        "runtime-integration.json"
+      ],
+      "status": "FIXED_AND_VERIFIED",
+      "regression_tests": [
+        "tests/test_engineering_20261202.py::QuotaContract",
+        "tests/test_engineering_20261202.py::CodexTime",
+        "tests/test_engineering_20261202.py::ProbeContext"
+      ],
+      "baseline_regression": "tests/test_engineering_20261202.py::QuotaContract::test_ea006_reset_expired_invalidates_measurement",
+      "baseline_result": "failed_as_expected",
+      "corrected_result": "passed",
+      "test_file": "tests/test_engineering_20261202.py"
+    }
+  },
+  "changed_files": "changed-files.txt",
+  "source_sha256": {
+    "CHANGELOG.md": "6fccbd1133fbe0c55cf767911bee59305e586a2e88cbbecc279186e244a265f6",
+    "ENGINEERING-ANALYSE-2026-12-02-FIXES.md": "7acbb3671b48837bcb315003fc78dc4b7cd90a0cc5f9c4661581de5b90c7cba2",
+    "README.md": "079b1dbce687155d2f31a1c0b775c3148b51acff1338f4af153e9244311f10d1",
+    "THIRD-PARTY.md": "6ab1b8aaddcc0136aa0f6e29b1df324ad1d30c11e53f9a20b2def566f2058bcd",
+    "factory.sh": "d52c11259f0694543501b2a5063c804269ed6066a285be70c77e86f42415319f",
+    "manager/Dockerfile": "0ebbbde905c0b7d03c4eee0dd9f0603396975b9f63a87336c552c961e94ddfa5",
+    "manager/codex_usage.py": "d6e6f4fb5c41d04823089bf5dc26f33f6166894c15220ca254826473fa8d69d1",
+    "manager/server.py": "d6df7e71dba83dd1b6e80ce7a526c4d3fa233e8f96df51120ff844bcfdf04692",
+    "release-audit.py": "459c48c5bb9ac6605456739822306f50bcd5672e3e9afaf1f855daffe384d51f",
+    "release-inventory.sh": "34b693992f64945364703803b159c569e8faa2ec69f72b9d8294cb489afc82b1",
+    "release-runtime.py": "595f8c9679e75bca5baf02bee067bd190b485ab32c33984d57e020a5d07130c0",
+    "release-security.py": "5073b3a7d238dcaabfa62b7d09446893c06f39679689cf35ae17f546f197f74d",
+    "release_inventory_contract.py": "eba613cd6cd35208edf2c9096764faaa8ef76662273e2e7d922b1e156ed92bcd",
+    "tests/check_codex_credentials.py": "4babb6d7642b1e147af4fda35ed2b4845d356f2b0e323ebc67c0fe795467b504",
+    "tests/fixtures/codex-usage/contract.json": "41d4c105c7807a0c4e82bf90f7cf3b2c0fc0e37fa5316a9237e2c0035f181f7d",
+    "tests/test_claude_review.py": "2863ca0e362e2986be2b294891123fd341660bdc144f9fd557e1addb24cc5b5d",
+    "tests/test_claude_usage.py": "0e30adfbb1f8adf0ba793cbff476480a43b9d15822b5c5f341763b0e5823dbda",
+    "tests/test_engineering_20261202.py": "04ae3a6bafa236fbd40cd1d83c3fa377f80cc44537afd78ab07294f0f5aab5de",
+    "tests/test_limits_monitor.py": "57191df9dfd5341d42f05c394859967db06a28eaaf33a3d52c6c5abad0752df2",
+    "tests/test_manager.py": "9566ce9e792c7d5080c7644b6b3b47fca4bb6fd0963d8f27292bd439c4ec4bc6",
+    "tests/test_pentest_regressions.py": "c03587a314f84b5fb9975788366a2338ac875adebcc1f740c409cfd8b498091b",
+    "tests/test_release_security.py": "7d24a0724def45d395f6a84557e1c06895ae36abc463b4b4089db77c45639dd5",
+    "tests/test_review_20261201.py": "219ce17d2c32f879468c51a484c84047fcc123472ef07356d78a3aec21315328",
+    "worker/Dockerfile.claude": "52273a7efe3acb68a4409a97f1e56a36bf192392cdd7e028f6a1462e0511b547",
+    "worker/Dockerfile.codex": "b26648fcd6709a796c31dd56a93494a0881cb6118837fe151c8b9f3fc6d0d05b",
+    "worker/Dockerfile.gemini": "5da5d9925dcd2fc1e173628784dc8b644afa584fa3e39604f6acd149eff4c7d1",
+    "worker/limits.py": "1be5c345debd032c27d8ad4c75b22ef062cb4cb814c78c4672454ff53e5c3a38"
+  },
+  "test_results": {
+    "baseline_python": {
+      "passed": 248,
+      "failed": 0,
+      "skipped": 8,
+      "subtests_passed": 176,
+      "log": "baseline-python.log"
+    },
+    "six_baseline_reproductions": {
+      "expected_failures": 6,
+      "unexpected_failures": 0,
+      "log": "baseline-regression-replay.log",
+      "method": "Final regression file copied into a fresh git archive of the base commit; six assertion failures confirmed."
+    },
+    "final_python": {
+      "passed": 302,
+      "failed": 0,
+      "skipped": 8,
+      "subtests_passed": 280,
+      "new_tests": 54,
+      "log": "final-python.log"
+    },
+    "postgresql": {
+      "passed": 9,
+      "failed": 0,
+      "skipped": 0,
+      "overlap_with_python_suite": 1,
+      "covers_all_eight_database_skips": true,
+      "log": "postgresql-tests.log",
+      "isolation": "New disposable tmpfs PostgreSQL, unique test DB, no production DSN/ports."
+    },
+    "node": {
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "log": "node-tests.log"
+    },
+    "shell": {
+      "passed_scripts": 5,
+      "failed": 0,
+      "log": "shell-tests.log"
+    },
+    "claude_real_sdk_simulated_cli": {
+      "passed": true,
+      "model_requests": 0,
+      "log": "sdk-protocol.log"
+    },
+    "codex_real_client_synthetic_canary": {
+      "passed": true,
+      "reader_roles": 5,
+      "real_provider_calls": 0,
+      "log": "credential-canary.log"
+    },
+    "real_docker_isolated_manager_and_worker_smokes": {
+      "passed": true,
+      "providers": [
+        "codex",
+        "claude",
+        "gemini"
+      ],
+      "real_provider_calls": 0,
+      "evidence": "runtime-integration.json"
+    },
+    "long_http_fake_docker": {
+      "passed": true,
+      "evidence": "long-dispatch-http.json"
+    },
+    "existing_n8n_security": {
+      "passed": true,
+      "rebuilt": false,
+      "log": "n8n-security.log"
+    },
+    "syntax_and_diff_check": {
+      "passed": true,
+      "commands": [
+        "python3 -m py_compile manager/server.py manager/codex_usage.py worker/limits.py release-security.py release-audit.py release-runtime.py release_inventory_contract.py",
+        "bash -n factory.sh release-inventory.sh",
+        "git diff --check"
+      ]
+    },
+    "new_partial_security_gate": {
+      "passed": false,
+      "expected_exit_code": 1,
+      "actual_exit_code": 1,
+      "unresolved_prioritized_matches": 3,
+      "evidence": "security-verification.json",
+      "runtime_identities_passed": 4,
+      "runtime_platforms_passed": 4,
+      "runtime_files_passed": 12,
+      "reason": "Pre-existing npm tar 7.5.22 High GHSA-25mm-r35j-6hgm; no waiver."
+    },
+    "new_partial_audit_verify": {
+      "passed": false,
+      "expected_nonzero": true,
+      "reason": "Correct propagation of same security gate blocker.",
+      "evidence": "audit-verify-exit.json"
+    },
+    "historical_full_scope_format_and_runtime": {
+      "passed": true,
+      "inventory": "release-inventory",
+      "evidence": [
+        "historical-full-audit.log",
+        "historical-runtime-mapping.tsv",
+        "historical-full-security-verification.json"
+      ],
+      "warning": "Uses historical scanner reports; does not establish a newly clean vulnerability scan."
+    }
+  },
+  "images_built": [
+    {
+      "component": "manager",
+      "reference": "factory-engineering-manager:locked",
+      "image_id": "sha256:75dfb7166ba718e5eb438eb9086504d8a3d88111207b525efdf8c2c80c2529b3",
+      "rebuild_reference": "factory-engineering-manager:rebuild",
+      "rebuild_image_id": "sha256:75dfb7166ba718e5eb438eb9086504d8a3d88111207b525efdf8c2c80c2529b3",
+      "reproducible": true,
+      "platform": "linux/amd64",
+      "source_file_sha256": {
+        "/app/server.py": "d6df7e71dba83dd1b6e80ce7a526c4d3fa233e8f96df51120ff844bcfdf04692",
+        "/app/codex_usage.py": "d6e6f4fb5c41d04823089bf5dc26f33f6166894c15220ca254826473fa8d69d1"
+      },
+      "scanner_descriptor": {
+        "name": "grype",
+        "version": "0.122.1",
+        "configuration": {
+          "output": [
+            "json"
+          ],
+          "file": "",
+          "pretty": false,
+          "distro": "",
+          "add-cpes-if-none": false,
+          "output-template-file": "",
+          "check-for-app-update": true,
+          "only-fixed": false,
+          "only-notfixed": false,
+          "ignore-wontfix": "",
+          "platform": "",
+          "search": {
+            "scope": "squashed",
+            "unindexed-archives": false,
+            "indexed-archives": true
+          },
+          "ignore": [
+            {
+              "vulnerability": "",
+              "include-aliases": false,
+              "reason": "",
+              "namespace": "",
+              "fix-state": "",
+              "package": {
+                "name": "kernel-headers",
+                "version": "",
+                "language": "",
+                "type": "rpm",
+                "location": "",
+                "upstream-name": "kernel"
+              },
+              "vex-status": "",
+              "vex-justification": "",
+              "match-type": "exact-indirect-match"
+            },
+            {
+              "vulnerability": "",
+              "include-aliases": false,
+              "reason": "",
+              "namespace": "",
+              "fix-state": "",
+              "package": {
+                "name": "linux(-.*)?-headers-.*",
+                "version": "",
+                "language": "",
+                "type": "deb",
+                "location": "",
+                "upstream-name": "linux.*"
+              },
+              "vex-status": "",
+              "vex-justification": "",
+              "match-type": "exact-indirect-match"
+            },
+            {
+              "vulnerability": "",
+              "include-aliases": false,
+              "reason": "",
+              "namespace": "",
+              "fix-state": "",
+              "package": {
+                "name": "linux-libc-dev",
+                "version": "",
+                "language": "",
+                "type": "deb",
+                "location": "",
+                "upstream-name": "linux"
+              },
+              "vex-status": "",
+              "vex-justification": "",
+              "match-type": "exact-indirect-match"
+            },
+            {
+              "vulnerability": "",
+              "include-aliases": false,
+              "reason": "",
+              "namespace": "",
+              "fix-state": "",
+              "package": {
+                "name": "linux-kbuild-.*",
+                "version": "",
+                "language": "",
+                "type": "deb",
+                "location": "",
+                "upstream-name": "linux.*"
+              },
+              "vex-status": "",
+              "vex-justification": "",
+              "match-type": "exact-indirect-match"
+            }
+          ],
+          "exclude": [],
+          "externalSources": {
+            "enable": false,
+            "maven": {
+              "searchUpstreamBySha1": true,
+              "baseUrl": "https://search.maven.org/solrsearch/select",
+              "rateLimit": 300000000
+            }
+          },
+          "match": {
+            "java": {
+              "using-cpes": false
+            },
+            "jvm": {
+              "using-cpes": true
+            },
+            "dotnet": {
+              "using-cpes": false
+            },
+            "golang": {
+              "using-cpes": false,
+              "always-use-cpe-for-stdlib": false,
+              "allow-main-module-pseudo-version-comparison": false
+            },
+            "javascript": {
+              "using-cpes": false
+            },
+            "python": {
+              "using-cpes": false
+            },
+            "ruby": {
+              "using-cpes": false
+            },
+            "rust": {
+              "using-cpes": false
+            },
+            "hex": {
+              "using-cpes": false
+            },
+            "stock": {
+              "using-cpes": true
+            },
+            "dpkg": {
+              "using-cpes": false,
+              "missing-epoch-strategy": "zero",
+              "use-cpes-for-eol": false
+            },
+            "rpm": {
+              "using-cpes": false,
+              "missing-epoch-strategy": "auto",
+              "use-cpes-for-eol": false
+            }
+          },
+          "fail-on-severity": "",
+          "registry": {
+            "insecure-skip-tls-verify": false,
+            "insecure-use-http": false,
+            "ca-cert": ""
+          },
+          "show-suppressed": false,
+          "include-matcher-suppressions": false,
+          "by-cve": false,
+          "SortBy": {
+            "sort-by": "risk"
+          },
+          "name": "",
+          "default-image-pull-source": "",
+          "from": null,
+          "vex-documents": [],
+          "vex-add": [],
+          "match-upstream-kernel-headers": false,
+          "fix-channel": {
+            "redhat-eus": {
+              "apply": "auto",
+              "versions": ">= 8.0"
+            },
+            "ubuntu-esm": {
+              "apply": "auto",
+              "versions": ""
+            }
+          },
+          "timestamp": true,
+          "alerts": {
+            "enable-eol-distro-warnings": true
+          },
+          "db": {
+            "cache-dir": "/tmp/factory-review-grype-db",
+            "update-url": "https://grype.anchore.io/databases",
+            "ca-cert": "",
+            "auto-update": false,
+            "validate-by-hash-on-start": true,
+            "validate-age": true,
+            "max-allowed-built-age": 432000000000000,
+            "require-update-check": false,
+            "update-available-timeout": 30000000000,
+            "update-download-timeout": 300000000000,
+            "max-update-check-frequency": 7200000000000
+          },
+          "exp": {},
+          "dev": {
+            "db": {
+              "debug": false
+            }
+          }
+        },
+        "db": {
+          "status": {
+            "schemaVersion": "v6.1.10",
+            "from": "https://grype.anchore.io/databases/v6/vulnerability-db_v6.1.10_2026-12-02T00:25:02Z_1796192834.tar.zst?checksum=sha256%3Aa9fa80d51dad02ae5848335942f20fb336eda603972a6af8d81ab5959f96a8db",
+            "built": "2026-12-02T06:27:14Z",
+            "path": "/tmp/factory-review-grype-db/6/vulnerability.db",
+            "valid": true
+          },
+          "providers": {
+            "alma": {
+              "captured": "2026-12-02T00:25:06Z",
+              "input": "xxh64:bc01809d635d3fe4"
+            },
+            "alpine": {
+              "captured": "2026-12-02T00:25:02Z",
+              "input": "xxh64:8817a4ef73cf63ee"
+            },
+            "amazon": {
+              "captured": "2026-12-02T00:25:16Z",
+              "input": "xxh64:5191246d3822d6f5"
+            },
+            "arch": {
+              "captured": "2026-12-02T00:25:07Z",
+              "input": "xxh64:95b42a5fe5f7e83d"
+            },
+            "bitnami": {
+              "captured": "2026-12-02T00:25:13Z",
+              "input": "xxh64:a8611800f4a1d873"
+            },
+            "chainguard": {
+              "captured": "2026-12-02T00:25:35Z",
+              "input": "xxh64:95b67b70ed3b2e8f"
+            },
+            "chainguard-libraries": {
+              "captured": "2026-12-02T00:25:24Z",
+              "input": "xxh64:01e7a914cf8c5737"
+            },
+            "debian": {
+              "captured": "2026-12-02T00:25:25Z",
+              "input": "xxh64:29c407e4dcfaf8bb"
+            },
+            "dhi": {
+              "captured": "2026-12-02T00:25:52Z",
+              "input": "xxh64:d0e5359328e1c12e"
+            },
+            "echo": {
+              "captured": "2026-12-02T00:26:14Z",
+              "input": "xxh64:7daa6eca436278ba"
+            },
+            "eol": {
+              "captured": "2026-12-02T00:25:08Z",
+              "input": "xxh64:e0f1ca51dd4d86d8"
+            },
+            "epss": {
+              "captured": "2026-12-02T00:25:10Z",
+              "input": "xxh64:e635cdefa7b37a57"
+            },
+            "fedora": {
+              "captured": "2026-12-02T00:25:12Z",
+              "input": "xxh64:06846ccd6b86f5ab"
+            },
+            "github": {
+              "captured": "2026-12-02T00:25:24Z",
+              "input": "xxh64:f6e1df56abc12af4"
+            },
+            "govulndb": {
+              "captured": "2026-12-02T00:25:06Z",
+              "input": "xxh64:47bdd0559dfcc6a2"
+            },
+            "hummingbird": {
+              "captured": "2026-12-02T00:27:14Z",
+              "input": "xxh64:25a0cde9d854982e"
+            },
+            "kev": {
+              "captured": "2026-12-02T00:25:06Z",
+              "input": "xxh64:079f5c756e945a27"
+            },
+            "mariner": {
+              "captured": "2026-12-02T00:25:52Z",
+              "input": "xxh64:5e49252cb8baabe5"
+            },
+            "minimos": {
+              "captured": "2026-12-02T00:25:30Z",
+              "input": "xxh64:3012cdec256a2bc2"
+            },
+            "nvd": {
+              "captured": "2026-12-02T00:26:14Z",
+              "input": "xxh64:1a3dd3130096ce4f"
+            },
+            "oracle": {
+              "captured": "2026-12-02T00:25:14Z",
+              "input": "xxh64:8701a14a8b592236"
+            },
+            "photon": {
+              "captured": "2026-12-02T00:25:07Z",
+              "input": "xxh64:ed8bbc00f433c892"
+            },
+            "rhel": {
+              "captured": "2026-12-02T00:26:31Z",
+              "input": "xxh64:6d8011e4571436fe"
+            },
+            "secureos": {
+              "captured": "2026-12-02T00:25:25Z",
+              "input": "xxh64:67d43599770dc4f8"
+            },
+            "sles": {
+              "captured": "2026-12-02T00:26:43Z",
+              "input": "xxh64:aa9d673c917b347b"
+            },
+            "ubuntu": {
+              "captured": "2026-12-02T01:17:02Z",
+              "input": "xxh64:713263092212320a"
+            },
+            "wolfi": {
+              "captured": "2026-12-02T00:25:12Z",
+              "input": "xxh64:ae6dd4b08fc9adaf"
+            }
+          }
+        },
+        "timestamp": "2026-12-02T14:46:43.167228628+01:00"
+      },
+      "security_assessment": {
+        "status": "passed",
+        "unresolved_prioritized_matches": 0
+      }
+    },
+    {
+      "component": "codex",
+      "reference": "factory-engineering-codex:locked",
+      "image_id": "sha256:b9135a269cb3eb9d68915646b67053ecf1314160e104af7362a56c56eaef26ea",
+      "rebuild_reference": "factory-engineering-codex:rebuild",
+      "rebuild_image_id": "sha256:b9135a269cb3eb9d68915646b67053ecf1314160e104af7362a56c56eaef26ea",
+      "reproducible": true,
+      "platform": "linux/amd64",
+      "source_file_sha256": {
+        "/opt/factory/limits.py": "1be5c345debd032c27d8ad4c75b22ef062cb4cb814c78c4672454ff53e5c3a38",
+        "/opt/factory/codex_usage.py": "d6e6f4fb5c41d04823089bf5dc26f33f6166894c15220ca254826473fa8d69d1"
+      },
+      "scanner_descriptor": {
+        "name": "grype",
+        "version": "0.122.1",
+        "configuration": {
+          "output": [
+            "json"
+          ],
+          "file": "",
+          "pretty": false,
+          "distro": "",
+          "add-cpes-if-none": false,
+          "output-template-file": "",
+          "check-for-app-update": true,
+          "only-fixed": false,
+          "only-notfixed": false,
+          "ignore-wontfix": "",
+          "platform": "",
+          "search": {
+            "scope": "squashed",
+            "unindexed-archives": false,
+            "indexed-archives": true
+          },
+          "ignore": [
+            {
+              "vulnerability": "",
+              "include-aliases": false,
+              "reason": "",
+              "namespace": "",
+              "fix-state": "",
+              "package": {
+                "name": "kernel-headers",
+                "version": "",
+                "language": "",
+                "type": "rpm",
+                "location": "",
+                "upstream-name": "kernel"
+              },
+              "vex-status": "",
+              "vex-justification": "",
+              "match-type": "exact-indirect-match"
+            },
+            {
+              "vulnerability": "",
+              "include-aliases": false,
+              "reason": "",
+              "namespace": "",
+              "fix-state": "",
+              "package": {
+                "name": "linux(-.*)?-headers-.*",
+                "version": "",
+                "language": "",
+                "type": "deb",
+                "location": "",
+                "upstream-name": "linux.*"
+              },
+              "vex-status": "",
+              "vex-justification": "",
+              "match-type": "exact-indirect-match"
+            },
+            {
+              "vulnerability": "",
+              "include-aliases": false,
+              "reason": "",
+              "namespace": "",
+              "fix-state": "",
+              "package": {
+                "name": "linux-libc-dev",
+                "version": "",
+                "language": "",
+                "type": "deb",
+                "location": "",
+                "upstream-name": "linux"
+              },
+              "vex-status": "",
+              "vex-justification": "",
+              "match-type": "exact-indirect-match"
+            },
+            {
+              "vulnerability": "",
+              "include-aliases": false,
+              "reason": "",
+              "namespace": "",
+              "fix-state": "",
+              "package": {
+                "name": "linux-kbuild-.*",
+                "version": "",
+                "language": "",
+                "type": "deb",
+                "location": "",
+                "upstream-name": "linux.*"
+              },
+              "vex-status": "",
+              "vex-justification": "",
+              "match-type": "exact-indirect-match"
+            }
+          ],
+          "exclude": [],
+          "externalSources": {
+            "enable": false,
+            "maven": {
+              "searchUpstreamBySha1": true,
+              "baseUrl": "https://search.maven.org/solrsearch/select",
+              "rateLimit": 300000000
+            }
+          },
+          "match": {
+            "java": {
+              "using-cpes": false
+            },
+            "jvm": {
+              "using-cpes": true
+            },
+            "dotnet": {
+              "using-cpes": false
+            },
+            "golang": {
+              "using-cpes": false,
+              "always-use-cpe-for-stdlib": false,
+              "allow-main-module-pseudo-version-comparison": false
+            },
+            "javascript": {
+              "using-cpes": false
+            },
+            "python": {
+              "using-cpes": false
+            },
+            "ruby": {
+              "using-cpes": false
+            },
+            "rust": {
+              "using-cpes": false
+            },
+            "hex": {
+              "using-cpes": false
+            },
+            "stock": {
+              "using-cpes": true
+            },
+            "dpkg": {
+              "using-cpes": false,
+              "missing-epoch-strategy": "zero",
+              "use-cpes-for-eol": false
+            },
+            "rpm": {
+              "using-cpes": false,
+              "missing-epoch-strategy": "auto",
+              "use-cpes-for-eol": false
+            }
+          },
+          "fail-on-severity": "",
+          "registry": {
+            "insecure-skip-tls-verify": false,
+            "insecure-use-http": false,
+            "ca-cert": ""
+          },
+          "show-suppressed": false,
+          "include-matcher-suppressions": false,
+          "by-cve": false,
+          "SortBy": {
+            "sort-by": "risk"
+          },
+          "name": "",
+          "default-image-pull-source": "",
+          "from": null,
+          "vex-documents": [],
+          "vex-add": [],
+          "match-upstream-kernel-headers": false,
+          "fix-channel": {
+            "redhat-eus": {
+              "apply": "auto",
+              "versions": ">= 8.0"
+            },
+            "ubuntu-esm": {
+              "apply": "auto",
+              "versions": ""
+            }
+          },
+          "timestamp": true,
+          "alerts": {
+            "enable-eol-distro-warnings": true
+          },
+          "db": {
+            "cache-dir": "/tmp/factory-review-grype-db",
+            "update-url": "https://grype.anchore.io/databases",
+            "ca-cert": "",
+            "auto-update": false,
+            "validate-by-hash-on-start": true,
+            "validate-age": true,
+            "max-allowed-built-age": 432000000000000,
+            "require-update-check": false,
+            "update-available-timeout": 30000000000,
+            "update-download-timeout": 300000000000,
+            "max-update-check-frequency": 7200000000000
+          },
+          "exp": {},
+          "dev": {
+            "db": {
+              "debug": false
+            }
+          }
+        },
+        "db": {
+          "status": {
+            "schemaVersion": "v6.1.10",
+            "from": "https://grype.anchore.io/databases/v6/vulnerability-db_v6.1.10_2026-12-02T00:25:02Z_1796192834.tar.zst?checksum=sha256%3Aa9fa80d51dad02ae5848335942f20fb336eda603972a6af8d81ab5959f96a8db",
+            "built": "2026-12-02T06:27:14Z",
+            "path": "/tmp/factory-review-grype-db/6/vulnerability.db",
+            "valid": true
+          },
+          "providers": {
+            "alma": {
+              "captured": "2026-12-02T00:25:06Z",
+              "input": "xxh64:bc01809d635d3fe4"
+            },
+            "alpine": {
+              "captured": "2026-12-02T00:25:02Z",
+              "input": "xxh64:8817a4ef73cf63ee"
+            },
+            "amazon": {
+              "captured": "2026-12-02T00:25:16Z",
+              "input": "xxh64:5191246d3822d6f5"
+            },
+            "arch": {
+              "captured": "2026-12-02T00:25:07Z",
+              "input": "xxh64:95b42a5fe5f7e83d"
+            },
+            "bitnami": {
+              "captured": "2026-12-02T00:25:13Z",
+              "input": "xxh64:a8611800f4a1d873"
+            },
+            "chainguard": {
+              "captured": "2026-12-02T00:25:35Z",
+              "input": "xxh64:95b67b70ed3b2e8f"
+            },
+            "chainguard-libraries": {
+              "captured": "2026-12-02T00:25:24Z",
+              "input": "xxh64:01e7a914cf8c5737"
+            },
+            "debian": {
+              "captured": "2026-12-02T00:25:25Z",
+              "input": "xxh64:29c407e4dcfaf8bb"
+            },
+            "dhi": {
+              "captured": "2026-12-02T00:25:52Z",
+              "input": "xxh64:d0e5359328e1c12e"
+            },
+            "echo": {
+              "captured": "2026-12-02T00:26:14Z",
+              "input": "xxh64:7daa6eca436278ba"
+            },
+            "eol": {
+              "captured": "2026-12-02T00:25:08Z",
+              "input": "xxh64:e0f1ca51dd4d86d8"
+            },
+            "epss": {
+              "captured": "2026-12-02T00:25:10Z",
+              "input": "xxh64:e635cdefa7b37a57"
+            },
+            "fedora": {
+              "captured": "2026-12-02T00:25:12Z",
+              "input": "xxh64:06846ccd6b86f5ab"
+            },
+            "github": {
+              "captured": "2026-12-02T00:25:24Z",
+              "input": "xxh64:f6e1df56abc12af4"
+            },
+            "govulndb": {
+              "captured": "2026-12-02T00:25:06Z",
+              "input": "xxh64:47bdd0559dfcc6a2"
+            },
+            "hummingbird": {
+              "captured": "2026-12-02T00:27:14Z",
+              "input": "xxh64:25a0cde9d854982e"
+            },
+            "kev": {
+              "captured": "2026-12-02T00:25:06Z",
+              "input": "xxh64:079f5c756e945a27"
+            },
+            "mariner": {
+              "captured": "2026-12-02T00:25:52Z",
+              "input": "xxh64:5e49252cb8baabe5"
+            },
+            "minimos": {
+              "captured": "2026-12-02T00:25:30Z",
+              "input": "xxh64:3012cdec256a2bc2"
+            },
+            "nvd": {
+              "captured": "2026-12-02T00:26:14Z",
+              "input": "xxh64:1a3dd3130096ce4f"
+            },
+            "oracle": {
+              "captured": "2026-12-02T00:25:14Z",
+              "input": "xxh64:8701a14a8b592236"
+            },
+            "photon": {
+              "captured": "2026-12-02T00:25:07Z",
+              "input": "xxh64:ed8bbc00f433c892"
+            },
+            "rhel": {
+              "captured": "2026-12-02T00:26:31Z",
+              "input": "xxh64:6d8011e4571436fe"
+            },
+            "secureos": {
+              "captured": "2026-12-02T00:25:25Z",
+              "input": "xxh64:67d43599770dc4f8"
+            },
+            "sles": {
+              "captured": "2026-12-02T00:26:43Z",
+              "input": "xxh64:aa9d673c917b347b"
+            },
+            "ubuntu": {
+              "captured": "2026-12-02T01:17:02Z",
+              "input": "xxh64:713263092212320a"
+            },
+            "wolfi": {
+              "captured": "2026-12-02T00:25:12Z",
+              "input": "xxh64:ae6dd4b08fc9adaf"
+            }
+          }
+        },
+        "timestamp": "2026-12-02T14:47:00.044881742+01:00"
+      },
+      "security_assessment": {
+        "status": "failed",
+        "unresolved_prioritized_matches": 1
+      }
+    },
+    {
+      "component": "claude",
+      "reference": "factory-engineering-claude:locked",
+      "image_id": "sha256:0c2edcfc305407bce72541302a09286d466fd2bad08d8db7045f13a5a04d3894",
+      "rebuild_reference": "factory-engineering-claude:rebuild",
+      "rebuild_image_id": "sha256:0c2edcfc305407bce72541302a09286d466fd2bad08d8db7045f13a5a04d3894",
+      "reproducible": true,
+      "platform": "linux/amd64",
+      "source_file_sha256": {
+        "/opt/factory/limits.py": "1be5c345debd032c27d8ad4c75b22ef062cb4cb814c78c4672454ff53e5c3a38",
+        "/opt/factory/codex_usage.py": "d6e6f4fb5c41d04823089bf5dc26f33f6166894c15220ca254826473fa8d69d1"
+      },
+      "scanner_descriptor": {
+        "name": "grype",
+        "version": "0.122.1",
+        "configuration": {
+          "output": [
+            "json"
+          ],
+          "file": "",
+          "pretty": false,
+          "distro": "",
+          "add-cpes-if-none": false,
+          "output-template-file": "",
+          "check-for-app-update": true,
+          "only-fixed": false,
+          "only-notfixed": false,
+          "ignore-wontfix": "",
+          "platform": "",
+          "search": {
+            "scope": "squashed",
+            "unindexed-archives": false,
+            "indexed-archives": true
+          },
+          "ignore": [
+            {
+              "vulnerability": "",
+              "include-aliases": false,
+              "reason": "",
+              "namespace": "",
+              "fix-state": "",
+              "package": {
+                "name": "kernel-headers",
+                "version": "",
+                "language": "",
+                "type": "rpm",
+                "location": "",
+                "upstream-name": "kernel"
+              },
+              "vex-status": "",
+              "vex-justification": "",
+              "match-type": "exact-indirect-match"
+            },
+            {
+              "vulnerability": "",
+              "include-aliases": false,
+              "reason": "",
+              "namespace": "",
+              "fix-state": "",
+              "package": {
+                "name": "linux(-.*)?-headers-.*",
+                "version": "",
+                "language": "",
+                "type": "deb",
+                "location": "",
+                "upstream-name": "linux.*"
+              },
+              "vex-status": "",
+              "vex-justification": "",
+              "match-type": "exact-indirect-match"
+            },
+            {
+              "vulnerability": "",
+              "include-aliases": false,
+              "reason": "",
+              "namespace": "",
+              "fix-state": "",
+              "package": {
+                "name": "linux-libc-dev",
+                "version": "",
+                "language": "",
+                "type": "deb",
+                "location": "",
+                "upstream-name": "linux"
+              },
+              "vex-status": "",
+              "vex-justification": "",
+              "match-type": "exact-indirect-match"
+            },
+            {
+              "vulnerability": "",
+              "include-aliases": false,
+              "reason": "",
+              "namespace": "",
+              "fix-state": "",
+              "package": {
+                "name": "linux-kbuild-.*",
+                "version": "",
+                "language": "",
+                "type": "deb",
+                "location": "",
+                "upstream-name": "linux.*"
+              },
+              "vex-status": "",
+              "vex-justification": "",
+              "match-type": "exact-indirect-match"
+            }
+          ],
+          "exclude": [],
+          "externalSources": {
+            "enable": false,
+            "maven": {
+              "searchUpstreamBySha1": true,
+              "baseUrl": "https://search.maven.org/solrsearch/select",
+              "rateLimit": 300000000
+            }
+          },
+          "match": {
+            "java": {
+              "using-cpes": false
+            },
+            "jvm": {
+              "using-cpes": true
+            },
+            "dotnet": {
+              "using-cpes": false
+            },
+            "golang": {
+              "using-cpes": false,
+              "always-use-cpe-for-stdlib": false,
+              "allow-main-module-pseudo-version-comparison": false
+            },
+            "javascript": {
+              "using-cpes": false
+            },
+            "python": {
+              "using-cpes": false
+            },
+            "ruby": {
+              "using-cpes": false
+            },
+            "rust": {
+              "using-cpes": false
+            },
+            "hex": {
+              "using-cpes": false
+            },
+            "stock": {
+              "using-cpes": true
+            },
+            "dpkg": {
+              "using-cpes": false,
+              "missing-epoch-strategy": "zero",
+              "use-cpes-for-eol": false
+            },
+            "rpm": {
+              "using-cpes": false,
+              "missing-epoch-strategy": "auto",
+              "use-cpes-for-eol": false
+            }
+          },
+          "fail-on-severity": "",
+          "registry": {
+            "insecure-skip-tls-verify": false,
+            "insecure-use-http": false,
+            "ca-cert": ""
+          },
+          "show-suppressed": false,
+          "include-matcher-suppressions": false,
+          "by-cve": false,
+          "SortBy": {
+            "sort-by": "risk"
+          },
+          "name": "",
+          "default-image-pull-source": "",
+          "from": null,
+          "vex-documents": [],
+          "vex-add": [],
+          "match-upstream-kernel-headers": false,
+          "fix-channel": {
+            "redhat-eus": {
+              "apply": "auto",
+              "versions": ">= 8.0"
+            },
+            "ubuntu-esm": {
+              "apply": "auto",
+              "versions": ""
+            }
+          },
+          "timestamp": true,
+          "alerts": {
+            "enable-eol-distro-warnings": true
+          },
+          "db": {
+            "cache-dir": "/tmp/factory-review-grype-db",
+            "update-url": "https://grype.anchore.io/databases",
+            "ca-cert": "",
+            "auto-update": false,
+            "validate-by-hash-on-start": true,
+            "validate-age": true,
+            "max-allowed-built-age": 432000000000000,
+            "require-update-check": false,
+            "update-available-timeout": 30000000000,
+            "update-download-timeout": 300000000000,
+            "max-update-check-frequency": 7200000000000
+          },
+          "exp": {},
+          "dev": {
+            "db": {
+              "debug": false
+            }
+          }
+        },
+        "db": {
+          "status": {
+            "schemaVersion": "v6.1.10",
+            "from": "https://grype.anchore.io/databases/v6/vulnerability-db_v6.1.10_2026-12-02T00:25:02Z_1796192834.tar.zst?checksum=sha256%3Aa9fa80d51dad02ae5848335942f20fb336eda603972a6af8d81ab5959f96a8db",
+            "built": "2026-12-02T06:27:14Z",
+            "path": "/tmp/factory-review-grype-db/6/vulnerability.db",
+            "valid": true
+          },
+          "providers": {
+            "alma": {
+              "captured": "2026-12-02T00:25:06Z",
+              "input": "xxh64:bc01809d635d3fe4"
+            },
+            "alpine": {
+              "captured": "2026-12-02T00:25:02Z",
+              "input": "xxh64:8817a4ef73cf63ee"
+            },
+            "amazon": {
+              "captured": "2026-12-02T00:25:16Z",
+              "input": "xxh64:5191246d3822d6f5"
+            },
+            "arch": {
+              "captured": "2026-12-02T00:25:07Z",
+              "input": "xxh64:95b42a5fe5f7e83d"
+            },
+            "bitnami": {
+              "captured": "2026-12-02T00:25:13Z",
+              "input": "xxh64:a8611800f4a1d873"
+            },
+            "chainguard": {
+              "captured": "2026-12-02T00:25:35Z",
+              "input": "xxh64:95b67b70ed3b2e8f"
+            },
+            "chainguard-libraries": {
+              "captured": "2026-12-02T00:25:24Z",
+              "input": "xxh64:01e7a914cf8c5737"
+            },
+            "debian": {
+              "captured": "2026-12-02T00:25:25Z",
+              "input": "xxh64:29c407e4dcfaf8bb"
+            },
+            "dhi": {
+              "captured": "2026-12-02T00:25:52Z",
+              "input": "xxh64:d0e5359328e1c12e"
+            },
+            "echo": {
+              "captured": "2026-12-02T00:26:14Z",
+              "input": "xxh64:7daa6eca436278ba"
+            },
+            "eol": {
+              "captured": "2026-12-02T00:25:08Z",
+              "input": "xxh64:e0f1ca51dd4d86d8"
+            },
+            "epss": {
+              "captured": "2026-12-02T00:25:10Z",
+              "input": "xxh64:e635cdefa7b37a57"
+            },
+            "fedora": {
+              "captured": "2026-12-02T00:25:12Z",
+              "input": "xxh64:06846ccd6b86f5ab"
+            },
+            "github": {
+              "captured": "2026-12-02T00:25:24Z",
+              "input": "xxh64:f6e1df56abc12af4"
+            },
+            "govulndb": {
+              "captured": "2026-12-02T00:25:06Z",
+              "input": "xxh64:47bdd0559dfcc6a2"
+            },
+            "hummingbird": {
+              "captured": "2026-12-02T00:27:14Z",
+              "input": "xxh64:25a0cde9d854982e"
+            },
+            "kev": {
+              "captured": "2026-12-02T00:25:06Z",
+              "input": "xxh64:079f5c756e945a27"
+            },
+            "mariner": {
+              "captured": "2026-12-02T00:25:52Z",
+              "input": "xxh64:5e49252cb8baabe5"
+            },
+            "minimos": {
+              "captured": "2026-12-02T00:25:30Z",
+              "input": "xxh64:3012cdec256a2bc2"
+            },
+            "nvd": {
+              "captured": "2026-12-02T00:26:14Z",
+              "input": "xxh64:1a3dd3130096ce4f"
+            },
+            "oracle": {
+              "captured": "2026-12-02T00:25:14Z",
+              "input": "xxh64:8701a14a8b592236"
+            },
+            "photon": {
+              "captured": "2026-12-02T00:25:07Z",
+              "input": "xxh64:ed8bbc00f433c892"
+            },
+            "rhel": {
+              "captured": "2026-12-02T00:26:31Z",
+              "input": "xxh64:6d8011e4571436fe"
+            },
+            "secureos": {
+              "captured": "2026-12-02T00:25:25Z",
+              "input": "xxh64:67d43599770dc4f8"
+            },
+            "sles": {
+              "captured": "2026-12-02T00:26:43Z",
+              "input": "xxh64:aa9d673c917b347b"
+            },
+            "ubuntu": {
+              "captured": "2026-12-02T01:17:02Z",
+              "input": "xxh64:713263092212320a"
+            },
+            "wolfi": {
+              "captured": "2026-12-02T00:25:12Z",
+              "input": "xxh64:ae6dd4b08fc9adaf"
+            }
+          }
+        },
+        "timestamp": "2026-12-02T14:47:30.761022326+01:00"
+      },
+      "security_assessment": {
+        "status": "failed",
+        "unresolved_prioritized_matches": 1
+      }
+    },
+    {
+      "component": "gemini",
+      "reference": "factory-engineering-gemini:locked",
+      "image_id": "sha256:e7598f73927a6abf25054074573d8505e0b07fb72cf69b5a595d8257380d3b02",
+      "rebuild_reference": "factory-engineering-gemini:rebuild",
+      "rebuild_image_id": "sha256:e7598f73927a6abf25054074573d8505e0b07fb72cf69b5a595d8257380d3b02",
+      "reproducible": true,
+      "platform": "linux/amd64",
+      "source_file_sha256": {
+        "/opt/factory/limits.py": "1be5c345debd032c27d8ad4c75b22ef062cb4cb814c78c4672454ff53e5c3a38",
+        "/opt/factory/codex_usage.py": "d6e6f4fb5c41d04823089bf5dc26f33f6166894c15220ca254826473fa8d69d1"
+      },
+      "scanner_descriptor": {
+        "name": "grype",
+        "version": "0.122.1",
+        "configuration": {
+          "output": [
+            "json"
+          ],
+          "file": "",
+          "pretty": false,
+          "distro": "",
+          "add-cpes-if-none": false,
+          "output-template-file": "",
+          "check-for-app-update": true,
+          "only-fixed": false,
+          "only-notfixed": false,
+          "ignore-wontfix": "",
+          "platform": "",
+          "search": {
+            "scope": "squashed",
+            "unindexed-archives": false,
+            "indexed-archives": true
+          },
+          "ignore": [
+            {
+              "vulnerability": "",
+              "include-aliases": false,
+              "reason": "",
+              "namespace": "",
+              "fix-state": "",
+              "package": {
+                "name": "kernel-headers",
+                "version": "",
+                "language": "",
+                "type": "rpm",
+                "location": "",
+                "upstream-name": "kernel"
+              },
+              "vex-status": "",
+              "vex-justification": "",
+              "match-type": "exact-indirect-match"
+            },
+            {
+              "vulnerability": "",
+              "include-aliases": false,
+              "reason": "",
+              "namespace": "",
+              "fix-state": "",
+              "package": {
+                "name": "linux(-.*)?-headers-.*",
+                "version": "",
+                "language": "",
+                "type": "deb",
+                "location": "",
+                "upstream-name": "linux.*"
+              },
+              "vex-status": "",
+              "vex-justification": "",
+              "match-type": "exact-indirect-match"
+            },
+            {
+              "vulnerability": "",
+              "include-aliases": false,
+              "reason": "",
+              "namespace": "",
+              "fix-state": "",
+              "package": {
+                "name": "linux-libc-dev",
+                "version": "",
+                "language": "",
+                "type": "deb",
+                "location": "",
+                "upstream-name": "linux"
+              },
+              "vex-status": "",
+              "vex-justification": "",
+              "match-type": "exact-indirect-match"
+            },
+            {
+              "vulnerability": "",
+              "include-aliases": false,
+              "reason": "",
+              "namespace": "",
+              "fix-state": "",
+              "package": {
+                "name": "linux-kbuild-.*",
+                "version": "",
+                "language": "",
+                "type": "deb",
+                "location": "",
+                "upstream-name": "linux.*"
+              },
+              "vex-status": "",
+              "vex-justification": "",
+              "match-type": "exact-indirect-match"
+            }
+          ],
+          "exclude": [],
+          "externalSources": {
+            "enable": false,
+            "maven": {
+              "searchUpstreamBySha1": true,
+              "baseUrl": "https://search.maven.org/solrsearch/select",
+              "rateLimit": 300000000
+            }
+          },
+          "match": {
+            "java": {
+              "using-cpes": false
+            },
+            "jvm": {
+              "using-cpes": true
+            },
+            "dotnet": {
+              "using-cpes": false
+            },
+            "golang": {
+              "using-cpes": false,
+              "always-use-cpe-for-stdlib": false,
+              "allow-main-module-pseudo-version-comparison": false
+            },
+            "javascript": {
+              "using-cpes": false
+            },
+            "python": {
+              "using-cpes": false
+            },
+            "ruby": {
+              "using-cpes": false
+            },
+            "rust": {
+              "using-cpes": false
+            },
+            "hex": {
+              "using-cpes": false
+            },
+            "stock": {
+              "using-cpes": true
+            },
+            "dpkg": {
+              "using-cpes": false,
+              "missing-epoch-strategy": "zero",
+              "use-cpes-for-eol": false
+            },
+            "rpm": {
+              "using-cpes": false,
+              "missing-epoch-strategy": "auto",
+              "use-cpes-for-eol": false
+            }
+          },
+          "fail-on-severity": "",
+          "registry": {
+            "insecure-skip-tls-verify": false,
+            "insecure-use-http": false,
+            "ca-cert": ""
+          },
+          "show-suppressed": false,
+          "include-matcher-suppressions": false,
+          "by-cve": false,
+          "SortBy": {
+            "sort-by": "risk"
+          },
+          "name": "",
+          "default-image-pull-source": "",
+          "from": null,
+          "vex-documents": [],
+          "vex-add": [],
+          "match-upstream-kernel-headers": false,
+          "fix-channel": {
+            "redhat-eus": {
+              "apply": "auto",
+              "versions": ">= 8.0"
+            },
+            "ubuntu-esm": {
+              "apply": "auto",
+              "versions": ""
+            }
+          },
+          "timestamp": true,
+          "alerts": {
+            "enable-eol-distro-warnings": true
+          },
+          "db": {
+            "cache-dir": "/tmp/factory-review-grype-db",
+            "update-url": "https://grype.anchore.io/databases",
+            "ca-cert": "",
+            "auto-update": false,
+            "validate-by-hash-on-start": true,
+            "validate-age": true,
+            "max-allowed-built-age": 432000000000000,
+            "require-update-check": false,
+            "update-available-timeout": 30000000000,
+            "update-download-timeout": 300000000000,
+            "max-update-check-frequency": 7200000000000
+          },
+          "exp": {},
+          "dev": {
+            "db": {
+              "debug": false
+            }
+          }
+        },
+        "db": {
+          "status": {
+            "schemaVersion": "v6.1.10",
+            "from": "https://grype.anchore.io/databases/v6/vulnerability-db_v6.1.10_2026-12-02T00:25:02Z_1796192834.tar.zst?checksum=sha256%3Aa9fa80d51dad02ae5848335942f20fb336eda603972a6af8d81ab5959f96a8db",
+            "built": "2026-12-02T06:27:14Z",
+            "path": "/tmp/factory-review-grype-db/6/vulnerability.db",
+            "valid": true
+          },
+          "providers": {
+            "alma": {
+              "captured": "2026-12-02T00:25:06Z",
+              "input": "xxh64:bc01809d635d3fe4"
+            },
+            "alpine": {
+              "captured": "2026-12-02T00:25:02Z",
+              "input": "xxh64:8817a4ef73cf63ee"
+            },
+            "amazon": {
+              "captured": "2026-12-02T00:25:16Z",
+              "input": "xxh64:5191246d3822d6f5"
+            },
+            "arch": {
+              "captured": "2026-12-02T00:25:07Z",
+              "input": "xxh64:95b42a5fe5f7e83d"
+            },
+            "bitnami": {
+              "captured": "2026-12-02T00:25:13Z",
+              "input": "xxh64:a8611800f4a1d873"
+            },
+            "chainguard": {
+              "captured": "2026-12-02T00:25:35Z",
+              "input": "xxh64:95b67b70ed3b2e8f"
+            },
+            "chainguard-libraries": {
+              "captured": "2026-12-02T00:25:24Z",
+              "input": "xxh64:01e7a914cf8c5737"
+            },
+            "debian": {
+              "captured": "2026-12-02T00:25:25Z",
+              "input": "xxh64:29c407e4dcfaf8bb"
+            },
+            "dhi": {
+              "captured": "2026-12-02T00:25:52Z",
+              "input": "xxh64:d0e5359328e1c12e"
+            },
+            "echo": {
+              "captured": "2026-12-02T00:26:14Z",
+              "input": "xxh64:7daa6eca436278ba"
+            },
+            "eol": {
+              "captured": "2026-12-02T00:25:08Z",
+              "input": "xxh64:e0f1ca51dd4d86d8"
+            },
+            "epss": {
+              "captured": "2026-12-02T00:25:10Z",
+              "input": "xxh64:e635cdefa7b37a57"
+            },
+            "fedora": {
+              "captured": "2026-12-02T00:25:12Z",
+              "input": "xxh64:06846ccd6b86f5ab"
+            },
+            "github": {
+              "captured": "2026-12-02T00:25:24Z",
+              "input": "xxh64:f6e1df56abc12af4"
+            },
+            "govulndb": {
+              "captured": "2026-12-02T00:25:06Z",
+              "input": "xxh64:47bdd0559dfcc6a2"
+            },
+            "hummingbird": {
+              "captured": "2026-12-02T00:27:14Z",
+              "input": "xxh64:25a0cde9d854982e"
+            },
+            "kev": {
+              "captured": "2026-12-02T00:25:06Z",
+              "input": "xxh64:079f5c756e945a27"
+            },
+            "mariner": {
+              "captured": "2026-12-02T00:25:52Z",
+              "input": "xxh64:5e49252cb8baabe5"
+            },
+            "minimos": {
+              "captured": "2026-12-02T00:25:30Z",
+              "input": "xxh64:3012cdec256a2bc2"
+            },
+            "nvd": {
+              "captured": "2026-12-02T00:26:14Z",
+              "input": "xxh64:1a3dd3130096ce4f"
+            },
+            "oracle": {
+              "captured": "2026-12-02T00:25:14Z",
+              "input": "xxh64:8701a14a8b592236"
+            },
+            "photon": {
+              "captured": "2026-12-02T00:25:07Z",
+              "input": "xxh64:ed8bbc00f433c892"
+            },
+            "rhel": {
+              "captured": "2026-12-02T00:26:31Z",
+              "input": "xxh64:6d8011e4571436fe"
+            },
+            "secureos": {
+              "captured": "2026-12-02T00:25:25Z",
+              "input": "xxh64:67d43599770dc4f8"
+            },
+            "sles": {
+              "captured": "2026-12-02T00:26:43Z",
+              "input": "xxh64:aa9d673c917b347b"
+            },
+            "ubuntu": {
+              "captured": "2026-12-02T01:17:02Z",
+              "input": "xxh64:713263092212320a"
+            },
+            "wolfi": {
+              "captured": "2026-12-02T00:25:12Z",
+              "input": "xxh64:ae6dd4b08fc9adaf"
+            }
+          }
+        },
+        "timestamp": "2026-12-02T14:47:55.81124963+01:00"
+      },
+      "security_assessment": {
+        "status": "failed",
+        "unresolved_prioritized_matches": 1
+      }
+    }
+  ],
+  "build": {
+    "platform": "linux/amd64",
+    "source_date_epoch": 1795824000,
+    "buildkit_image": "moby/buildkit:v0.34.0@sha256:b059f8d7226d0b326bc871af489a5dddf65e36af4d20d14251b072974d9ee87c",
+    "second_build_no_cache": true,
+    "all_four_image_ids_match": true,
+    "evidence": "reproducibility.json"
+  },
+  "security_scans": {
+    "actually_performed": true,
+    "inventory_scope": "partial",
+    "components": [
+      "manager",
+      "codex",
+      "claude",
+      "gemini"
+    ],
+    "scanners": {
+      "syft": {
+        "version": "1.57.2",
+        "archive_sha256": "ad92bd3ec1b94a3df01d4d0aec199afa9c42b72e86da436ff5f837914d32706b"
+      },
+      "grype": {
+        "version": "0.122.1",
+        "archive_sha256": "f1ba7e2917ee1395618de20a98da0aa7c0fb1788927797651047c50502a37538"
+      }
+    },
+    "raw_reports_retained": true,
+    "policy_waivers_added": false,
+    "old_source_fix_evidence_runtime_hashes_rechecked": true,
+    "result": "blocked_pre_existing_tar_high"
+  },
+  "unexecuted_checks": [
+    "Real authenticated provider/model end-to-end pipeline",
+    "Full host reboot",
+    "Full stack backup/restore",
+    "New arm64 builds and smokes",
+    "New registry/n8n/PostgreSQL builds (unchanged image sources)",
+    "New full seven-component release scan"
+  ],
+  "remaining_blockers": [
+    {
+      "id": "PACKAGE-GHSA-25mm-r35j-6hgm",
+      "pre_existing": true,
+      "components": [
+        "codex",
+        "claude",
+        "gemini"
+      ],
+      "package": "npm tar",
+      "version": "7.5.22",
+      "severity": "High",
+      "vendor_fix": "8.0.0",
+      "evidence": [
+        "tar-advisory.json",
+        "tar-baseline-presence.json",
+        "security-verification.json"
+      ]
+    }
+  ],
+  "residual_risks": [
+    "No general vulnerability-freedom or production-readiness guarantee.",
+    "Cancellation durability depends on persistent metadata retention and complete backup/restore.",
+    "Quota observations are not provider capacity reservations.",
+    "Only amd64 built and exercised; arm64 platform validation is synthetic.",
+    "Release gate remains blocked pending separate dependency remediation."
+  ],
+  "production_ready": false,
+  "production_deployment_or_push_performed": false,
+  "real_model_starts": 0,
+  "existing_profiles_or_services_modified": false,
+  "initial_fixture_failures_documented": [
+    "runtime-initial-fixture-error.json",
+    "runtime-initial-fixture-error.log"
+  ],
+  "artifact_sha256": {
+    "0c2edcfc305407bce72541302a09286d466fd2bad08d8db7045f13a5a04d3894.identity.json": "b51fe85f9505670d6d08acae497dcbec3070e7a228b29a7dcf56e3cf98d5afd9",
+    "0c2edcfc305407bce72541302a09286d466fd2bad08d8db7045f13a5a04d3894.notices.json.gz": "f4627aeaaab337d713ac1052e5b625f28b49f465fbe488855689682799f9dd49",
+    "0c2edcfc305407bce72541302a09286d466fd2bad08d8db7045f13a5a04d3894.spdx.json.gz": "a1490d9ae65c8693b3a15e1066ef02d117d671df9b74c4c6f6d4de1932c4cdf4",
+    "0c2edcfc305407bce72541302a09286d466fd2bad08d8db7045f13a5a04d3894.vulnerabilities.json.gz": "32d8408f03dce4e5e657516c008d5f0d31980950edf7dbbefd66a03275157de2",
+    "75dfb7166ba718e5eb438eb9086504d8a3d88111207b525efdf8c2c80c2529b3.identity.json": "af9c9267c8d39e9f0483beacd0d2695d73a9eb884301547ef879cf3f4351d0f5",
+    "75dfb7166ba718e5eb438eb9086504d8a3d88111207b525efdf8c2c80c2529b3.notices.json.gz": "aa4eb4c1aa7d1483e95c44125ed93f17c5f5256a14679e0468d107f540458580",
+    "75dfb7166ba718e5eb438eb9086504d8a3d88111207b525efdf8c2c80c2529b3.spdx.json.gz": "4a19597c83e9f26b7bd1fefc90e9b3470015490bf5f6dffe61bd27da1214c965",
+    "75dfb7166ba718e5eb438eb9086504d8a3d88111207b525efdf8c2c80c2529b3.vulnerabilities.json.gz": "962bbda77e3ea64c85515a6a81baffe0dedd4591b3305868584ffc1ec74d92f3",
+    "audit-verify-exit.json": "90f0f4274699e46d67fff6787a16a14b764128d1403a77fd0d8e34921cf37955",
+    "audit-verify.log": "5485096504ba823a60360317bf997c16627aa5c20d1a7a477b3ebb39fc7d2642",
+    "audit.json": "d7fe4353c4ad95d136c58e268c7c556244a3d216b44681a1269c026aa32874cf",
+    "b9135a269cb3eb9d68915646b67053ecf1314160e104af7362a56c56eaef26ea.identity.json": "b5f1a246cb58c02581d25ea6670c8856d7e94b96fa0e7f26711a80e886c8be7a",
+    "b9135a269cb3eb9d68915646b67053ecf1314160e104af7362a56c56eaef26ea.notices.json.gz": "c81e862f784819676b2e1bf246628eb53425dfc0ee433e9eca4dd690b879748c",
+    "b9135a269cb3eb9d68915646b67053ecf1314160e104af7362a56c56eaef26ea.spdx.json.gz": "7c60ff5f810fc6bca245f0e7f3ca7cc5fdb07172daa2688da2ea54d3e7e3f4a3",
+    "b9135a269cb3eb9d68915646b67053ecf1314160e104af7362a56c56eaef26ea.vulnerabilities.json.gz": "eac83e376f0d6244c6f3a0aedd6d0ad341ea8bd12c4ef862d4d1b87c96c95e54",
+    "baseline-python.log": "55c4225b221a3723cc4562965268372198d37dd3723a612fd54a0093e5019e9d",
+    "baseline-regression-replay.log": "b3859774495bde3d86c109b10f1f69b4707471fbeee3f153d34c8f7e7a5c538a",
+    "baseline-replay-summary.log": "0bd8bfb325b810d0c80b7696ef578221cdf627067f9d1152910b2519a236dea5",
+    "build-a-results.json": "31c148574ee352aa68380aa2beeab8390cf9af744805aebf92506f9f3a0bb3ad",
+    "build-b-results.json": "31c148574ee352aa68380aa2beeab8390cf9af744805aebf92506f9f3a0bb3ad",
+    "build-log-archive.json": "082c44a49790980777e987a0df6dab3607eddda124afe4fa821ef62f34a61e44",
+    "builder-cleanup.log": "22b1a48ab5fa7ec54b2cfddf9d0ccdf5fb661cc8b7f12436f1dafd6bd1d9fe00",
+    "changed-files.txt": "70216f6373584eeab9202ab7a77cbd55cb8776c8dee4e113d0cff2caeb9e9439",
+    "claude-build-a.log.gz": "b7c1ea9a6b52de5cdb58ac3156de6e61be7c56ea875104a63771b643c01ed7ce",
+    "claude-build-b.log.gz": "383e1872323338c43e8cd30175bec4f1db1180d480c92c985cf583c992049d1a",
+    "codex-build-a.log.gz": "d3a53fd5543fff9169b2037cf9da8b248963abe3a25a2aba83f6f663ef9ebae0",
+    "codex-build-b.log.gz": "c2bac1855200924acb18b410842a4e28d4e735aabcfadf9319b44ee3da02ab11",
+    "credential-canary.log": "cd60215f8ae839b6a161b732d662f2f85f978a167c250fdea5204449ec73772d",
+    "curl-advisories.json": "db8e865b829ba63dee73d01827558a3a8ed920fce2b5b0f01a48ef8e1ba3f4b9",
+    "e7598f73927a6abf25054074573d8505e0b07fb72cf69b5a595d8257380d3b02.identity.json": "40bdc36e6b6bbe5ac8fc0520b93b5eca3c87fc88dbcd28121ead7e38b9eec50f",
+    "e7598f73927a6abf25054074573d8505e0b07fb72cf69b5a595d8257380d3b02.notices.json.gz": "52a27d00535407b64df698e7e3a4800e25730840f9e6db59dfe9bce15b71a8e0",
+    "e7598f73927a6abf25054074573d8505e0b07fb72cf69b5a595d8257380d3b02.spdx.json.gz": "1f17e2f53282eaaa4926a00ba29e0efa846368f1a5a5443f6cd3b6b233fe03a3",
+    "e7598f73927a6abf25054074573d8505e0b07fb72cf69b5a595d8257380d3b02.vulnerabilities.json.gz": "e163e068f79b36169d559fff7fe6a29a6668b1062936e642e76da8cb6fc52b0c",
+    "final-python.log": "60eef1a83bbabae549b4aaa7a4d23d767845605a1431b71bc7fc6ea58f850800",
+    "gemini-build-a.log.gz": "0225c5da7c49515e4ae5ff4a91087c0eeb3d7dbe3df55852fabd6d0b4e91c6b4",
+    "gemini-build-b.log.gz": "3da2039e9205f7a26031cb2c6a801435b49f673c66f9b6eb699ae60adefd04f9",
+    "harnesses/builds.py": "b715bf7a40d8d287f558f97ba7239ba356ea7a57d84e30f0141d6f771f16bf35",
+    "harnesses/final-images.py": "23fd9fe3a85d7e6165cb957968e013eb27292cfc0cb26d04cf8996bf36829667",
+    "harnesses/pg-tests.py": "71a83a8fb790e0d8221124e73b1aa040e23e4397fd935d2543339d5569b3b733",
+    "harnesses/replay.py": "f395ab4733b918d2db1dbb8c96c092932fa9bd2d360c7d346e40e7d540e2a931",
+    "harnesses/runtime.py": "9c93050328ca80c266ada0325054b226912d19ba11620500e3b36d28bbbc20e7",
+    "harnesses/scan.py": "b08e6d1c04c348c8ffb4bb8b8a0b357fbd1789c1111b0509633acea57b919872",
+    "historical-full-audit.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "historical-full-security-verification.json": "79dca7cd5cd4d567b5ef1714991a4305a46384df090e442bfc1cd71099c56528",
+    "historical-runtime-mapping.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "historical-runtime-mapping.tsv": "e762cf31e15c5e78e0742ef27878dcb405eac05f70f12ee1ca76b03db9bb2eab",
+    "images.tsv": "5fc7005c96b82525a68e52c1c6fa211a6c3a66bc4b9f00b2315ebed6a0667dd0",
+    "isolation-cleanup.json": "3915b7470751efc9ae91cf6bd9ed0c32d02be5624fead9158f84ee9a4d26c924",
+    "long-dispatch-http.json": "fa90800dc0b81f7dde0861cdb8b1b12a827707482107aa502d3e45e57c83e20a",
+    "long-dispatch-http.log": "04110467e29f197ad0ea0bd82f7388b9cffe4bb55d5eaaac0f72e3ae8acb8f68",
+    "manager-build-a.log.gz": "89a81246ae680986074ae7c7de99d23eaac446cf8f627f6a6b1a61b679770377",
+    "manager-build-b.log.gz": "361f6d57288ff79c4248accf7a506c9a61e47041b4915c21ffa821a4e5253e1d",
+    "n8n-security.log": "6581dd65eb577ed78c7ca6075c7978d79236df72d84707e593bc68a7285ee7e2",
+    "node-tests.log": "726e6f07ea78581722253bf299491546091246ecc6aebae20b0ac3c83e80eecc",
+    "postgresql-tests.json": "d013a0b568fb7bca14706170283593ce80873ab63eb885d763e2b79678532064",
+    "postgresql-tests.log": "928895e2484e13a3e3f6653799b1686907fe25b57c2d15d6f8b8c5c7b3adc516",
+    "remediation-evidence.json": "e262a02c813083c492ce201c7fcfe65a13777706cfc07cb633ec1e4d6bb56412",
+    "reproducibility.json": "3ab8c71942eddd260a7b99f99a13fab00ab754d609804f5ae6ab5d7a6e97d6a3",
+    "runtime-initial-fixture-error.json": "025954995ffa8256ebc39847fccf6ca7194637cbf6246de8ae651653ef974326",
+    "runtime-initial-fixture-error.log": "95f990e457b2c5ec62e101be32209173b750123b987d6b4bdb8dd596784da0ef",
+    "runtime-integration.json": "3f38083f637a928846670cdaf153b4d55df87fbf80e51274eaf8ebe088da9e99",
+    "runtime-integration.log": "7c614eea06905413fe0450fb8dc2d73c1612c8b01f96a36e339593cf92e9ad81",
+    "scan.log": "e7a5c052dd7e370ab4f91a3ef6fecb4016b0d988fcb4077d7796ca54244012fc",
+    "sdk-protocol.log": "df75e070682ad3ea45b780e7d5d0718de76609b2fcbb6041940baccfba588e4f",
+    "security-verification-exit.json": "def055d9deb16cd77692ea0650f7af213fd8f453e9ed257eb0e54c619374dab5",
+    "security-verification.json": "c54dc0caa9ed136980e0215092454b2fec11ba2314cf4b244dae1182b6a213d3",
+    "security-verification.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "shell-tests.log": "9f7e8e29c9efc254b469fc9a26d16a7ba43390a7951054c5fb8d211847dc992e",
+    "syntax-checks.json": "a1f13e01c2f039f383bc39e8708e0ac0376bbb33a9f587d45ff75fad0c4458fa",
+    "tar-advisory.json": "f50ea7850a2c07ceb6202d682c3ec5662150a94109040d24146fc7e9e441b048",
+    "tar-baseline-presence.json": "26b12431793498689f7ab8872c3717cee0ed57b1ff85ed7b0844d8bba1ced3b6",
+    "test-commands.md": "051cdc0d63feb92194848358481ba379a84705b8fce2dda65aa192074af29498"
+  }
+}

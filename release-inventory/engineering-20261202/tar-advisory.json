@@ -1,0 +1,20 @@
+{
+  "source": "https://api.github.com/advisories/GHSA-25mm-r35j-6hgm",
+  "ghsa_id": "GHSA-25mm-r35j-6hgm",
+  "summary": "node-tar UnpackSync never completes sync-stream extraction after any failing entry (PEND/UNPEND imbalance)",
+  "severity": "high",
+  "published_at": "2026-12-01T19:27:34Z",
+  "updated_at": "2026-12-01T19:27:35Z",
+  "vulnerabilities": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "tar"
+      },
+      "vulnerable_version_range": ">= 7.5.22, < 8.0.0",
+      "first_patched_version": "8.0.0",
+      "vulnerable_functions": []
+    }
+  ],
+  "html_url": "https://github.com/advisories/GHSA-25mm-r35j-6hgm"
+}

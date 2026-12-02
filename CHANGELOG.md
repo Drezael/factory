@@ -1,3 +1,19 @@
+## Engineering-Analyse vom 02.12.2026 – EA-001 bis EA-006
+
+- Persistente, atomar synchronisierte Abbruchentscheidungen für Checkout,
+  erzeugte und laufende Modellcontainer; Recovery und Retention erhalten die Sperre.
+- Codex-Images für Checkout, Modell und Kontingentabfrage an geprüfte Image-IDs
+  gebunden; Wiederaufnahme prüft Dispatch-Zugehörigkeit und Credential-Policy.
+- Strikter Codex-App-Server-Vertrag mit unabhängiger Manager-Validierung,
+  begrenztem JSON und Zeit-/Reset-Prüfung unmittelbar vor dem Start.
+- Zentraler vollständiger Release-Umfang und explizite Teilprüfungen;
+  verbindliche Manifest-, Scanner- und Image-Identitätsprüfung.
+- Aussagekräftige Runtime-Nachweise pro Image, einschließlich fehlgeschlagener
+  und nicht ausgeführter Prüfungen; kein Erfolg allein durch angeforderten Modus.
+- Regressionen, reproduzierbare Entwicklungsimages und reale Prüfergebnisse:
+  [Engineering-Bericht](ENGINEERING-ANALYSE-2026-12-02-FIXES.md).
+  Bestehender npm-`tar`-High-Befund bleibt Release-Sperre; keine produktive Freigabe.
+
 ## Kryptowerkzeuge – Sicherheitsneubau vom 02.12.2026
 
 - SOPS und age aus denselben Upstream-Quellversionen mit Go 1.27.4 und

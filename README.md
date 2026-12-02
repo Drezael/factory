@@ -1,5 +1,22 @@
 # Factory v5.16 – GitHub-Registry ueber URL-Dateien
 
+## Engineering-Nachbesserungen vom 02.12.2026
+
+EA-001 bis EA-006 korrigieren persistente Auftragsabbrüche, die unveränderliche
+Codex-Imagebindung, die strikte Codex-Kontingentvalidierung und die Aussagekraft
+der Release-Prüfungen. Ursachen, Regressionen, tatsächlich geprüfte Images und
+offene Abnahmegrenzen stehen im
+[Engineering-Bericht](ENGINEERING-ANALYSE-2026-12-02-FIXES.md).
+Die neuen Images sind Entwicklungskandidaten; ihre aktuelle Sicherheitsprüfung
+bleibt wegen eines bereits im Ausgangsstand vorhandenen npm-`tar`-Befunds gesperrt.
+
+Abbruchentscheidungen liegen dauerhaft unter
+`WORKSPACES/.factory-cancellations/` im vertrauenswürdigen Manager-Bestand.
+Dieser Ordner muss mit dem Workspace-Bestand gesichert und wiederhergestellt
+werden. Job-Löschung, Acknowledgement und Retention löschen diese Entscheidungen
+nicht; sie verfallen nicht automatisch. Ein abgebrochener Dispatch benötigt für
+einen **neuen Auftrag** eine neue Run-ID. Ein normaler Retry hebt den Abbruch nicht auf.
+
 ## Prüfstand der Nachbesserungen vom 02.12.2026
 
 Die sieben Befunde und die zusätzliche Verbesserung aus dem Code-Review vom
@@ -240,7 +257,7 @@ gemeinsam aktualisiert werden.
 
 `./release-build.sh linux/amd64` baut die sieben Factory-Images in einem
 eigenen, per Digest gepinnten BuildKit-Builder mit normalisierten
-Dateizeitstempeln. `./release-inventory.sh <Ausgabeordner> <Image> ...`
+Dateizeitstempeln. `./release-inventory.sh <neuer-Ausgabeordner> <Image> ...`
 erzeugt zu diesen Image-IDs SPDX-Daten, Lizenzdateien und
 Schwachstellenberichte. `python3 release-audit.py release-inventory`
 liest die Berichte und ordnet ihre Inhalte den Image-IDs zu. Mit
@@ -511,7 +528,7 @@ GHSA-Scanner-Match wird separat dokumentiert. Die Collection-Härtung bleibt
 erhalten. Aktuelle Herstellerhinweise stehen zusätzlich in
 [vendor-advisories.json](release-inventory/vendor-advisories.json).
 
-`release-security.py release-inventory --verify` kontrolliert alle kritischen
+`python3 release-security.py release-inventory --scope full --verify` kontrolliert alle kritischen
 Scanner-Matches sowie hohe Matches mit Herstellerfix. Verbleibende
 versionsbedingte Scannerzuordnungen erfordern den Nachweis einer echten
 Quellkorrektur für das konkrete Image, einschließlich Laufzeit-Dateihashes.
@@ -523,3 +540,43 @@ Für eigene Worker-Aufträge gilt der Protokollumfang von curl 8.23.0.
 SFTP/SCP, LDAP, GSSAPI/Kerberos und zstd bleiben aktiviert; die früheren
 Upstream-Protokolle RTMP und SMB gehören zu diesem curl-Stand nicht mehr.
 Die Factory verwendet HTTPS für den Repository-Checkout.
+
+
+## Vollständige und begrenzte Release-Prüfungen
+
+Der zentrale Vertrag in `release_inventory_contract.py` verlangt für eine
+vollständige Prüfung die sieben Komponenten `manager`, `registry`, `codex`,
+`claude`, `gemini`, `n8n` und `postgres`. Leere, unvollständige, widersprüchliche
+oder nicht an die Image-ID gebundene Inventare werden abgewiesen. Unterschiedliche
+Service-Referenzen dürfen dieselbe Image-ID verwenden. Der Runtime-Nachweis
+umfasst zusätzlich alle neun zugehörigen Compose-Services.
+
+```bash
+python3 release-security.py release-inventory --scope full --verify
+python3 release-audit.py release-inventory --scope full --verify
+python3 release-runtime.py release-inventory --scope full
+```
+
+Für eine gezielte Nachbesserung muss der Umfang ausdrücklich angegeben werden:
+
+```bash
+./release-inventory.sh --partial manager=factory-engineering-manager:locked -- /tmp/neues-manager-inventar factory-engineering-manager:locked
+python3 release-security.py /tmp/neues-manager-inventar --scope partial --component manager=factory-engineering-manager:locked --verify
+python3 release-audit.py /tmp/neues-manager-inventar --scope partial --component manager=factory-engineering-manager:locked --verify
+```
+
+Die Inventarerstellung ersetzt keine erforderlichen Quellkorrektur-Nachweise:
+`remediation-evidence.json` und `curl-advisories.json` müssen die tatsächlich
+geprüften Images und die geltende Sicherheitsrichtlinie dokumentieren.
+Eine Teilprüfung erteilt keine vollständige Release-Freigabe. Alte Berichte,
+die nur einen veränderlichen Tag ohne belastbare Image-ID enthalten, müssen in
+einem neuen Verzeichnis erneut gescannt werden. Historische Nachweise bleiben erhalten.
+
+Die JSON-Ausgabe trennt `verification_requested`, `inventory_scope` und die
+Prüfungen pro Image. `passed`, `failed`, `not_run` und `not_applicable` bezeichnen
+tatsächlich ausgeführte beziehungsweise fehlende Prüfungen. Die kompatible
+Kennzahl `verified_runtime_hashes` ist nur wahr, wenn tatsächlich mindestens eine
+vorgeschriebene Datei geprüft wurde; sie behauptet keine Dateiprüfung für Images
+ohne solche Nachweise. Maßgeblich sind die Einzelresultate und `verified_files`.
+Erforderliche fehlgeschlagene Prüfungen und priorisierte Scannerbefunde liefern
+einen Fehlerstatus und einen Exitcode ungleich null.

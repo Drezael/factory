@@ -23,6 +23,9 @@ import termios
 import threading
 import time
 
+sys.path.insert(0,str(Path(__file__).resolve().parent.parent/'manager'))
+import codex_usage
+
 PROVIDER = os.environ.get('FACTORY_LIMIT_PROVIDER', '')
 TIMEOUT = min(35, max(8, int(os.environ.get('FACTORY_LIMIT_CHECK_TIMEOUT_SEC', '25'))))
 MIN_REMAIN = min(50.0, max(0.0, float(os.environ.get('FACTORY_LIMIT_MIN_REMAINING_PERCENT', '5'))))
@@ -36,67 +39,33 @@ def report(status, **extra):
     if PROVIDER=='claude' and len(json.dumps(result,allow_nan=False).encode())>32768:
         result={'status':'unknown','provider':'claude','method':'claude_sdk_usage','contract_version':1,
                 'checked_at':int(time.time()),'reason':'probe_contract_unsafe','model_calls':None}
+    if PROVIDER=='codex':
+        result=codex_usage.envelope(result,now=time.time(),monitored=os.environ.get('FACTORY_LIMIT_CODEX_BUCKETS','codex'),minimum=MIN_REMAIN)
     print('FACTORY_RESULT=' + json.dumps(result, ensure_ascii=False, allow_nan=False, separators=(',', ':')), flush=True)
 
 
 def parse_codex_limits(result):
-    """Parse exactly the fields returned by Codex (used%, reset timestamp).
-
-    Percent is not an exact number of tokens or guaranteed remaining requests.
-    Other model-specific buckets are included in diagnostics, but gating uses
-    the primary 'codex' bucket by default.
-    """
-    if not isinstance(result, dict):
-        return {'status': 'unknown', 'reason': 'invalid_codex_response'}
-    buckets = result.get('rateLimitsByLimitId') or {}
-    if not isinstance(buckets, dict):
-        buckets = {}
-    primary = result.get('rateLimits')
-    if isinstance(primary, dict) and primary.get('limitId') not in buckets:
-        buckets[primary.get('limitId') or 'codex'] = primary
-    watched = [s.strip() for s in os.environ.get('FACTORY_LIMIT_CODEX_BUCKETS', 'codex').split(',') if s.strip()]
-    all_buckets = {}
-    for key, raw in buckets.items():
-        if not isinstance(raw, dict):
-            continue
-        windows = []
-        for kind in ('primary', 'secondary'):
-            value = raw.get(kind)
-            if not isinstance(value, dict):
-                continue
-            pct = value.get('usedPercent')
-            if not isinstance(pct, (float, int)) or isinstance(pct, bool) or pct < 0 or pct > 100:
-                continue
-            windows.append({'window': kind, 'used_percent': round(float(pct), 2),
-                            'remaining_percent': round(100.0-float(pct), 2),
-                            'window_minutes': value.get('windowDurationMins'),
-                            'resets_at': value.get('resetsAt')})
-        all_buckets[str(key)] = {'windows': windows,
-                                 'reached_type': raw.get('rateLimitReachedType')}
-    chosen = [all_buckets[x] for x in watched if x in all_buckets]
-    if len(chosen) != len(watched) or not chosen or any(not bucket['windows'] for bucket in chosen):
-        status = 'unknown'
-        reason = 'requested_limit_bucket_missing'
-    elif any(bucket['reached_type'] or any(w['remaining_percent'] <= MIN_REMAIN
-                                         for w in bucket['windows']) for bucket in chosen):
-        status = 'exhausted'
-        reason = 'rate_limit_reached_or_reserve_threshold'
-    else:
-        status = 'available'
-        reason = 'below_threshold'
-    return {'status': status, 'reason': reason, 'buckets': all_buckets,
-            'monitored_buckets': watched, 'minimum_remaining_percent': MIN_REMAIN}
+    return codex_usage.normalize(result,monitored=os.environ.get('FACTORY_LIMIT_CODEX_BUCKETS','codex'),minimum=MIN_REMAIN)
 
 
 def codex():
     p = subprocess.Popen(['codex', 'app-server'], stdin=subprocess.PIPE,
                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                          encoding='utf-8', errors='replace', bufsize=1)
-    lines = queue.Queue()
+    lines = queue.Queue(maxsize=64)
+    unsafe=threading.Event()
     def read_lines():
-        for line in p.stdout:
-            lines.put(line)
-        lines.put(None)
+        total=0
+        try:
+            while True:
+                line=p.stdout.readline(65537)
+                if not line:break
+                size=len(line.encode('utf-8'));total+=size
+                if size>65536 or total>262144:
+                    unsafe.set();return
+                lines.put_nowait(line)
+            lines.put_nowait(None)
+        except (queue.Full,ValueError,OSError):unsafe.set()
     threading.Thread(target=read_lines, daemon=True).start()
     def send(msg):
         p.stdin.write(json.dumps(msg, separators=(',', ':'))+'\n')
@@ -107,16 +76,22 @@ def codex():
         deadline = time.monotonic() + TIMEOUT
         initialized = False
         while time.monotonic() < deadline:
+            if unsafe.is_set():return {'status':'unknown','reason':'invalid_codex_response'}
             try:
                 line = lines.get(timeout=min(1, max(0.01, deadline-time.monotonic())))
             except queue.Empty:
                 continue
+            if unsafe.is_set():return {'status':'unknown','reason':'invalid_codex_response'}
             if line is None:
                 return {'status': 'unknown', 'reason': 'codex_app_server_exited'}
             try:
-                msg = json.loads(line)
-            except ValueError:
-                continue
+                msg = codex_usage.loads(line)
+            except (ValueError,RecursionError):
+                return {'status':'unknown','reason':'invalid_codex_response'}
+            if not isinstance(msg,dict) or not codex_usage.bounded(msg):
+                return {'status':'unknown','reason':'invalid_codex_response'}
+            if 'id' in msg and (type(msg['id']) is not int or msg['id'] not in (1,2)):
+                return {'status':'unknown','reason':'invalid_codex_response'}
             if msg.get('id') == 1:
                 if msg.get('error'):
                     return {'status': 'unknown', 'reason': 'codex_initialization_error'}

@@ -1,0 +1,70 @@
+TAP version 13
+# Subtest: handshake gates exactly one native command; projection drops PII and spend
+ok 1 - handshake gates exactly one native command; projection drops PII and spend
+  ---
+  duration_ms: 6.285376
+  type: 'test'
+  ...
+# Subtest: no input for failed auth, wrong version, nonnative command, early stream failure and init timeout
+ok 2 - no input for failed auth, wrong version, nonnative command, early stream failure and init timeout
+  ---
+  duration_ms: 103.433853
+  type: 'test'
+  ...
+# Subtest: invalid event streams cannot publish a positive report or claim zero inference
+ok 3 - invalid event streams cannot publish a positive report or claim zero inference
+  ---
+  duration_ms: 14.40112
+  type: 'test'
+  ...
+# Subtest: native builtin plugins are bounded identities; arbitrary plugins/tools are unsafe
+ok 4 - native builtin plugins are bounded identities; arbitrary plugins/tools are unsafe
+  ---
+  duration_ms: 1.101935
+  type: 'test'
+  ...
+# Subtest: oversized and malformed usage report fail closed; unknown additive fields discarded
+ok 5 - oversized and malformed usage report fail closed; unknown additive fields discarded
+  ---
+  duration_ms: 0.587543
+  type: 'test'
+  ...
+# Subtest: environment cannot inherit model keys, hooks, config paths or provider URL
+ok 6 - environment cannot inherit model keys, hooks, config paths or provider URL
+  ---
+  duration_ms: 0.150405
+  type: 'test'
+  ...
+# Subtest: known unsupported plan remains flagged instead of assuming Pro/Max
+ok 7 - known unsupported plan remains flagged instead of assuming Pro/Max
+  ---
+  duration_ms: 1.57671
+  type: 'test'
+  ...
+# Subtest: n8n keeps Codex reset and renders every scoped Claude row without summing
+ok 8 - n8n keeps Codex reset and renders every scoped Claude row without summing
+  ---
+  duration_ms: 14.304153
+  type: 'test'
+  ...
+# Subtest: structured provider rejection blocks without inventing percentages or reset
+ok 9 - structured provider rejection blocks without inventing percentages or reset
+  ---
+  duration_ms: 0.975808
+  type: 'test'
+  ...
+# Subtest: account initialization UI invalidation is bounded metadata, never quota evidence
+ok 10 - account initialization UI invalidation is bounded metadata, never quota evidence
+  ---
+  duration_ms: 4.53294
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 200.74412

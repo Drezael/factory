@@ -46,6 +46,7 @@ RUN ln -s /opt/factory-deps/node_modules/.bin/claude /usr/local/bin/claude
 RUN mkdir -p /opt/factory /workspace /auth/.claude && chown -R node:node /workspace /auth
 COPY --chmod=0644 worker/agent.py /opt/factory/agent.py
 COPY --chmod=0644 worker/limits.py /opt/factory/limits.py
+COPY --chmod=0644 manager/codex_usage.py /opt/factory/codex_usage.py
 COPY --chmod=0644 manager/claude_usage.py /opt/factory/claude_usage.py
 COPY --chmod=0644 worker/claude-limits.mjs /opt/factory-deps/claude-limits.mjs
 LABEL factory.claude-usage-contract="1"

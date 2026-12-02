@@ -4,7 +4,7 @@ Run from the repository root after release-build.sh. It tests the baked policy,
 actual authenticated Responses requests, and model tools for every reader role.
 """
 from pathlib import Path
-import tempfile,subprocess,json
+import tempfile,subprocess,json,os
 with tempfile.TemporaryDirectory(prefix='factory-auth-canary-') as tmp:
  root=Path(tmp)
  for name in ['seed','project']:(root/name).mkdir(mode=0o777)
@@ -28,7 +28,7 @@ requires_openai_auth = true
        '--security-opt','seccomp='+str(Path('manager/codex-seccomp.json').resolve()),'--tmpfs','/tmp:rw,nosuid,noexec,size=128m',
        '--tmpfs','/auth:rw,nosuid,noexec,size=16m,uid=1000,gid=1000','-v',str(root/'seed')+':/login-seed:ro','-v',str(root/'project')+':/workspace',
        '-v',str(root/'system.toml')+':/etc/codex/config.toml:ro',
-       '-v',str(Path('tests/codex_credential_canary.py').resolve())+':/test.py:ro','--entrypoint','python3','factory-audit-codex:locked','/test.py']
+       '-v',str(Path('tests/codex_credential_canary.py').resolve())+':/test.py:ro','--entrypoint','python3',os.environ.get('FACTORY_TEST_CODEX_IMAGE','factory-audit-codex:locked'),'/test.py']
  r=subprocess.run(args,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=120)
  if r.returncode: print(r.stdout.replace('SYNTHETIC_API_AUTH_CANARY','[API-CANARY]'))
  print('Codex real client/tool canary test exit:',r.returncode)

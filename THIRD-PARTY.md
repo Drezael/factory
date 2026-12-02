@@ -97,7 +97,7 @@ abgeschlossen:
 [Quell-/Laufzeitbelege](release-inventory/remediation-evidence.json) ·
 [gosu-Build](release-inventory/gosu-build.json)
 
-`release-security.py release-inventory --verify` blockiert jeden kritischen
+`python3 release-security.py release-inventory --scope full --verify` blockiert jeden kritischen
 Treffer und jeden hohen Treffer mit Herstellerfix, für den die genaue
 Paketversion und Image-ID keinen nachgewiesenen Quellfix besitzen. Die
 Prüfung verifiziert die Dateihashes in frischen Containern ohne Netzwerk
@@ -159,3 +159,11 @@ Der Compiler und die Modulquellen bleiben im Build-Stage. Die Lizenztexte liegen
 Diese Ergänzung ist in einem neuen Image-Inventar zu erfassen; historische
 SBOMs der bisherigen Manager-/Registry-Images werden nicht nachträglich als
 Nachweis der neuen Entwicklungsimages verwendet.
+
+
+Die Release-Prüfungen unterscheiden seit EA-004/EA-005 den vollständigen Umfang
+von ausdrücklich benannten Teilinventaren. Prüfstatus, tatsächliche Dateianzahl
+und Image-/Plattformprüfung werden pro Image ausgewiesen. Bedienung und Migration
+stehen in [README.md](README.md#vollständige-und-begrenzte-release-prüfungen),
+aktuelle Build-, Scan- und Lizenznachweise im
+[Engineering-Bericht](ENGINEERING-ANALYSE-2026-12-02-FIXES.md).

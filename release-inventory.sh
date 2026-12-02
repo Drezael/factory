@@ -1,6 +1,17 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
+scope_options=(--scope full)
+if [[ ${1:-} == --partial ]]; then
+  scope_options=(--scope partial)
+  shift
+  while [[ $# -gt 0 && $1 != -- ]]; do
+    scope_options+=(--component "$1")
+    shift
+  done
+  [[ ${1:-} == -- ]] || { echo 'Teilprüfung: --partial NAME=IMAGE ... -- AUSGABE IMAGE ...' >&2; exit 2; }
+  shift
+fi
 if (( $# < 2 )); then
   echo "Verwendung: $0 <Ausgabeordner> <lokales Docker-Image> ..." >&2
   exit 2
@@ -11,6 +22,7 @@ syft='anchore/syft:v1.57.1@sha256:03215d0e98b661d0ecbc8575dbc14d65be1743b5de5df6
 grype='anchore/grype:v0.122.1@sha256:661583704a253c0448ed63998b5ea2cd9d5a76ee71eedc4aed439b8ce3e93a1c'
 output=$1
 shift
+[[ ! -e "$output/images.tsv" ]] || { echo 'Neuen Ausgabeordner verwenden; historische Inventare bleiben erhalten.' >&2; exit 2; }
 mkdir -p -- "$output"
 scratch=$(mktemp -d)
 container_id=
@@ -51,3 +63,5 @@ for image in "$@"; do
   printf '%s\t%s\t%s\n' "$image" "$image_id" "$platform" >> "$scratch/images.tsv"
 done
 mv -- "$scratch/images.tsv" "$output/images.tsv"
+
+python3 "$script_dir/release_inventory_contract.py" "$output" "${scope_options[@]}" >&2

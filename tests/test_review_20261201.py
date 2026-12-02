@@ -15,6 +15,7 @@ import test_claude_review as claude_tests
 import test_registry_credentials as credential_tests
 import test_github_registry as registry_tests
 import lifecycle
+from test_limits_monitor import codex_result
 
 m = manager_tests.manager
 FakeEngine = manager_tests.FakeEngine
@@ -85,6 +86,7 @@ class LoginRevision(unittest.TestCase):
     def test_gemini_replacement_at_final_gate_blocks_old_seed(self):
         with tempfile.TemporaryDirectory() as root, \
              patch.object(m,'AUTH_ROOT',Path(root)), \
+             patch.object(m,'WORKSPACE_ROOT',Path(root)), \
              patch.object(m,'ROLE_PROFILE',{'gemini':{'developer':'default'}}):
             profile = Path(root)/'gemini/default/.gemini'
             profile.mkdir(parents=True)
@@ -92,7 +94,7 @@ class LoginRevision(unittest.TestCase):
             auth.write_text('{"access_token":"synthetic-A"}')
             generation = m.auth_generation('gemini','default')
             info = {'Config':{'Labels':{'factory.provider':'gemini',
-                'factory.profile':'default','factory.role':'developer',
+                'factory.profile':'default','factory.role':'developer','factory.job_id':'a'*20,
                 'factory.auth_generation':generation}}}
             def availability(*args):
                 auth.write_text('{"access_token":"synthetic-B-longer"}')
@@ -115,12 +117,12 @@ class LoginRevision(unittest.TestCase):
             item={'Id':'probe-A','State':'exited','Labels':{'factory.provider':'codex','factory.profile':'default','factory.role':'limit-check','factory.auth_generation':generation,'factory.created_at':'2000000000'}}
             stack.enter_context(patch.object(m,'docker_list',return_value=[item]))
             stack.enter_context(patch.object(m.time,'time',return_value=2000000001))
-            stack.enter_context(patch.object(m,'_probe_result',return_value={'status':'available'}))
+            stack.enter_context(patch.object(m,'_probe_result',side_effect=lambda *a:codex_result()))
             for role in ('planner','developer','reviewer'):
                 self.assertTrue(m.limit_availability('codex',role)['available'])
                 self.assertEqual(m.auth_generation('codex','default'),generation)
             for old_status in ('available','exhausted'):
-                with patch.object(m,'_probe_result',return_value={'status':old_status}):
+                with patch.object(m,'_probe_result',return_value=codex_result(status=old_status)):
                     changing=profile/'.factory-login-changing';changing.write_text('changing')
                     self.assertFalse(m.limit_availability('codex','developer')['available'])
                     self.assertEqual(m.limit_snapshot('codex','default',[item])['status'],'missing_login')
@@ -182,7 +184,7 @@ class LoginRevision(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root,patch.object(m,'WORKSPACE_ROOT',Path(root)), \
              patch.object(m,'auth_generation',return_value='same-login'),patch.object(m,'auth_ready',return_value=True), \
              patch.object(m,'prepare_job_auth'),patch.object(m,'engine',side_effect=engine), \
-             patch.object(m,'_probe_result',return_value={'status':'available'}),patch.object(m,'probe_failure',side_effect=failure):
+             patch.object(m,'_probe_result',side_effect=lambda *a:codex_result()),patch.object(m,'probe_failure',side_effect=failure):
             ta=threading.Thread(target=a);tb=threading.Thread(target=b);ta.start()
             try:
                 self.assertTrue(inside.wait(2));tb.start();self.assertTrue(b_entered.wait(2));self.assertFalse(b_done.wait(.1))
@@ -273,9 +275,9 @@ class CheckoutLifecycle(unittest.TestCase):
         self.setup_job();entered=threading.Event();release=threading.Event();errors=[];original=self.engine
         def engine(method,path,payload=None,**kw):
             result=original(method,path,payload,**kw)
-            if method=='POST' and path.endswith('/start'):
-                item=next(x for x in self.fake.containers.values() if x['Id']==path.split('/')[2])
-                if item['Config']['Labels']['factory.role']=='checkout':entered.set();release.wait(5)
+            if (method=='GET' and path.endswith('/json') and result.get('Config',{}).get('Labels',{}).get('factory.role')=='checkout'
+                    and result.get('State',{}).get('Status')!='created' and not entered.is_set()):
+                entered.set();release.wait(5)
             return result
         def run():
             try:m.create_job(self.payload)
@@ -284,7 +286,7 @@ class CheckoutLifecycle(unittest.TestCase):
             thread=threading.Thread(target=run);thread.start()
             try:
                 self.assertTrue(entered.wait(2))
-                handler=Mock();handler.command='POST';handler.path='/jobs/'+self.payload['run_id'][:20]+'/cancel';handler.read_json.return_value={}
+                handler=Mock();handler.headers={'Content-Length':'2'};handler.command='POST';handler.path='/jobs/'+self.payload['run_id'][:20]+'/cancel';handler.read_json.return_value={}
                 code,result=m.Handler.dispatch(handler);self.assertEqual(code,200);self.assertEqual(result['status'],'failed')
             finally:release.set();thread.join(5)
         self.assertEqual(len(errors),1);self.assertIsInstance(errors[0],m.ApiError);self.assertEqual(errors[0].code,409)
@@ -296,11 +298,10 @@ class CheckoutLifecycle(unittest.TestCase):
         self.setup_job();entered=threading.Event();release=threading.Event();errors=[];original=self.engine
         def engine(method,path,payload=None,**kwargs):
             result=original(method,path,payload,**kwargs)
-            if method=='POST' and path.endswith('/start'):
-                with self.fake_lock:item=next(x for x in self.fake.containers.values() if x['Id']==path.split('/')[2])
-                if item['Config']['Labels']['factory.role']=='checkout':
-                    entered.set()
-                    if not release.wait(5):raise AssertionError('test did not release checkout')
+            if (method=='GET' and path.endswith('/json') and result.get('Config',{}).get('Labels',{}).get('factory.role')=='checkout'
+                    and result.get('State',{}).get('Status')!='created' and not entered.is_set()):
+                entered.set()
+                if not release.wait(5):raise AssertionError('test did not release checkout')
             return result
         def run():
             try:m.create_job(self.payload)

@@ -18,6 +18,7 @@ os.environ['FACTORY_AGENT_API_TOKEN'] = 'a' * 64
 spec = importlib.util.spec_from_file_location('factory_server_test', MODULE)
 manager = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(manager)
+manager.DOCKER_SOCK='/nonexistent/factory-unit-docker.sock'
 
 
 class FakeEngine:
@@ -29,7 +30,7 @@ class FakeEngine:
         url = urlsplit(path)
         segments = url.path.strip('/').split('/')
         if segments[0] == 'images':
-            return {'Id':'fake-image','Config':{'Labels':{'factory.codex.credential-policy':'deny-auth-v1','factory.claude-usage-contract':'1'}}}
+            return {'Id':('fake-image' if 'claude' in path else 'sha256:'+'1'*64),'Config':{'Labels':{'factory.codex.credential-policy':'deny-auth-v1','factory.claude-usage-contract':'1'}}}
         if url.path == '/_ping':
             return b'OK' if binary else 'OK'
         if url.path == '/containers/json':
@@ -39,7 +40,7 @@ class FakeEngine:
             self.id_counter += 1
             cid = f'fake-{self.id_counter}'
             name = parse_qs(url.query)['name'][0]
-            item = {'Id': cid, 'Name': name, 'Config': payload,
+            item = {'Id': cid, 'Name': name, 'Config': payload, 'Image':payload['Image'],
                     'State': {'Status': 'created', 'ExitCode': 0, 'Running': False}}
             self.containers[name] = item
             return {'Id': cid}

@@ -1,0 +1,16 @@
+[
+  {
+    "check": "python_syntax",
+    "passed": true,
+    "files": 52
+  },
+  {
+    "check": "shell_syntax",
+    "passed": true,
+    "files": 11
+  },
+  {
+    "check": "git_diff_check",
+    "passed": true
+  }
+]

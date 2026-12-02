@@ -1,0 +1,5 @@
+image	image_id	platform
+factory-engineering-manager:locked	sha256:75dfb7166ba718e5eb438eb9086504d8a3d88111207b525efdf8c2c80c2529b3	linux/amd64
+factory-engineering-codex:locked	sha256:b9135a269cb3eb9d68915646b67053ecf1314160e104af7362a56c56eaef26ea	linux/amd64
+factory-engineering-claude:locked	sha256:0c2edcfc305407bce72541302a09286d466fd2bad08d8db7045f13a5a04d3894	linux/amd64
+factory-engineering-gemini:locked	sha256:e7598f73927a6abf25054074573d8505e0b07fb72cf69b5a595d8257380d3b02	linux/amd64

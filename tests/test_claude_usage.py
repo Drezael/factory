@@ -16,6 +16,7 @@ sys.path.insert(0,str(ROOT/'manager'))
 import claude_usage as contract
 spec=importlib.util.spec_from_file_location('claude_quota_manager',ROOT/'manager/server.py')
 manager=importlib.util.module_from_spec(spec);spec.loader.exec_module(manager)
+manager.DOCKER_SOCK='/nonexistent/factory-unit-docker.sock'
 spec=importlib.util.spec_from_file_location('claude_quota_worker',ROOT/'worker/limits.py')
 worker=importlib.util.module_from_spec(spec);spec.loader.exec_module(worker)
 NOW=2000000000

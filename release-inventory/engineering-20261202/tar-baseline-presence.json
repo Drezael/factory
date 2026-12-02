@@ -1,0 +1,32 @@
+{
+  "pre_existing": true,
+  "images": [
+    {
+      "component": "codex",
+      "historical_image_id": "sha256:a90bdfa8b931416e52375b920a5f854c81d4225caf8e1ff12a8e7d6894bbebce",
+      "historical_sbom": "release-inventory/a90bdfa8b931416e52375b920a5f854c81d4225caf8e1ff12a8e7d6894bbebce.spdx.json.gz",
+      "package": "tar",
+      "versions": [
+        "7.5.22"
+      ]
+    },
+    {
+      "component": "claude",
+      "historical_image_id": "sha256:68a7de6edafec88eed9e22061e7a9364d2526c652ff16aaee515e3098cfcebf3",
+      "historical_sbom": "release-inventory/68a7de6edafec88eed9e22061e7a9364d2526c652ff16aaee515e3098cfcebf3.spdx.json.gz",
+      "package": "tar",
+      "versions": [
+        "7.5.22"
+      ]
+    },
+    {
+      "component": "gemini",
+      "historical_image_id": "sha256:2013ce9b279262c1f1f013314dbc1340fef886d8cbfbf4ffa4e7ae4396dcb619",
+      "historical_sbom": "release-inventory/2013ce9b279262c1f1f013314dbc1340fef886d8cbfbf4ffa4e7ae4396dcb619.spdx.json.gz",
+      "package": "tar",
+      "versions": [
+        "7.5.22"
+      ]
+    }
+  ]
+}

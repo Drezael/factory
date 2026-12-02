@@ -1,0 +1,85 @@
+FFFFFF                                                                   [100%]
+=================================== FAILURES ===================================
+_________ Lifecycle.test_ea001_cancel_created_then_retry_never_starts __________
+
+self = <test_engineering_20261202.Lifecycle testMethod=test_ea001_cancel_created_then_retry_never_starts>
+
+    def test_ea001_cancel_created_then_retry_never_starts(self):
+        self.prepare();self.pending();self.cancel()
+        try:m.create_job(self.payload)
+        except m.ApiError:pass
+>       self.assertFalse(self.fake.starts)
+E       AssertionError: ['/containers/fake-1/start'] is not false
+
+tests/test_engineering_20261202.py:76: AssertionError
+_________ QuotaContract.test_ea002_present_invalid_window_never_allows _________
+
+self = <test_engineering_20261202.QuotaContract testMethod=test_ea002_present_invalid_window_never_allows>
+
+    def test_ea002_present_invalid_window_never_allows(self):
+        raw=response();raw['rateLimits']['secondary']['usedPercent']=101
+>       self.assertEqual(quotas.probe.parse_codex_limits(raw)['status'],'unknown')
+E       AssertionError: 'available' != 'unknown'
+E       - available
+E       + unknown
+
+tests/test_engineering_20261202.py:85: AssertionError
+__________ Lifecycle.test_ea003_creation_uses_checked_immutable_image __________
+
+self = <test_engineering_20261202.Lifecycle testMethod=test_ea003_creation_uses_checked_immutable_image>
+
+    def test_ea003_creation_uses_checked_immutable_image(self):
+        self.prepare();m.create_job(self.payload)
+>       self.assertEqual(next(iter(self.fake.containers.values()))['Config']['Image'],IMAGE)
+E       AssertionError: 'factory-agent-codex:local' != 'sha256:1111111111111111111111111111111111111111111111111111111111111111'
+E       - factory-agent-codex:local
+E       + sha256:1111111111111111111111111111111111111111111111111111111111111111
+
+tests/test_engineering_20261202.py:79: AssertionError
+_________ ReleaseContract.test_ea004_header_only_inventory_is_rejected _________
+
+self = <test_engineering_20261202.ReleaseContract testMethod=test_ea004_header_only_inventory_is_rejected>
+
+    def test_ea004_header_only_inventory_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);release_fixture(root,empty=True)
+>           with self.assertRaises(ValueError):evaluate(root)
+E           AssertionError: ValueError not raised
+
+tests/test_engineering_20261202.py:115: AssertionError
+___ ReleaseContract.test_ea005_no_runtime_hash_success_without_checked_files ___
+
+self = <test_engineering_20261202.ReleaseContract testMethod=test_ea005_no_runtime_hash_success_without_checked_files>
+
+    def test_ea005_no_runtime_hash_success_without_checked_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);release_fixture(root)
+            metadata=json.dumps([{'Id':IMAGE,'Os':'linux','Architecture':'amd64'}])
+            with patch.object(security,'command',return_value=metadata):out=evaluate(root,verify=True)
+>           self.assertFalse(out['verified_runtime_hashes'])
+E           AssertionError: True is not false
+
+tests/test_engineering_20261202.py:121: AssertionError
+________ QuotaContract.test_ea006_reset_expired_invalidates_measurement ________
+
+self = <test_engineering_20261202.QuotaContract testMethod=test_ea006_reset_expired_invalidates_measurement>
+
+    def test_ea006_reset_expired_invalidates_measurement(self):
+        item=quotas.fake_container(timestamp=NOW-10);item['Labels']['factory.auth_generation']='gen'
+        data=result(NOW-5);data['buckets']['codex']['windows'][0]['resets_at']=NOW
+        with tempfile.TemporaryDirectory() as root,patch.object(m,'WORKSPACE_ROOT',Path(root)), \
+             patch.object(m,'LIMIT_ENABLED',True),patch.object(m,'LIMIT_UNKNOWN_POLICY','allow'), \
+             patch.object(m,'auth_ready',return_value=True),patch.object(m,'auth_generation',return_value='gen'), \
+             patch.object(m,'_probe_result',return_value=data),patch.object(m.time,'time',return_value=NOW):
+>           self.assertFalse(m.limit_availability('codex','developer',[item])['available'])
+E           AssertionError: True is not false
+
+tests/test_engineering_20261202.py:93: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_engineering_20261202.py::Lifecycle::test_ea001_cancel_created_then_retry_never_starts
+FAILED tests/test_engineering_20261202.py::QuotaContract::test_ea002_present_invalid_window_never_allows
+FAILED tests/test_engineering_20261202.py::Lifecycle::test_ea003_creation_uses_checked_immutable_image
+FAILED tests/test_engineering_20261202.py::ReleaseContract::test_ea004_header_only_inventory_is_rejected
+FAILED tests/test_engineering_20261202.py::ReleaseContract::test_ea005_no_runtime_hash_success_without_checked_files
+FAILED tests/test_engineering_20261202.py::QuotaContract::test_ea006_reset_expired_invalidates_measurement
+6 failed in 0.20s

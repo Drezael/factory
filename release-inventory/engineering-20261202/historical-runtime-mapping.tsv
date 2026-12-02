@@ -1,0 +1,10 @@
+service	runtime_reference	migrated_reference	release_reference	image_id	platform
+agent-manager	factory-agent-manager:local	factory-agent-manager:local	factory-audit-manager:locked	sha256:324ac965860e71475cd5fe9311ed90e5dc0599a7ce0d59c084c578806c65eba0	linux/amd64
+database-setup	factory-github-registry:local	factory-github-registry:local	factory-audit-registry:locked	sha256:bc5a020bc935f4648e75ec910bcbb32bad1f4e73320516e8ba225839e307e73c	linux/amd64
+github-registry	factory-github-registry:local	factory-github-registry:local	factory-audit-registry:locked	sha256:bc5a020bc935f4648e75ec910bcbb32bad1f4e73320516e8ba225839e307e73c	linux/amd64
+image-claude	factory-agent-claude:local	factory-agent-claude:local	factory-audit-claude:locked	sha256:68a7de6edafec88eed9e22061e7a9364d2526c652ff16aaee515e3098cfcebf3	linux/amd64
+image-codex	factory-agent-codex:local	factory-agent-codex:local	factory-audit-codex:locked	sha256:a90bdfa8b931416e52375b920a5f854c81d4225caf8e1ff12a8e7d6894bbebce	linux/amd64
+image-gemini	factory-agent-gemini:local	factory-agent-gemini:local	factory-audit-gemini:locked	sha256:2013ce9b279262c1f1f013314dbc1340fef886d8cbfbf4ffa4e7ae4396dcb619	linux/amd64
+n8n	factory-n8n:security-20261129	factory-n8n:security-20261129	factory-audit-n8n:locked	sha256:70abeea342c045b7441dbcb3cecf131842d607845a42315205b0677d190197b9	linux/amd64
+postgres	factory-postgres:security-20261129	factory-postgres:security-20261129	factory-audit-postgres:locked	sha256:04dc87672e64970acce242f6963b6fcaef3fcf7f5ba5a8f004dd22c213c58f41	linux/amd64
+workflow-sync	factory-n8n:security-20261129	factory-n8n:security-20261129	factory-audit-n8n:locked	sha256:70abeea342c045b7441dbcb3cecf131842d607845a42315205b0677d190197b9	linux/amd64

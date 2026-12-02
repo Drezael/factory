@@ -799,7 +799,7 @@ case "${1:-help}" in
   start|up)
     if [[ ${2:-} == --release-images ]]; then
       factory_compose --profile agent-images config --format json |
-        python3 release-runtime.py release-inventory --check-runtime
+        python3 release-runtime.py release-inventory --check-runtime --scope full
       start_options=(--no-build --pull never)
     else
       start_options=(--build)

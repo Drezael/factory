@@ -1,0 +1,16 @@
+test_long_checkout_pending_retries_profile_isolation_and_other_provider (__main__.LongDispatchHTTP.test_long_checkout_pending_retries_profile_isolation_and_other_provider) ... 2026-12-02 14:51:29,271 INFO 127.0.0.1 "GET /jobs/99999999999999999999 HTTP/1.1" 200 -
+2026-12-02 14:51:29,271 INFO 127.0.0.1 "POST /jobs HTTP/1.1" 429 -
+2026-12-02 14:51:29,272 INFO 127.0.0.1 "POST /jobs HTTP/1.1" 429 -
+2026-12-02 14:51:29,273 INFO 127.0.0.1 "POST /limits/check HTTP/1.1" 429 -
+2026-12-02 14:51:29,277 INFO Started provider=gemini role=planner job=15dda1dc6b5d42d980b5 repo=(new)
+2026-12-02 14:51:29,277 INFO 127.0.0.1 "POST /jobs HTTP/1.1" 201 -
+2026-12-02 14:52:01,353 INFO Started provider=codex role=developer job=99999999999999999999 repo=acme/project
+2026-12-02 14:52:01,354 INFO 127.0.0.1 "POST /jobs HTTP/1.1" 201 -
+2026-12-02 14:52:01,355 INFO 127.0.0.1 "POST /jobs HTTP/1.1" 201 -
+ok
+
+----------------------------------------------------------------------
+Ran 1 test in 31.569s
+
+OK
+{"elapsed_seconds": 31.064, "actual_http_transport": true, "manager_timeout_seconds": 330, "pending_status_verified": true, "same_profile_worker_and_probe_denied": true, "other_provider_completed_during_checkout": true, "same_dispatch_model_starts_simulated": 1, "real_model_starts": 0, "real_docker_calls": 0, "passed": true}

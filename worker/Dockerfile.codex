@@ -47,6 +47,7 @@ RUN mkdir -p /opt/factory /workspace /auth /etc/codex \
     && chown -R node:node /workspace /auth
 COPY --chmod=0644 worker/agent.py /opt/factory/agent.py
 COPY --chmod=0644 worker/limits.py /opt/factory/limits.py
+COPY --chmod=0644 manager/codex_usage.py /opt/factory/codex_usage.py
 COPY --chmod=0755 worker/git-askpass.sh /opt/factory/git-askpass.sh
 COPY --chmod=0644 worker/codex-requirements.toml /etc/codex/requirements.toml
 LABEL factory.codex.credential-policy="deny-auth-v1"

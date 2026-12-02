@@ -1,0 +1,137 @@
+{
+  "status": "failed",
+  "verification_requested": true,
+  "inventory_scope": "partial",
+  "images": [
+    {
+      "component": "manager",
+      "image": "factory-engineering-manager:locked",
+      "image_id": "sha256:75dfb7166ba718e5eb438eb9086504d8a3d88111207b525efdf8c2c80c2529b3",
+      "platform": "linux/amd64",
+      "image_identity_verified": true,
+      "platform_verified": true,
+      "image_identity_verification": {
+        "status": "passed"
+      },
+      "platform_verification": {
+        "status": "passed"
+      },
+      "runtime_hash_verification": {
+        "status": "not_applicable",
+        "verified_files": 0
+      },
+      "remediation_verification": {
+        "status": "not_applicable"
+      },
+      "security_assessment": {
+        "status": "passed",
+        "unresolved_prioritized_matches": 0
+      }
+    },
+    {
+      "component": "codex",
+      "image": "factory-engineering-codex:locked",
+      "image_id": "sha256:b9135a269cb3eb9d68915646b67053ecf1314160e104af7362a56c56eaef26ea",
+      "platform": "linux/amd64",
+      "image_identity_verified": true,
+      "platform_verified": true,
+      "image_identity_verification": {
+        "status": "passed"
+      },
+      "platform_verification": {
+        "status": "passed"
+      },
+      "runtime_hash_verification": {
+        "status": "passed",
+        "verified_files": 4
+      },
+      "remediation_verification": {
+        "status": "passed"
+      },
+      "security_assessment": {
+        "status": "failed",
+        "unresolved_prioritized_matches": 1
+      }
+    },
+    {
+      "component": "claude",
+      "image": "factory-engineering-claude:locked",
+      "image_id": "sha256:0c2edcfc305407bce72541302a09286d466fd2bad08d8db7045f13a5a04d3894",
+      "platform": "linux/amd64",
+      "image_identity_verified": true,
+      "platform_verified": true,
+      "image_identity_verification": {
+        "status": "passed"
+      },
+      "platform_verification": {
+        "status": "passed"
+      },
+      "runtime_hash_verification": {
+        "status": "passed",
+        "verified_files": 4
+      },
+      "remediation_verification": {
+        "status": "passed"
+      },
+      "security_assessment": {
+        "status": "failed",
+        "unresolved_prioritized_matches": 1
+      }
+    },
+    {
+      "component": "gemini",
+      "image": "factory-engineering-gemini:locked",
+      "image_id": "sha256:e7598f73927a6abf25054074573d8505e0b07fb72cf69b5a595d8257380d3b02",
+      "platform": "linux/amd64",
+      "image_identity_verified": true,
+      "platform_verified": true,
+      "image_identity_verification": {
+        "status": "passed"
+      },
+      "platform_verification": {
+        "status": "passed"
+      },
+      "runtime_hash_verification": {
+        "status": "passed",
+        "verified_files": 4
+      },
+      "remediation_verification": {
+        "status": "passed"
+      },
+      "security_assessment": {
+        "status": "failed",
+        "unresolved_prioritized_matches": 1
+      }
+    }
+  ],
+  "unresolved_prioritized_matches": 3,
+  "findings": [
+    {
+      "image": "factory-engineering-codex:locked",
+      "image_id": "sha256:b9135a269cb3eb9d68915646b67053ecf1314160e104af7362a56c56eaef26ea",
+      "package": "tar",
+      "version": "7.5.22",
+      "advisory": "GHSA-25mm-r35j-6hgm",
+      "severity": "High",
+      "status": "unresolved"
+    },
+    {
+      "image": "factory-engineering-claude:locked",
+      "image_id": "sha256:0c2edcfc305407bce72541302a09286d466fd2bad08d8db7045f13a5a04d3894",
+      "package": "tar",
+      "version": "7.5.22",
+      "advisory": "GHSA-25mm-r35j-6hgm",
+      "severity": "High",
+      "status": "unresolved"
+    },
+    {
+      "image": "factory-engineering-gemini:locked",
+      "image_id": "sha256:e7598f73927a6abf25054074573d8505e0b07fb72cf69b5a595d8257380d3b02",
+      "package": "tar",
+      "version": "7.5.22",
+      "advisory": "GHSA-25mm-r35j-6hgm",
+      "severity": "High",
+      "status": "unresolved"
+    }
+  ]
+}

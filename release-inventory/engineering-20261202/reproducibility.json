@@ -1,0 +1,59 @@
+{
+  "source_date_epoch": 1795824000,
+  "second_build_no_cache": true,
+  "platform": "linux/amd64",
+  "images": [
+    {
+      "component": "manager",
+      "reference": "factory-engineering-manager:locked",
+      "image_id": "sha256:75dfb7166ba718e5eb438eb9086504d8a3d88111207b525efdf8c2c80c2529b3",
+      "rebuild_reference": "factory-engineering-manager:rebuild",
+      "rebuild_image_id": "sha256:75dfb7166ba718e5eb438eb9086504d8a3d88111207b525efdf8c2c80c2529b3",
+      "reproducible": true,
+      "platform": "linux/amd64",
+      "source_file_sha256": {
+        "/app/server.py": "d6df7e71dba83dd1b6e80ce7a526c4d3fa233e8f96df51120ff844bcfdf04692",
+        "/app/codex_usage.py": "d6e6f4fb5c41d04823089bf5dc26f33f6166894c15220ca254826473fa8d69d1"
+      }
+    },
+    {
+      "component": "codex",
+      "reference": "factory-engineering-codex:locked",
+      "image_id": "sha256:b9135a269cb3eb9d68915646b67053ecf1314160e104af7362a56c56eaef26ea",
+      "rebuild_reference": "factory-engineering-codex:rebuild",
+      "rebuild_image_id": "sha256:b9135a269cb3eb9d68915646b67053ecf1314160e104af7362a56c56eaef26ea",
+      "reproducible": true,
+      "platform": "linux/amd64",
+      "source_file_sha256": {
+        "/opt/factory/limits.py": "1be5c345debd032c27d8ad4c75b22ef062cb4cb814c78c4672454ff53e5c3a38",
+        "/opt/factory/codex_usage.py": "d6e6f4fb5c41d04823089bf5dc26f33f6166894c15220ca254826473fa8d69d1"
+      }
+    },
+    {
+      "component": "claude",
+      "reference": "factory-engineering-claude:locked",
+      "image_id": "sha256:0c2edcfc305407bce72541302a09286d466fd2bad08d8db7045f13a5a04d3894",
+      "rebuild_reference": "factory-engineering-claude:rebuild",
+      "rebuild_image_id": "sha256:0c2edcfc305407bce72541302a09286d466fd2bad08d8db7045f13a5a04d3894",
+      "reproducible": true,
+      "platform": "linux/amd64",
+      "source_file_sha256": {
+        "/opt/factory/limits.py": "1be5c345debd032c27d8ad4c75b22ef062cb4cb814c78c4672454ff53e5c3a38",
+        "/opt/factory/codex_usage.py": "d6e6f4fb5c41d04823089bf5dc26f33f6166894c15220ca254826473fa8d69d1"
+      }
+    },
+    {
+      "component": "gemini",
+      "reference": "factory-engineering-gemini:locked",
+      "image_id": "sha256:e7598f73927a6abf25054074573d8505e0b07fb72cf69b5a595d8257380d3b02",
+      "rebuild_reference": "factory-engineering-gemini:rebuild",
+      "rebuild_image_id": "sha256:e7598f73927a6abf25054074573d8505e0b07fb72cf69b5a595d8257380d3b02",
+      "reproducible": true,
+      "platform": "linux/amd64",
+      "source_file_sha256": {
+        "/opt/factory/limits.py": "1be5c345debd032c27d8ad4c75b22ef062cb4cb814c78c4672454ff53e5c3a38",
+        "/opt/factory/codex_usage.py": "d6e6f4fb5c41d04823089bf5dc26f33f6166894c15220ca254826473fa8d69d1"
+      }
+    }
+  ]
+}

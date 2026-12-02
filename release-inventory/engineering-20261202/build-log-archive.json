@@ -1,0 +1,62 @@
+{
+  "format": "gzip",
+  "mtime": 0,
+  "logs": [
+    {
+      "file": "claude-build-a.log.gz",
+      "original_file": "claude-build-a.log",
+      "original_sha256": "c876055801ae7f9031102178c70caeb89397695aef981ccf7ce252e51bb4bba1",
+      "archive_sha256": "b7c1ea9a6b52de5cdb58ac3156de6e61be7c56ea875104a63771b643c01ed7ce",
+      "lossless_verified": true
+    },
+    {
+      "file": "claude-build-b.log.gz",
+      "original_file": "claude-build-b.log",
+      "original_sha256": "4441f55b6daf8c4bd29f753f835ca627219e456cfe533f9516e7c6cba67df83e",
+      "archive_sha256": "383e1872323338c43e8cd30175bec4f1db1180d480c92c985cf583c992049d1a",
+      "lossless_verified": true
+    },
+    {
+      "file": "codex-build-a.log.gz",
+      "original_file": "codex-build-a.log",
+      "original_sha256": "1bbf00c3ebbb010e955e439ced078caf04f4d223bc06cc2c1955a8cb280221fc",
+      "archive_sha256": "d3a53fd5543fff9169b2037cf9da8b248963abe3a25a2aba83f6f663ef9ebae0",
+      "lossless_verified": true
+    },
+    {
+      "file": "codex-build-b.log.gz",
+      "original_file": "codex-build-b.log",
+      "original_sha256": "40871d0cceee5d16dd5a37f5702a06f20661d77ee26cb2f3c8a1274ce3c02211",
+      "archive_sha256": "c2bac1855200924acb18b410842a4e28d4e735aabcfadf9319b44ee3da02ab11",
+      "lossless_verified": true
+    },
+    {
+      "file": "gemini-build-a.log.gz",
+      "original_file": "gemini-build-a.log",
+      "original_sha256": "c8216788937ad7b2806fc25736e641d4d0456c959c4b0febd665d767afd26947",
+      "archive_sha256": "0225c5da7c49515e4ae5ff4a91087c0eeb3d7dbe3df55852fabd6d0b4e91c6b4",
+      "lossless_verified": true
+    },
+    {
+      "file": "gemini-build-b.log.gz",
+      "original_file": "gemini-build-b.log",
+      "original_sha256": "79f96cf2fd9176d39f34566704dca0b4402fc240b608034b565138743d7962d3",
+      "archive_sha256": "3da2039e9205f7a26031cb2c6a801435b49f673c66f9b6eb699ae60adefd04f9",
+      "lossless_verified": true
+    },
+    {
+      "file": "manager-build-a.log.gz",
+      "original_file": "manager-build-a.log",
+      "original_sha256": "14619e931df38218dd259ba0d549eb346b3e2fc76810496fd6eaf838f619a534",
+      "archive_sha256": "89a81246ae680986074ae7c7de99d23eaac446cf8f627f6a6b1a61b679770377",
+      "lossless_verified": true
+    },
+    {
+      "file": "manager-build-b.log.gz",
+      "original_file": "manager-build-b.log",
+      "original_sha256": "ea27cc8887e94d27e2a3f954d93ac9a8338a7d692e1106e372fab4da0dc07e3e",
+      "archive_sha256": "361f6d57288ff79c4248accf7a506c9a61e47041b4915c21ffa821a4e5253e1d",
+      "lossless_verified": true
+    }
+  ]
+}

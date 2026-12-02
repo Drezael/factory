@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "/tmp/factory-engineering-runtime.py", line 41, in <module>
+    docker('exec',name,'python3','-c',code,json.dumps([jid,record]))
+  File "/tmp/factory-engineering-runtime.py", line 7, in docker
+    def docker(*args,check=True):return subprocess.run(['docker',*args],env=env,check=check,capture_output=True,text=True)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['docker', 'exec', 'factory-engineering-20261202-manager', 'python3', '-c', "import server,json,sys\nfrom pathlib import Path\njid,record=json.loads(sys.argv[1]);server.save_workspace(jid,record)\nfor p in (server.WORKSPACE_ROOT/jid,server.WORKSPACE_ROOT/'.login-seeds'/jid):\n p.mkdir(parents=True,exist_ok=True);(p/'synthetic').write_text('synthetic only')\n", '["99999999999999999999", {"created": 1796215511, "timeout": 900, "requires_ack": true, "request_hash": "af84fdfc38d0787c174a3ae7f0c563c359a32094cdf08c74a801b5808c2eabbc", "run_id": "999999999999999999999999", "codex_image_id": "sha256:daa5607d9bb9e984df30294c0bfad11e46e5136f543f99ac9062fa6442ba08d1"}]']' returned non-zero exit status 1.
