@@ -1,0 +1,6 @@
+{
+  "policy": "Every Critical match and every High match with a vendor fix must be absent or have a verified source fix or authoritative rejected identifier with retained hardening; no accepted-risk waivers.",
+  "resolved_scanner_matches": [],
+  "unresolved_prioritized_matches": 0,
+  "verified_runtime_hashes": false
+}

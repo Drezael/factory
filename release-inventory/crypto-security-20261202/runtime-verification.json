@@ -1,0 +1,19 @@
+{
+  "old_envelope_decrypted_after_recreate_and_crash": true,
+  "existing_public_recipient_unchanged": true,
+  "compiler_absent_from_runtime": true,
+  "sops_version": "sops 3.13.3+factory.1",
+  "age_version": "1.3.2+factory.1",
+  "age_keygen_version": "1.3.2+factory.1",
+  "codex_default_login_ready": false,
+  "codex_roles": {
+    "planner": "default",
+    "requirements": "default",
+    "architect": "default",
+    "developer": "default",
+    "tester": "default",
+    "reviewer": "default",
+    "security": "default"
+  },
+  "real_model_starts": 0
+}

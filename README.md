@@ -5,7 +5,9 @@
 Die sieben Befunde und die zusätzliche Verbesserung aus dem Code-Review vom
 01.12.2026 sind umgesetzt. Prüfumfang, konkrete Nachweise und offene
 Release-Blocker stehen im [Implementierungsbericht](CODE-REVIEW-2026-12-01-FIXES.md).
-Die Entwicklungsimages sind nicht produktiv freigegeben.
+Die Entwicklungsimages sind nicht produktiv freigegeben. Die anschließende
+[Sicherheitsnachbesserung der Kryptowerkzeuge](CRYPTO-SECURITY-2026-12-02.md)
+dokumentiert den aktuellen Image- und Abnahmestand.
 
 **Erweiterung: verschlüsselte Repository-Zugänge und ein Login je Provider.**
 Neben den bisherigen URL-Dateien werden SOPS-/age-verschlüsselte JSON-Einträge

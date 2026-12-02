@@ -1,0 +1,146 @@
+{
+  "kind": "crypto_image_security_remediation",
+  "checked_at": "2026-12-02T11:55:50.879577+00:00",
+  "base_commit": "4fb11797c7bdff3adfb59b4354e67cc16b4733dd",
+  "source_state": "Commit containing this inventory; source inputs additionally bound by SHA-256. Historical inventories remain unchanged.",
+  "source_files_sha256": {
+    "CHANGELOG.md": "344426a97edff5e7627c3b093792374cb9487547e53b90c509520092e511f09a",
+    "CRYPTO-SECURITY-2026-12-02.md": "9905bfe23411119cf19e4dffcf3098400209ee6b7b3e13c92a4750e5616e67ec",
+    "README.md": "b9bc9be22d464d918e264479f8478ac3266034af9a305b99317675eb57136999",
+    "REGISTRY-CREDENTIALS.md": "496485b369b97d1f731e3f4b7075b30c0ebc6e19e96febba1301a93f2d347e71",
+    "THIRD-PARTY.md": "7502fa7feb8614a2c9c5a48ddfab821da1aff1aa0c5d33e58ffec25840988aa4",
+    "manager/Dockerfile": "19e6dd0d9c04aacc999f17d002c999f2aa82cdccdb36fc46dce7838ad01ec840",
+    "manager/alpine-security.lock": "3c7b186477bc878052f9338b7921765b6077d2b6ddb5dd9c19c9f9e5aef46af1",
+    "manager/claude_usage.py": "9c572b4dafe055def9bf161a47a24babcf83b0bb4905b7f63113ac22f4071de3",
+    "manager/codex-seccomp.json": "af2070db0e5941d753bda580a1b0c476b6e67627c4b4044ca26c7688a0f71262",
+    "manager/crypto-modules/age/go.mod": "ef00e8ed0b13c5aed0a58f1012841c5d0fbca2d3eb81ff781a8c0dff0b03f107",
+    "manager/crypto-modules/age/go.sum": "9cd8874be4f1d5e42d5e53f7e765bb40ce92d2832d038ab3f69af77b0dffb560",
+    "manager/crypto-modules/sops/go.mod": "fb08fea3fb059ecf2df6a2ad2cd9d63d055a1d08fa41370e28edd0f84a439486",
+    "manager/crypto-modules/sops/go.sum": "d7d48c7695197ff366c246707da9829e716c9cbcb64c69044a2e1f774fce2d81",
+    "manager/crypto-tools.lock": "3ab52c8e4504f98b86ca373da9e5434ad249ff3fe923f6f1538f813f2a9eaa64",
+    "manager/install_crypto_tools.py": "1702269dfeec9a66857a34e972dff506fd1d36e1222357aaed33a025c29ff906",
+    "manager/licenses/age-BSD-3-Clause.txt": "c5d65279d02955c0fc2294ae417c3add650d228f4f5c82bd6d531fc26c89cd96",
+    "manager/licenses/sops-MPL-2.0.txt": "1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5",
+    "manager/registry_cli.py": "deb8c2fe1cb7a3c67afb0c0390245d9bc08956b6967283410a0928313aaa99fd",
+    "manager/registry_credentials.py": "7e4b0f7eaf0c10cd0e4d901e6626b2d633de768e2503203d43d74f2d37f6cdee",
+    "manager/server.py": "ec4bdb7bf0a09a50f634f05fb940dd0ff0df8c35ea78a9e6ac630f7ced4b3584",
+    "manager/smoke.py": "e22a2d02b29d34a786fe7637cceb38a8eecaafc8046e52457bc6e0924132d6ec",
+    "tests/test_crypto_build.py": "5214afed4ec96b58480f9a2907db6ad838120d2f75359074ea05cb991bba1a04",
+    "tests/test_registry_credentials.py": "5ae1ba23b81c326fad67d91907b32ded9410964389fa2c5859e830a2e8d412b2"
+  },
+  "source_manifest_sha256": "77abe1467e6d31077600ce6f9a25c141780eedbcdd8c0da4565fc16f910f3293",
+  "images": {
+    "manager": {
+      "image_id": "sha256:6b88a88d26eed8b564b9c22435016d22dba62235f3080332be080eeabd25cc62",
+      "platform": "linux/amd64",
+      "rebuilt": true,
+      "raw_matches_by_severity": {
+        "High": 4,
+        "Medium": 27,
+        "Low": 5,
+        "Negligible": 2,
+        "Unknown": 3
+      },
+      "unresolved_prioritized_matches": 0,
+      "database_built": "2026-12-02T06:27:14Z"
+    },
+    "registry": {
+      "image_id": "sha256:7d2e36ab3eb4d7606851aa8afd462120869760229834d7dec212257ff0cf309f",
+      "platform": "linux/amd64",
+      "rebuilt": false,
+      "raw_matches_by_severity": {
+        "Medium": 85,
+        "High": 82,
+        "Negligible": 55,
+        "Low": 14,
+        "Unknown": 4
+      },
+      "unresolved_prioritized_matches": 0,
+      "database_built": "2026-12-02T06:27:14Z"
+    }
+  },
+  "go_toolchain": "go1.27.4",
+  "crypto_source_versions": {
+    "sops": "3.13.3",
+    "age": "1.3.2"
+  },
+  "build_suffix": "factory.1",
+  "module_locks": "manager/crypto-modules/{sops,age}/{go.mod,go.sum}",
+  "reproducible_amd64_image": true,
+  "arm64_crypto_binaries_built": true,
+  "arm64_execution_tested": false,
+  "arm64_runtime_image_built": false,
+  "tests": {
+    "python": "248 passed, 8 skipped, 176 subtests passed; includes old/new SOPS envelope compatibility",
+    "upstream_go_packages_passed": [
+      "sops/aes",
+      "sops/age",
+      "sops/stores/json",
+      "sops/stores/yaml",
+      "sops/version",
+      "age",
+      "age/armor"
+    ],
+    "runtime_recovery": "Real SIGKILL/restart; created/running/exited helpers removed, temporary workspaces and seeds removed, dispatch reservations retained",
+    "runtime_old_envelope": "Old SOPS envelope decrypted using persistent existing key after new image and crash",
+    "runtime_file_hashes": "Built/tested binaries, server.py and all shipped input locks match running manager",
+    "worker_smokes": [
+      "codex",
+      "claude",
+      "gemini"
+    ],
+    "real_provider_inference": false,
+    "real_model_starts": 0,
+    "unchanged_components": "Prior commit SDK, n8n, shell, PostgreSQL and canary evidence retained as historical, not claimed rerun"
+  },
+  "package_security_gate": {
+    "policy": "Every Critical match and every High match with a vendor fix must be absent or have a verified source fix or authoritative rejected identifier with retained hardening; no accepted-risk waivers.",
+    "resolved_scanner_matches": [],
+    "unresolved_prioritized_matches": 0,
+    "verified_runtime_hashes": false
+  },
+  "raw_remaining_high_matches": {
+    "manager": 4,
+    "registry": 82
+  },
+  "remaining_high_status": "All exact package/advisory matches retained; no vendor fix available in current scan. Not claimed fixed, harmless or production-approved. No accepted-risk waiver or policy change.",
+  "release_ready": false,
+  "blockers": [
+    "User confirms fine-grained test token and Codex/default login not configured; real E2E cannot run",
+    "Independent full re-review outstanding; original code review was partial"
+  ],
+  "limitations": [
+    "86 unresolved High raw package/advisory matches without a currently available vendor fix remain visible",
+    "No arm64 runtime execution, full host reboot or complete stack restore",
+    "No production deployment, publication, push or merge"
+  ],
+  "evidence_files_sha256": {
+    "6b88a88d26eed8b564b9c22435016d22dba62235f3080332be080eeabd25cc62.notices.json.gz": "aa4eb4c1aa7d1483e95c44125ed93f17c5f5256a14679e0468d107f540458580",
+    "6b88a88d26eed8b564b9c22435016d22dba62235f3080332be080eeabd25cc62.spdx.json.gz": "39e09b7b5a954fc0ceedfa133c2044c9ef8f4a6386af3ab9e361b20cf7e5d63b",
+    "6b88a88d26eed8b564b9c22435016d22dba62235f3080332be080eeabd25cc62.vulnerabilities.json.gz": "0bc16738d323e586e8d79ce398bfe379ff7e8891f520ededf026cfc797f7a513",
+    "7d2e36ab3eb4d7606851aa8afd462120869760229834d7dec212257ff0cf309f.notices.json.gz": "0d75e72ad9e87dd4a6243878ba6efe7ead8e18aa82145aca2d769750f8569051",
+    "7d2e36ab3eb4d7606851aa8afd462120869760229834d7dec212257ff0cf309f.spdx.json.gz": "58e58deb96439ee551f23eb3c1e51303a1684683f2a8eedf966d0941cd5ac504",
+    "7d2e36ab3eb4d7606851aa8afd462120869760229834d7dec212257ff0cf309f.vulnerabilities.json.gz": "97713c0096c3de76da5ada8ea521bd6f95bfa328d3105a5c1252aa0dfb4d350a",
+    "age-upstream-tests.log": "b9b24c1574856a5677f2213f76c47e61d7216e37172bc38a7f1f515d8c5912a3",
+    "alpine-packages.json": "beefd7c7c7ad39bb860e7d0cd6f44cd52390b85b181532eee796542fd54e5a1e",
+    "arm64-artifacts.json": "2cd91080c757ba0bc7a2e7eeb489748d5a538879e3ff42812a05c23bb64b8c4a",
+    "arm64-build.log": "bfa550a411fe7034146e99db52131355f43a047b15fd48ecd35ee74da823442c",
+    "curl-advisories.json": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+    "images.tsv": "e2bcea997064a028f09f7bec5dc25a4586afdaca6d236963c991e319abf8fc74",
+    "manager-build-a.log": "4d3d911dbdc438dd987488332152c8d8092d9b424313c8162ed13a3b01856627",
+    "manager-build-b.log": "26608e88705864e5b09ab90b1e4507e27533cd7cfd86c2fcd68d3a64defb1461",
+    "manager.identity.json": "15ad41e7ce5d68353454085b5e07dd05318c3fec5280b738b755c635ca26f304",
+    "manager.remaining-high.json": "e7ffc13dcfa80f291836ec71565e6b382ad93e9e7dcfc0f85cbca7cc298baefe",
+    "python-tests.log": "ab232409f10f0ec76aa066987d8646cfe15b2f870a465c39813b7b27e6f8b261",
+    "recovery-docker.json": "a7088a1ff0132b5a020144acbe54a2e6f2a2e9090dcb1a082cd4233ca4c41e98",
+    "registry.remaining-high.json": "dae9617b684af43c4ce4e0bb626bc94b71e7578dafa95acdddade03cfe712371",
+    "remediation-evidence.json": "77955c9a78387c750913b6ebe30a6678cbde48ba2933b1bbb26bd8a25eb9f2c5",
+    "reproducibility.json": "1dc75ffac5e49ad4971f75c4fb18b7a43f068bd63c845dbc2c2335d2bb824955",
+    "runtime-hashes.json": "44e78eb703ae5654c1d4eab7873da0640e7a0d0c92e2a72f0bb31459a659a526",
+    "runtime-verification.json": "60610400978711cd16b0cb79cfb5198b6632264e044bca29866d93d520ad0b15",
+    "security-verification.json": "291baa603b506a69fda896cf101f34c8fbcc41fe7466e3eb0b84ae4cf3c9e1d0",
+    "sops-upstream-tests.log": "598deb9db8199ecef12f892ff0d2d981e2e80fc1b3e857e98c308463153451a7",
+    "upstream-evidence.json": "8bccbdc59e33ab713d89fb2ab33b9acc4118df7dfe84f3554b83feb3efc1b723",
+    "worker-smokes.log": "99006096cac9beb51a597aa1a6edccba4ccec0f1abe747fbe18d8a809b3c4545"
+  }
+}

@@ -158,6 +158,19 @@ class RealCrypto(unittest.TestCase):
             input=rotated.encode(),env={'SOPS_AGE_KEY_FILE':str(self.key)},stderr=subprocess.DEVNULL)
         self.assertEqual(json.loads(result)['clone_token'],TOKEN+'new')
 
+    @unittest.skipUnless(os.environ.get('FACTORY_TEST_OLD_SOPS_BIN'), 'Original SOPS binary not provided')
+    def test_existing_envelopes_and_new_envelopes_remain_cross_compatible(self):
+        old = os.environ['FACTORY_TEST_OLD_SOPS_BIN']
+        with patch.object(crypto,'SOPS',old):
+            previous = registry_cli.encrypt(REPO,self.recipient,TOKEN)
+        self.assertEqual(crypto.decrypt(previous,REPO),TOKEN)
+        current = registry_cli.encrypt(REPO,self.recipient,TOKEN)
+        result = subprocess.check_output(
+            [old,'decrypt','--input-type','json','--output-type','json','/dev/stdin'],
+            input=current.encode(), env={'SOPS_AGE_KEY_FILE':str(self.key)},
+            stderr=subprocess.DEVNULL, timeout=10)
+        self.assertEqual(json.loads(result)['clone_token'],TOKEN)
+
     def test_repository_tamper_and_ciphertext_tamper_fail_mac_validation(self):
         text=registry_cli.encrypt(REPO,self.recipient,TOKEN)
         for field in ('repository','clone_token'):

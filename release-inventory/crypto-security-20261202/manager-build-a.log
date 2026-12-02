@@ -1,0 +1,95 @@
+#0 building with "factory-crypto-security" instance using docker-container driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 2.00kB 0.1s done
+#1 DONE 0.1s
+
+#2 [internal] load metadata for docker.io/library/python:3.12-alpine@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 0.0s
+#3 transferring context: 2B 0.0s done
+#3 DONE 0.1s
+
+#4 [crypto-build 1/4] FROM docker.io/library/python:3.12-alpine@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89
+#4 resolve docker.io/library/python:3.12-alpine@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89 0.0s done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 57.64kB 0.1s done
+#5 DONE 0.2s
+
+#6 [crypto-build 2/4] COPY crypto-tools.lock install_crypto_tools.py /inputs/
+#6 CACHED
+
+#4 [crypto-build 1/4] FROM docker.io/library/python:3.12-alpine@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89
+#4 CACHED
+
+#7 [crypto-build 3/4] COPY crypto-modules/ /inputs/modules/
+#7 DONE 0.1s
+
+#8 [stage-2 2/8] RUN --mount=type=bind,source=alpine-security.lock,target=/tmp/alpine-security.lock     set -eu;     case "amd64" in       amd64) arch=x86_64 ;;       arm64) arch=aarch64 ;;       *) exit 2 ;;     esac;     directory=$(mktemp -d);     while read -r package amd64_hash arm64_hash; do       digest=$amd64_hash;       if [ "$arch" = aarch64 ]; then digest=$arm64_hash; fi;       wget -q -O "$directory/$package" "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/$arch/$package";       printf '%s  %s\n' "$digest" "$directory/$package" | sha256sum -c -;     done < /tmp/alpine-security.lock;     apk add --no-network --no-cache "$directory"/*.apk;     rm -rf "$directory";     rm -f /var/log/apk.log
+#8 0.249 /tmp/tmp.KNPOoL/krb5-libs-1.22.3-r0.apk: OK
+#8 0.343 /tmp/tmp.KNPOoL/zlib-1.4-r0.apk: OK
+#8 0.504 /tmp/tmp.KNPOoL/libcrypto3-3.5.10-r0.apk: OK
+#8 0.639 /tmp/tmp.KNPOoL/libssl3-3.5.10-r0.apk: OK
+#8 0.773 /tmp/tmp.KNPOoL/busybox-1.37.0-r32.apk: OK
+#8 0.843 /tmp/tmp.KNPOoL/busybox-binsh-1.37.0-r32.apk: OK
+#8 0.909 /tmp/tmp.KNPOoL/ssl_client-1.37.0-r32.apk: OK
+#8 1.320 (1/7) Upgrading libcrypto3 (3.5.9-r0 -> 3.5.10-r0)
+#8 1.340 (2/7) Upgrading libssl3 (3.5.9-r0 -> 3.5.10-r0)
+#8 1.345 (3/7) Upgrading krb5-libs (1.22.2-r1 -> 1.22.3-r0)
+#8 1.354 (4/7) Upgrading zlib (1.3.2-r1 -> 1.4-r0)
+#8 1.355 (5/7) Upgrading busybox (1.37.0-r31 -> 1.37.0-r32)
+#8 1.361   Executing busybox-1.37.0-r32.post-upgrade
+#8 1.406 (6/7) Upgrading ssl_client (1.37.0-r31 -> 1.37.0-r32)
+#8 1.406 (7/7) Upgrading busybox-binsh (1.37.0-r31 -> 1.37.0-r32)
+#8 1.407 Executing busybox-1.37.0-r32.trigger
+#8 1.409 Executing ca-certificates-20261020-r0.trigger
+#8 1.426 OK: 13.5 MiB in 38 packages
+#8 DONE 1.5s
+
+#9 [stage-2 3/8] WORKDIR /app
+#9 DONE 0.1s
+
+#10 [crypto-build 4/4] RUN SOURCE_DATE_EPOCH=1795824000 python3 /inputs/install_crypto_tools.py /inputs/crypto-tools.lock "amd64" "amd64" /out
+#10 18.52 all modules verified
+#10 54.21 all modules verified
+#10 DONE 58.0s
+
+#11 [stage-2 4/8] COPY --from=crypto-build /out/bin/ /usr/local/bin/
+#11 DONE 0.6s
+
+#12 [stage-2 5/8] COPY --from=crypto-build /out/licenses/ /usr/share/licenses/factory-crypto/
+#12 DONE 0.4s
+
+#13 [stage-2 6/8] COPY --from=crypto-build /out/build-inputs/ /usr/share/factory-crypto/build-inputs/
+#13 DONE 0.1s
+
+#14 [stage-2 7/8] COPY --chmod=0644 server.py smoke.py codex-seccomp.json claude_usage.py registry_credentials.py registry_cli.py ./
+#14 DONE 0.1s
+
+#15 [stage-2 8/8] COPY --chmod=0644 licenses/ /usr/share/licenses/factory-crypto/
+#15 DONE 0.1s
+
+#16 exporting to docker image format
+#16 exporting layers
+#16 exporting layers 1.6s done
+#16 rewriting layers with source-date-epoch 1795824000 (2026-11-28 00:00:00 +0000 UTC)
+#16 rewriting layers with source-date-epoch 1795824000 (2026-11-28 00:00:00 +0000 UTC) 1.5s done
+#16 exporting manifest sha256:5d94ae0a518c58d950d4bcca481f74ded3f1ce08626525eafdf30aee5ab95369 0.0s done
+#16 exporting config sha256:6b88a88d26eed8b564b9c22435016d22dba62235f3080332be080eeabd25cc62 0.0s done
+#16 sending tarball
+#16 sending tarball 0.7s done
+#16 DONE 3.8s
+
+#17 importing to docker
+#17 loading layer 9a9034462fd0 3.99MB / 3.99MB 0.6s done
+#17 loading layer 95ce04b4d710 91B / 91B 0.5s done
+#17 loading layer b5ca4d36e376 19.85MB / 19.85MB 0.4s done
+#17 loading layer 8329ee6aa06e 62.33kB / 62.33kB 0.2s done
+#17 loading layer ab6801dbaffb 24.20kB / 24.20kB 0.1s done
+#17 loading layer 65c5b02912ed 29.87kB / 29.87kB 0.1s done
+#17 loading layer b9ae32b6f96f 6.34kB / 6.34kB 0.0s done
+#17 DONE 0.6s

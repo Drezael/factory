@@ -1,0 +1,14 @@
+{
+  "actual_running_manager_matches_built_and_tested_inputs": true,
+  "files_sha256": {
+    "/usr/local/bin/sops": "a50992d46e9fd6b4ff1ec950b0a92deab9984bcdcda562d292abc67072c554cd",
+    "/usr/local/bin/age": "dad079a66d4783e021385bf4a21f629c23320a4e799673cc4d382bbdce76e17a",
+    "/usr/local/bin/age-keygen": "ece5a5f656cd5ebaf3588331c0bb1b1d6fd9a475bd5359176fe48beb1a50c75b",
+    "/app/server.py": "ec4bdb7bf0a09a50f634f05fb940dd0ff0df8c35ea78a9e6ac630f7ced4b3584",
+    "/usr/share/factory-crypto/build-inputs/crypto-tools.lock": "3ab52c8e4504f98b86ca373da9e5434ad249ff3fe923f6f1538f813f2a9eaa64",
+    "/usr/share/factory-crypto/build-inputs/sops/go.mod": "fb08fea3fb059ecf2df6a2ad2cd9d63d055a1d08fa41370e28edd0f84a439486",
+    "/usr/share/factory-crypto/build-inputs/sops/go.sum": "d7d48c7695197ff366c246707da9829e716c9cbcb64c69044a2e1f774fce2d81",
+    "/usr/share/factory-crypto/build-inputs/age/go.mod": "ef00e8ed0b13c5aed0a58f1012841c5d0fbca2d3eb81ff781a8c0dff0b03f107",
+    "/usr/share/factory-crypto/build-inputs/age/go.sum": "9cd8874be4f1d5e42d5e53f7e765bb40ce92d2832d038ab3f69af77b0dffb560"
+  }
+}

@@ -148,9 +148,13 @@ lokalen Images einschließlich Peer-Abhängigkeiten. Diese Änderung
 veröffentlicht keine Images und erteilt keine Distributions- oder Live-Freigabe.
 # Neue Crypto-Werkzeuge im Manager
 
-Der Manager ergänzt SOPS 3.13.3 (MPL-2.0) und age/age-keygen 1.3.2
-(BSD-3-Clause). Offizielle Release-Artefakte und Prüfsummen für amd64/arm64
-sind in `manager/crypto-tools.lock` gebunden. Die Lizenztexte liegen unter
+Der Manager ergänzt SOPS 3.13.3+factory.1 (MPL-2.0) und age/age-keygen
+1.3.2+factory.1 (BSD-3-Clause), aus unveränderten Upstream-Quellen mit Go 1.27.4
+und korrigierten Modulversionen gebaut. Quellarchive und Toolchain-Prüfsummen
+für amd64/arm64 sind in `manager/crypto-tools.lock` gebunden, die Modul-Locks
+in `manager/crypto-modules/`. Go steht unter BSD-3-Clause; die Lizenzen der
+tatsächlich verlinkten Module werden aus ihren geprüften Quellmodulen kopiert.
+Der Compiler und die Modulquellen bleiben im Build-Stage. Die Lizenztexte liegen unter
 `manager/licenses/` und im Image unter `/usr/share/licenses/factory-crypto/`.
 Diese Ergänzung ist in einem neuen Image-Inventar zu erfassen; historische
 SBOMs der bisherigen Manager-/Registry-Images werden nicht nachträglich als

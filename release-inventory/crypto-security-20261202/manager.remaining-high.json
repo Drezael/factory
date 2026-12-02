@@ -1,0 +1,42 @@
+[
+  {
+    "advisory": "CVE-2026-119586",
+    "package": "sqlite-libs",
+    "version": "3.53.4-r0",
+    "severity": "High",
+    "vendor_fix_state": "",
+    "vendor_fix_versions": [],
+    "status": "unresolved_raw_match_without_available_vendor_fix",
+    "not_claimed_fixed_or_unaffected": true
+  },
+  {
+    "advisory": "CVE-2026-119379",
+    "package": "sqlite-libs",
+    "version": "3.53.4-r0",
+    "severity": "High",
+    "vendor_fix_state": "unknown",
+    "vendor_fix_versions": [],
+    "status": "unresolved_raw_match_without_available_vendor_fix",
+    "not_claimed_fixed_or_unaffected": true
+  },
+  {
+    "advisory": "CVE-2026-119374",
+    "package": "sqlite-libs",
+    "version": "3.53.4-r0",
+    "severity": "High",
+    "vendor_fix_state": "unknown",
+    "vendor_fix_versions": [],
+    "status": "unresolved_raw_match_without_available_vendor_fix",
+    "not_claimed_fixed_or_unaffected": true
+  },
+  {
+    "advisory": "CVE-2026-119373",
+    "package": "sqlite-libs",
+    "version": "3.53.4-r0",
+    "severity": "High",
+    "vendor_fix_state": "unknown",
+    "vendor_fix_versions": [],
+    "status": "unresolved_raw_match_without_available_vendor_fix",
+    "not_claimed_fixed_or_unaffected": true
+  }
+]

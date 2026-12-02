@@ -1,3 +1,12 @@
+## Kryptowerkzeuge – Sicherheitsneubau vom 02.12.2026
+
+- SOPS und age aus denselben Upstream-Quellversionen mit Go 1.27.4 und
+  korrigierten Go-Modulen reproduzierbar gebaut; keine Ausblendung von Scannertreffern.
+- Toolchain-/Quell-Prüfsummen, vollständige go.mod/go.sum-Locks, statische Binaries,
+  Build-Eingaben und Lizenznachweise; Compiler bleibt außerhalb des Laufzeitimages.
+- Prüfergebnisse und reale Abnahmegrenzen:
+  [Sicherheitsnachbesserung](CRYPTO-SECURITY-2026-12-02.md).
+
 ## Code-Review vom 01.12.2026 – Nachbesserungen
 
 - CR-042/CR-046: Frische Zeitprüfung unmittelbar vor Claude-Starts;

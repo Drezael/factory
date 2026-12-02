@@ -22,8 +22,13 @@ Token und fallen bei Fehlern nicht auf diesen globalen Zugang zurück.
 ## Einmalige Einrichtung
 
 Manager und Registry mit dem neuen Quellstand bauen. Der Manager enthält
-SOPS 3.13.3 sowie age/age-keygen 1.3.2; Releases und SHA-256-Prüfsummen stehen in
-`manager/crypto-tools.lock`. Die Worker-Images ändern sich dafür nicht.
+SOPS 3.13.3+factory.1 sowie age/age-keygen 1.3.2+factory.1. Die unveränderten
+Upstream-Quellen werden mit Go 1.27.4 und korrigierten Bibliotheksversionen neu
+gebaut; Quellarchive und Toolchain sind in `manager/crypto-tools.lock` per
+SHA-256 gebunden, Module in `manager/crypto-modules/` einschließlich go.sum.
+Der Compiler bleibt im Build-Stage. Das Laufzeitimage enthält Build-Eingaben
+und Lizenznachweise der tatsächlich eingebundenen Module. Die Worker-Images
+ändern sich dafür nicht. Nachweise: [Sicherheitsnachbesserung](CRYPTO-SECURITY-2026-12-02.md).
 
 ```bash
 ./factory.sh registry-key-init

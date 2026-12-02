@@ -1,0 +1,5 @@
+ok  	github.com/getsops/sops/v3/aes	0.007s
+ok  	github.com/getsops/sops/v3/age	(cached)
+ok  	github.com/getsops/sops/v3/stores/json	0.009s
+ok  	github.com/getsops/sops/v3/stores/yaml	0.008s
+ok  	github.com/getsops/sops/v3/version	(cached)

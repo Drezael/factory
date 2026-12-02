@@ -1,0 +1,46 @@
+#0 building with "factory-crypto-security" instance using docker-container driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 2.00kB 0.0s done
+#1 DONE 0.1s
+
+#2 [internal] load metadata for docker.io/library/python:3.12-alpine@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 0.0s
+#3 transferring context: 2B 0.0s done
+#3 DONE 0.1s
+
+#4 [crypto-build 1/4] FROM docker.io/library/python:3.12-alpine@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89
+#4 resolve docker.io/library/python:3.12-alpine@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89 0.0s done
+#4 CACHED
+
+#5 [internal] load build context
+#5 transferring context: 56.19kB 0.1s done
+#5 DONE 0.2s
+
+#6 [crypto-build 2/4] COPY crypto-tools.lock install_crypto_tools.py /inputs/
+#6 CACHED
+
+#7 [crypto-build 3/4] COPY crypto-modules/ /inputs/modules/
+#7 DONE 0.1s
+
+#8 [crypto-build 2/4] COPY crypto-tools.lock install_crypto_tools.py /inputs/
+#8 CACHED
+
+#9 [crypto-build 3/4] COPY crypto-modules/ /inputs/modules/
+#9 CACHED
+
+#10 [crypto-build 4/4] RUN SOURCE_DATE_EPOCH=1795824000 python3 /inputs/install_crypto_tools.py /inputs/crypto-tools.lock "amd64" "arm64" /out
+#10 19.65 all modules verified
+#10 53.27 all modules verified
+#10 DONE 57.0s
+
+#11 [crypto-artifacts 1/1] COPY --from=crypto-build /out/ /
+#11 DONE 0.1s
+
+#12 exporting to client directory
+#12 copying files 29.98MB 0.1s
+#12 copying files 55.80MB 0.2s done
+#12 DONE 0.2s

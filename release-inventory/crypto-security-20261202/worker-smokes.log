@@ -1,0 +1,63 @@
+Spawning smoke agent for codex...
+job_id: 8c23c2376c8445cdb3a9
+{
+  "job_id": "8c23c2376c8445cdb3a9",
+  "role": "smoke",
+  "provider": "codex",
+  "repository": null,
+  "status": "succeeded",
+  "docker_status": "exited",
+  "exit_code": 0,
+  "container_id": "884b33039d5f",
+  "created_at": "1796212303",
+  "timeout_seconds": 900,
+  "result": {
+    "status": "ok",
+    "provider": "codex",
+    "role": "smoke",
+    "summary": "Worker container started: Python 3.12.16, v22.23.5, git version 2.47.3, codex-cli 0.172.0"
+  },
+  "logs_tail": "FACTORY_RESULT={\"status\": \"ok\", \"provider\": \"codex\", \"role\": \"smoke\", \"summary\": \"Worker container started: Python 3.12.16, v22.23.5, git version 2.47.3, codex-cli 0.172.0\"}\r\n"
+}
+Spawning smoke agent for claude...
+job_id: de86e8775f6243af8e59
+{
+  "job_id": "de86e8775f6243af8e59",
+  "role": "smoke",
+  "provider": "claude",
+  "repository": null,
+  "status": "succeeded",
+  "docker_status": "exited",
+  "exit_code": 0,
+  "container_id": "68bbb0d168a7",
+  "created_at": "1796212306",
+  "timeout_seconds": 900,
+  "result": {
+    "status": "ok",
+    "provider": "claude",
+    "role": "smoke",
+    "summary": "Worker container started: Python 3.12.16, v22.23.5, git version 2.47.3, 2.1.332 (Claude Code)"
+  },
+  "logs_tail": "FACTORY_RESULT={\"status\": \"ok\", \"provider\": \"claude\", \"role\": \"smoke\", \"summary\": \"Worker container started: Python 3.12.16, v22.23.5, git version 2.47.3, 2.1.332 (Claude Code)\"}\r\n"
+}
+Spawning smoke agent for gemini...
+job_id: dff7a3902a4848f6b188
+{
+  "job_id": "dff7a3902a4848f6b188",
+  "role": "smoke",
+  "provider": "gemini",
+  "repository": null,
+  "status": "succeeded",
+  "docker_status": "exited",
+  "exit_code": 0,
+  "container_id": "ccad10dac183",
+  "created_at": "1796212308",
+  "timeout_seconds": 900,
+  "result": {
+    "status": "ok",
+    "provider": "gemini",
+    "role": "smoke",
+    "summary": "Worker container started: Python 3.12.16, v22.23.5, git version 2.47.3, 0.71.1"
+  },
+  "logs_tail": "FACTORY_RESULT={\"status\": \"ok\", \"provider\": \"gemini\", \"role\": \"smoke\", \"summary\": \"Worker container started: Python 3.12.16, v22.23.5, git version 2.47.3, 0.71.1\"}\r\n"
+}
